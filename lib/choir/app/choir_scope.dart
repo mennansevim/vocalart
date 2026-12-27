@@ -148,30 +148,29 @@ class ChoirPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = CT.of(context);
+    final asTab = ChoirTabFrame.of(context);
+    // Sign-in and consent screens are shown without a choir store.
+    final several =
+        asTab && (ChoirScope.maybeOf(context)?.store.choirs.length ?? 0) > 1;
     return Scaffold(
       backgroundColor: TC.canvas,
       body: SafeArea(
         child: Column(
           children: [
-            if (ChoirTabFrame.of(context))
-              Padding(
-                padding: EdgeInsets.fromLTRB(24, crumb.isEmpty ? 0 : 16, 16, 0),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: crumb.isEmpty
-                      ? const SizedBox.shrink()
-                      : Text(text.caps(crumb), style: TT.crumb),
-                ),
-              )
-            else
+            // A tab has the choir's own bar over it; a pushed page says
+            // where it came from.
+            if (!asTab)
               CrumbBar(
                 crumb: text.caps(crumb),
                 backLabel: MaterialLocalizations.of(context).backButtonTooltip,
               ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 4, 24, 20),
+                padding: EdgeInsets.fromLTRB(24, asTab ? 10 : 4, 24, 20),
                 children: [
+                  // With one choir the name is on its home page only.
+                  if (several && header == null && crumb.isNotEmpty)
+                    Text(crumb, style: TT.small),
                   header ??
                       Semantics(header: true, child: Text(title, style: TT.h1)),
                   if (subtitle != null || trailing != null)

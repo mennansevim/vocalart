@@ -1,0 +1,222 @@
+import 'dart:math' as math;
+
+import '../../../domain/content/rhythm_patterns.dart';
+import '../../../domain/lang.dart';
+import '../../domain/trainers.dart';
+import '../../koro/aksak_patterns.dart';
+import '../../koro/melody_echo_levels.dart';
+import 'jury_lines.dart';
+
+/// The parts of the sitting, in order.
+enum JurySection {
+  greeting,
+  singleTone,
+
+  /// Two, three and four notes together. Waits for the user's own piano
+  /// recordings: never asked, named at the door and in the summary.
+  chords,
+  melody,
+  rhythm,
+  piece,
+  range,
+  closing;
+
+  String get title => switch (this) {
+    greeting => tr('Karşılama', 'Welcome'),
+    singleTone => tr('Tek ses', 'Single note'),
+    chords => tr('İki, üç ve dört ses', 'Two, three and four notes'),
+    melody => tr('Ezgi', 'Melody'),
+    rhythm => tr('Ritim', 'Rhythm'),
+    piece => tr('Eser', 'Piece'),
+    range => tr('Ses genişliği', 'Vocal range'),
+    closing => tr('Kapanış', 'Closing'),
+  };
+
+  /// The parts the summary lists.
+  static const asked = [singleTone, chords, melody, rhythm, piece, range];
+}
+
+/// What the learner does when it is their turn.
+enum JuryTurn {
+  sayName,
+  getReady,
+  singNote,
+  singMelody,
+  clap,
+  sayPiece,
+  singPiece,
+  singScale,
+  singLower;
+
+  bool get claps => this == clap;
+
+  /// The microphone only follows the answers to the piano. A name, the
+  /// piece and its lower start are never heard by the app.
+  bool get opensMic => switch (this) {
+    singNote || singMelody || clap || singScale => true,
+    _ => false,
+  };
+
+  /// The exam goes on by itself after this long. Nobody hears the name, and
+  /// the jury may stop a long piece; everything else waits for a tap.
+  Duration? get limit => switch (this) {
+    sayName => const Duration(seconds: 8),
+    sayPiece => const Duration(seconds: 12),
+    singPiece => const Duration(seconds: 90),
+    _ => null,
+  };
+
+  /// Questions from the piano can be asked for once more.
+  bool get repeatable => switch (this) {
+    singNote || singMelody || clap => true,
+    _ => false,
+  };
+}
+
+/// One step: the jury speaks, the piano may play, the learner may answer.
+class JuryStep {
+  const JuryStep(
+    this.section, {
+    this.lines = const [],
+    this.linesIfCut,
+    this.sound,
+    this.turn,
+    this.count,
+  });
+  final JurySection section;
+  final List<JuryLine> lines;
+
+  /// Said instead of [lines] when the turn before ran out of time.
+  final List<JuryLine>? linesIfCut;
+  final SoundSpec? sound;
+  final JuryTurn? turn;
+
+  /// Which one of how many in its section.
+  final (int, int)? count;
+}
+
+/// Seconds a sung note takes in the melody and in the vocal exercise.
+const _melodyNote = 0.7, _scaleNote = 0.5;
+
+/// Joined notes: each sounds almost up to the next.
+SoundSpec _legato(List<int> notes, double stride, {double last = 1.2}) =>
+    SoundSpec([
+      for (final (i, n) in notes.indexed)
+        ToneEvent(i * stride, i == notes.length - 1 ? last : stride * 0.96, [
+          n,
+        ]),
+    ]);
+
+/// [pattern] on one piano key, at its own tempo.
+SoundSpec juryRhythmSpec(RhythmPattern pattern, int midi) {
+  final protocol = pattern.exercise.protocol;
+  final beat = 60 / protocol.tempoBpm;
+  final onsets = [for (final b in protocol.rhythmOnsetsBeats) b * beat];
+  return SoundSpec([
+    for (final (i, at) in onsets.indexed)
+      ToneEvent(
+        at,
+        i + 1 < onsets.length ? math.min(0.4, (onsets[i + 1] - at) * 0.9) : 0.6,
+        [midi],
+      ),
+  ]);
+}
+
+const _scale = [0, 2, 4, 5, 7, 5, 4, 2, 0];
+const _scaleKeys = 3;
+
+/// The whole sitting for a voice between [range]'s two notes. The notes are
+/// drawn anew each time; what is asked stays the same. All of it is a
+/// developer draft waiting for an educator, and none of it is scored.
+List<JuryStep> buildJurySteps((int, int) range, math.Random random) {
+  final (low, high) = range;
+  List<int> place(List<int> steps) => placeMelody(
+    EchoMelody('jury', steps, '', ''),
+    low,
+    high,
+    shift: random.nextInt(5) - 2,
+  );
+  final singles = place(([0, 2, 4, 5, 7, 9]..shuffle(random)).take(3).toList());
+  // Five notes: the first level that long.
+  final melody = place(pickEchoMelody(random, 4).steps);
+  // The exercise and its two rises as one shape, so all of it stays inside.
+  final root = place([0, _scale.reduce(math.max) + _scaleKeys - 1]).first;
+  final tap = place([0]).single;
+  return [
+    const JuryStep(
+      JurySection.greeting,
+      lines: [JuryLine.a01],
+      turn: JuryTurn.sayName,
+    ),
+    const JuryStep(
+      JurySection.greeting,
+      lines: [JuryLine.a02, JuryLine.a03, JuryLine.a04],
+      turn: JuryTurn.getReady,
+    ),
+    for (final (i, note) in singles.indexed)
+      JuryStep(
+        JurySection.singleTone,
+        lines: [
+          const [JuryLine.p01, JuryLine.p02, JuryLine.p03][i],
+        ],
+        sound: _legato([note], 0, last: 1.9),
+        turn: JuryTurn.singNote,
+        count: (i + 1, singles.length),
+      ),
+    JuryStep(
+      JurySection.melody,
+      lines: const [JuryLine.a05, JuryLine.p05],
+      sound: _legato(melody, _melodyNote),
+      turn: JuryTurn.singMelody,
+    ),
+    JuryStep(
+      JurySection.rhythm,
+      lines: const [JuryLine.p06],
+      sound: juryRhythmSpec(rhythmLadderPatterns.first, tap),
+      turn: JuryTurn.clap,
+      count: const (1, 2),
+    ),
+    JuryStep(
+      JurySection.rhythm,
+      lines: const [JuryLine.p07],
+      sound: juryRhythmSpec(draftAksakPatterns.first, tap),
+      turn: JuryTurn.clap,
+      count: const (2, 2),
+    ),
+    const JuryStep(
+      JurySection.piece,
+      lines: [JuryLine.a06],
+      turn: JuryTurn.sayPiece,
+    ),
+    const JuryStep(
+      JurySection.piece,
+      lines: [JuryLine.a07],
+      turn: JuryTurn.singPiece,
+    ),
+    // Its own step: coming back from a call here must not ask for the piece
+    // a second time.
+    const JuryStep(
+      JurySection.piece,
+      lines: [JuryLine.a09],
+      linesIfCut: [JuryLine.a08],
+    ),
+    for (var key = 0; key < _scaleKeys; key++)
+      JuryStep(
+        JurySection.range,
+        lines: switch (key) {
+          0 => const [JuryLine.p08],
+          1 => const [JuryLine.p09],
+          _ => const [],
+        },
+        sound: _legato([for (final s in _scale) root + key + s], _scaleNote),
+        turn: JuryTurn.singScale,
+        count: (key + 1, _scaleKeys),
+      ),
+    const JuryStep(
+      JurySection.range,
+      lines: [JuryLine.p10],
+      turn: JuryTurn.singLower,
+    ),
+    const JuryStep(JurySection.closing, lines: [JuryLine.a10]),
+  ];
+}

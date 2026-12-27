@@ -15,6 +15,7 @@ import '../ui/mascot_catalog.dart';
 import '../ui/result_stage.dart';
 import '../sing/sing_note_station_screen.dart';
 import 'exam_plan_view.dart';
+import 'jury/jury_exam_screen.dart';
 import 'mock_exam.dart';
 
 /// Conservatory aptitude mock exam: the stations a jury walks through, in
@@ -39,23 +40,34 @@ class _MockExamScreenState extends State<MockExamScreen> {
     setState(() => _sitting.markDone(s));
   }
 
-  void _open(ExamStation s) {
-    if (s.awaitsRecordings) return;
-    final scope = TrainerScope.of(context);
-    final needsDevice = s == ExamStation.singleTone || s == ExamStation.melody;
-    if (!scope.liveAudio && needsDevice) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            tr(
-              'Bu istasyon yalnız cihazda açılır.',
-              'This station opens on a device only.',
-            ),
+  /// False, with a word about it, where there is no sound or microphone.
+  bool _onDevice() {
+    if (TrainerScope.read(context).liveAudio) return true;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          tr(
+            'Bu istasyon yalnız cihazda açılır.',
+            'This station opens on a device only.',
           ),
         ),
-      );
-      return;
-    }
+      ),
+    );
+    return false;
+  }
+
+  /// The whole exam in one go. It leaves the stations below as they are.
+  void _openJury() {
+    if (!_onDevice()) return;
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const JuryExamScreen()));
+  }
+
+  void _open(ExamStation s) {
+    if (s.awaitsRecordings) return;
+    final needsDevice = s == ExamStation.singleTone || s == ExamStation.melody;
+    if (needsDevice && !_onDevice()) return;
     final Widget screen = switch (s) {
       ExamStation.singleTone => SingNoteStationScreen(
         onRoundFinished: () => _done(s),
@@ -128,6 +140,15 @@ class _MockExamScreenState extends State<MockExamScreen> {
         ),
         below: [
           const SizedBox(height: 12),
+          if (!_finished) ...[
+            _JuryCard(onTap: _openJury),
+            const SizedBox(height: 14),
+            Text(
+              tr('Tek tek istasyonlar', 'One station at a time'),
+              style: TT.section,
+            ),
+            const SizedBox(height: 8),
+          ],
           for (final (i, s) in stations.indexed)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -173,6 +194,34 @@ class _MockExamScreenState extends State<MockExamScreen> {
       ],
     );
   }
+}
+
+/// The way into the sitting in front of the jury.
+class _JuryCard extends StatelessWidget {
+  const _JuryCard({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    key: const Key('exam_jury'),
+    onTap: onTap,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(tr('Jüri karşısında', 'In front of the jury'), style: TT.title),
+        const SizedBox(height: 2),
+        Text(
+          tr(
+            'Kapıdan kapanışa bütün sınav, iki kişilik jüriyle. Yaklaşık 5 dakika.',
+            'The whole exam, from the door to the end, with a jury of two. About 5 minutes.',
+          ),
+          style: TT.small,
+        ),
+        const SizedBox(height: 8),
+        Tag(tr('TASLAK', 'DRAFT'), color: TC.warn),
+      ],
+    ),
+  );
 }
 
 class _StationCard extends StatelessWidget {

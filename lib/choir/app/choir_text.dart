@@ -1063,9 +1063,6 @@ class CT {
 
   // Choir mode (STRAT-03 Faz 1): its own bottom bar and home.
   String get modeVoice => _('Ses eğitimi', 'Voice training');
-  String get modeChoir => _('Koro', 'Choir');
-  String get modeSwitchLabel =>
-      _('Ses eğitimi ile koro arasında geç', 'Switch between voice and choir');
   String get tabHome => _('Koro', 'Choir');
   String get tabWork => _('Ödevler', 'Assignments');
   String get tabCalendar => _('Takvim', 'Calendar');
@@ -1089,10 +1086,9 @@ class CT {
   String get openFromFile => _('Dosyadan aç', 'Open from a file');
 
   // Singer exercises tab (KORO-EX-01 Faz 1)
-  String get exSubtitle => _(
-    'Isın, partini hazırla, kulağını ve ritmini çalış.',
-    'Warm up, get your part ready, train your ear and rhythm.',
-  );
+  String get exAll => _('Bütün çalışmalar', 'All exercises');
+  String exCount(int n) =>
+      _('$n çalışma', n == 1 ? '1 exercise' : '$n exercises');
   String get exPrepare => _('Nefes ve ısınma', 'Breath and warm-up');
   String get exVoice => _('Ses kalitesi', 'Voice quality');
   String get exDiction => _('Söz ve artikülasyon', 'Words and articulation');
@@ -1157,9 +1153,9 @@ class CT {
   String get exCoolDown =>
       _('Soğuma ve öz kontrol', 'Cool-down and self-check');
   // KORO-REF-01 F1: the sung warm-up
+  String get warmUpHero => _('Önce sesini aç', 'Warm up your voice');
+  String minutesShort(int n) => _('$n dk', '$n min');
   String get warmUpCaption => _('Isınmaya başla', 'Start warming up');
-  String warmUpTitle(int minutes) =>
-      _('$minutes dakikalık sesli ısınma', '$minutes-minute sung warm-up');
   String warmUpSub(int steps) => _(
     '$steps adım · piyano çalar, sen söylersin',
     '$steps steps · the piano plays, you sing',
@@ -1169,7 +1165,6 @@ class CT {
     '10–12 dk · piyano çalar, tonu sen yürütürsün',
     '10–12 min · the piano plays, you move the key',
   );
-  String get exRoutines => _('Hazır rutin', 'Ready routines');
   String get exDraft => _('Taslak', 'Draft');
   String get exDraftNote => _(
     'Buradaki çalışmalar ve haftalık program taslak: eğitimci onayı '

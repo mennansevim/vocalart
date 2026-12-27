@@ -8,7 +8,6 @@ import '../../application/practice_reminder.dart';
 import '../../application/ranking/ranking_controller.dart';
 import '../../application/research_log.dart';
 import '../../choir/app/choir_scope.dart';
-import '../../choir/app/choir_tab.dart';
 import '../../choir/data/choir_store.dart';
 import '../app/scope.dart';
 import '../audio/synth.dart';
@@ -539,16 +538,6 @@ class SettingsTab extends StatelessWidget {
                     title: tr('Premium ve Plus', 'Premium and Plus'),
                     value: tr('Yakında', 'Soon'),
                     onTap: () => openMembership(context, source: 'settings'),
-                  ),
-                  _Item(
-                    key: const Key('settings_choir'),
-                    icon: Ic.users,
-                    title: tr('Koro modülü', 'Choir module'),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ChoirTab(asTab: false),
-                      ),
-                    ),
                   ),
                 ]),
                 const SizedBox(height: 20),
@@ -1234,10 +1223,7 @@ class _ModeSwitch extends StatelessWidget {
     Widget segment(String mode, String label, IconData icon) {
       final on = (mode == 'choir') == (store.appMode == 'choir');
       void pick() {
-        if (store.appMode != mode) {
-          store.appMode = mode;
-          store.save();
-        }
+        store.openMode(mode);
         if (pushed) Navigator.of(context).maybePop();
       }
 

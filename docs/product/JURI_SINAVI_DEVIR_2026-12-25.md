@@ -5,11 +5,12 @@ sonra `JURI_SINAVI_ONERI_2026-12-25.md` okunmalı.
 
 ## 1. Durum
 
-- Araştırma, öneri ve tarayıcıda çalışan tıklanabilir prova hazır. **Uygulama kodu yazılmadı.**
-- Kullanıcı uygulamadaki ilk sürüm için "Başla" dedi, kod yazılmadan "beklet şimdilik" dedi. İş beklemede;
-  kaldığı yer aşağıdaki tasarım (bölüm 4).
+- Araştırma, öneri ve tarayıcıda çalışan tıklanabilir prova hazır.
+- **Uygulamadaki ilk sürüm aynı gün kodlandı** (`lib/trainer/exam/jury/`, testleri `test/trainer/jury/`). Kullanıcı
+  "beklet şimdilik" demişti, sonra "yarıda kalan işi bul ve tamamla" dedi. Kod commit edilmedi. Kontrollerin sonucu ve
+  sınırları: `IMPLEMENTATION_LOG.md`, SINAV-JURI-01 kaydı. Tasarımdan ayrılan ve kodda verilen kararlar: bölüm 4'ün sonu.
 - Klipler kullanıcıda: jüriyi yapay zekâ araçlarıyla kendisi üretecek. `klipler/` klasöründe henüz klip yok.
-- **Dosyalar yerel `main` dalına commit edildi**; GitHub'a gönderilip gönderilmediğini `git status -sb` gösterir.
+- **Prova ve notlar yerel `main` dalına commit edildi** (kod hariç); GitHub'a gönderilip gönderilmediğini `git status -sb` gösterir.
   Gönderilmeden başka bir bilgisayar ya da yeni bir `git clone` bunları görmez.
 
 ## 2. Fikir (kullanıcının isteği)
@@ -34,7 +35,7 @@ Son iki öneri kullanıcıya "aksini söylemezsen böyle ilerlerim" diye sunuldu
 
 ## 4. Uygulamadaki ilk sürüm: hazır tasarım
 
-Kullanıcı istemeden koda başlanmaz. Bu bölüm tasarımdır, denenmiş kod değildir.
+Bu bölüm koddan önce yazılan tasarımdır; ilk sürüm buna göre yapıldı.
 
 **Yer.** Yeni klasör `lib/trainer/exam/jury/`; `MockExamScreen` listesinin başında "Jüri karşısında" kartı.
 Bugünkü istasyonlar ve Premium girişi (`openMockExam`) olduğu gibi kalır.
@@ -93,14 +94,29 @@ Hepsi eğitimci onayı bekleyen taslaktır. Çalma: `TrainerAudio.play(recordedP
 açılmaması; tek tekrar; izinsiz tamamlanma; sıra ortasında çıkınca kaydın atılması; 320 piksel ve iki kat yazı,
 açık ve koyu tema. Sonra `dart tool/quality_check.dart`, simülatör, `CURRENT_ROADMAP.md` ve `IMPLEMENTATION_LOG.md`.
 
+**Kodda verilen kararlar** (kullanıcıya soruldu sayılmaz, değişebilir)
+- Süreler: ad 8 sn, eserin adı 12 sn, eser 90 sn sonra kendiliğinden geçer. Diğer sıralar "Bitirdim"i ya da
+  cevabın bittiğinin anlaşılmasını bekler.
+- Mikrofon bir sırada en çok 36 sn açık kalır; sonra kapanır, sıra öğrencide kalır.
+- Tekrar düğmesi tek ses, ezgi ve ritimde var; ses genişliği alıştırmasında yok.
+- "Bitti" algısı `AnswerEndDetector`'da (`jury_ear.dart`). Odada uzun süren başka bir ses (konuşma gibi) de cevap
+  sayılabilir; telefonda ilk bakılacak yer burasıdır.
+- Jüri şimdilik sesli konuşmaz: sözler yazıyla gelir, süre yazının uzunluğuna göredir. Ekran okuyucuda her söz
+  dokunmayı bekler.
+- Jüri yerinde yüzü çizilmemiş iki figür var; kliplerin adıyla anahtarlı (`jury_clip_…`, `jury_room.dart`).
+- Eserden sonraki teşekkür ayrı bir adımdır; o sırada kesilirse eser yeniden istenmez.
+- Karttaki "Yaklaşık 5 dakika" hesaptır (sözler, piyano, tahmini cevaplar ve 90 sn eser), ölçüm değildir.
+
 ## 5. Dosyalar
 
 | Yol | İçerik |
 |---|---|
 | `docs/product/JURI_SINAVI_ONERI_2026-12-25.md` | Öneri: bulgular, akış, kararlar, adımlar |
 | `docs/research/research_notes/Konservatuvar jüri sınavı simülasyonu/` | Dört araştırma notu, kaynaklarıyla |
+| `lib/trainer/exam/jury/`, `test/trainer/jury/` | Uygulamadaki ilk sürüm ve testleri |
 | `design-exports/juri-sinavi-2026-12-25/index.html` | Tıklanabilir prova |
 | `design-exports/juri-sinavi-2026-12-25/klipler.html` | Klip listesi ve kopyalanabilir istemler |
+| `design-exports/juri-sinavi-2026-12-25/istemler.js`, `ISTEMLER.md` | İki karakterin görüntü, yüz, tepki ve ses istemleri; tepki klipleri henüz oynatılmıyor |
 | `design-exports/juri-sinavi-2026-12-25/klipler/BENIOKU.md` | Kliplerin nasıl konacağı |
 | `design-exports/koro-jole-2026-12-24/kayitlar.js`, `ses.js` | Provanın piyano sesleri; prova bunlarsız çalışmaz |
 
@@ -112,7 +128,7 @@ python3 -I -m http.server 8766 --directory design-exports
 
 ## 6. Kullanıcıdan beklenenler
 
-1. `A.png` ve `P.png` (iki jürinin hareketsiz görüntüsü), sonra üç deneme klibi: `A-dinliyor`, `P-caliyor`,
+1. `A.png` ve `P.png` (iki jürinin hareketsiz görüntüsü), sonra üç deneme klibi: `A-dinliyor`, `P-dinliyor`,
    `A01-karsilama`. Beğenilirse prova için gereken 26 klibin kalanı. Dosya adı klip adıyla aynı olmalı.
 2. İki, üç ve dört ses için piyano kayıtları.
 3. Eğitimci görüşü ve gerçek telefon denemesi.
@@ -133,5 +149,5 @@ onaylı sözler değiştirilmez.
 
 ## 9. Yeni hesapta ilk mesaj
 
-> `docs/product/JURI_SINAVI_DEVIR_2026-12-25.md` dosyasını oku ve jüri sınavının uygulamadaki ilk sürümünü
-> kodlamaya başla. Klipler gelene kadar yer tutucu kullan. Commit yapma.
+> `docs/product/JURI_SINAVI_DEVIR_2026-12-25.md` dosyasını ve `IMPLEMENTATION_LOG.md`'deki SINAV-JURI-01 kayıtlarını
+> oku. İlk sürüm kodlandı; açık kalanlardan (telefon, kulak, klipler, 2/3/4 ses kayıtları) devam et. Commit yapma.

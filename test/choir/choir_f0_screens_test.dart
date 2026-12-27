@@ -255,13 +255,17 @@ void main() {
     );
     await settle(tester);
     await tap(tester, key('choir_tab_exercises'));
+    await tap(tester, key('choir_group_prepare'));
     await tap(tester, key('choir_ex_lib_warmup'));
     expect(
       tester.widget<WarmUpScreen>(find.byType(WarmUpScreen)).part,
       VoicePart.alto,
     );
-    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 2; i++) {
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
+    }
+    await tap(tester, key('choir_group_ear'));
     await tap(tester, key('choir_ex_koro_melody_echo'));
     expect(
       tester.widget<MelodyEchoScreen>(find.byType(MelodyEchoScreen)).part,

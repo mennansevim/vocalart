@@ -631,7 +631,7 @@ void main() {
       await settle();
       await shotLong(name);
     }
-    // The mode switch lives on the choir's first tab only.
+    // The way back to voice training, on every choir tab.
     await tester.tap(find.byKey(const Key('choir_tab_home')));
     await settle();
     await tester.tap(find.byKey(const Key('mode_voice')));

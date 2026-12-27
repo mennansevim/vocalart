@@ -66,11 +66,9 @@ h2{font:800 16px Manrope;margin:24px 0 8px}
 .kol{transform-origin:282px 452px}
 .govde{animation:nefes 4.6s ease-in-out infinite}
 @keyframes nefes{50%{transform:translateY(-2px)}}
-[data-hal$=yaziyor] .bas,[data-hal$=caliyor] .bas{transform:translateY(9px) scaleY(.955)}
+[data-hal$=yaziyor] .bas{transform:translateY(9px) scaleY(.955)}
 [data-hal$=yaziyor] .kol{animation:yaz .9s ease-in-out infinite alternate}
 @keyframes yaz{from{transform:translateX(0)}to{transform:translate(-7px,2px)}}
-[data-hal$=caliyor] .govde{animation:cal 1.9s ease-in-out infinite}
-@keyframes cal{0%,100%{transform:translateX(-2px)}50%{transform:translate(3px,1px)}}
 [data-hal=konusuyor] .bas{animation:konus 1.5s ease-in-out infinite}
 @keyframes konus{30%{transform:translateY(2px) rotate(.8deg)}65%{transform:translateY(-1px) rotate(-.7deg)}}
 @media (prefers-reduced-motion:reduce){.tel *,.tel{animation:none!important;transition:none!important}}
@@ -82,3 +80,6 @@ h2{font:800 16px Manrope;margin:24px 0 8px}
 .klip b{font-weight:700;overflow-wrap:anywhere}.klip p{margin:0}.klip small{color:#526382;font-size:13px}
 .klip button,.ust-dug{border:0;border-radius:12px;min-height:44px;padding:0 16px;background:#fff;color:#7A436D;font-weight:600;font-size:14px}
 .klip pre{grid-column:1/-1;white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;background:#fff;border-radius:12px;padding:12px;margin:6px 0 0}
+.klip p{max-width:62ch}.klip .nasil{color:#344363;font-size:14px;margin-top:2px}.dugmeler{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.kaydir{overflow-x:auto}.liste table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px;margin-top:10px}.liste th,.liste td{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-top:1px solid #CBD6E6;overflow-wrap:anywhere}.liste th{border-top:0;color:#526382}.liste td:first-child{font-weight:600;min-width:130px}
+@media(max-width:620px){.klip{grid-template-columns:minmax(0,1fr)}.dugmeler{justify-content:flex-start}}

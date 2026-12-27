@@ -1,7 +1,8 @@
 # Jüri önünde sınav: araştırma ve öneri (SINAV-JURI-01)
 
-25 Aralık 2026. Durum: **1. adım (tıklanabilir prova) onaylandı ve hazırlandı**; öbür adımlar öneri. Uygulama
-kodu değişmedi, klip ya da ses üretilmedi. Jüriyi kullanıcı yapay zekâ modelleriyle üretecek.
+25 Aralık 2026. Durum: **1. adım (tıklanabilir prova) onaylandı ve hazırlandı**; uygulamadaki
+ilk sürüm aynı gün yer tutucu jüriyle kodlandı (`JURI_SINAVI_DEVIR_2026-12-25.md`); öbür adımlar öneri. Klip ya da
+ses üretilmedi. Jüriyi kullanıcı yapay zekâ modelleriyle üretecek.
 Prova: `design-exports/juri-sinavi-2026-12-25/index.html` (`design-exports` sunucusuyla açılır); klip listesi ve
 istemler aynı klasörde `klipler.html`.
 Eğitimci görmedi.
@@ -118,7 +119,7 @@ kaydedilmez. İki ses satırları kayıtlar gelince (4. adım) açılır.
 **Öneri: önceden hazırlanmış kısa klipler ve sırayı yöneten sabit bir akış.** Canlı yapay zekâ avatarı değil:
 internet ve dakika başı ücret ister, sohbet ederse öğrencinin sesi cihazdan çıkar.
 
-- **Durumlar:** konuşuyor, dinliyor, not alıyor, başını kaldırıyor, piyano çalıyor. Her klip aynı duruşta
+- **Durumlar:** konuşuyor, dinliyor, not alıyor, başını kaldırıyor. Piyano yalnız duyulur, çalma sahnesi yok (kullanıcı, 25 Aralık). Her klip aynı duruşta
   başlayıp biter.
 - **Piyano:** ses uygulamanın kendi kayıtlarından gelir, eller kapağın ya da nota sehpasının arkasında kalır.
 - **Mikrofon:** jüri ve piyano sustuktan sonra açılır. Dinleme klipleri sessizdir.

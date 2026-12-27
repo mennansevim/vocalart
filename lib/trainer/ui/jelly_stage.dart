@@ -24,6 +24,7 @@ class JellyStage extends StatelessWidget {
     this.textKey,
     this.titleRoom = const [],
     this.textRoom = const [],
+    this.wordsHeight = 0,
     this.minScene = 200,
     this.fill = true,
     this.titleSize = 25,
@@ -39,6 +40,10 @@ class JellyStage extends StatelessWidget {
   /// Other words [title] and [text] show in the same round: their room is
   /// held, so nothing below moves when the words change.
   final List<String> titleRoom, textRoom;
+
+  /// The least height of all the words together, for a stage whose headline
+  /// is a whole sentence at one moment and two short lines at the next.
+  final double wordsHeight;
 
   /// More under [text], for a screen that says more than one line.
   final Widget? details;
@@ -70,40 +75,49 @@ class JellyStage extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (caps case final caps?)
-                  Text(
-                    caps,
-                    key: capsKey,
-                    textAlign: TextAlign.center,
-                    style: TT.small.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: wordsHeight),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (caps case final caps?)
+                    Text(
+                      caps,
+                      key: capsKey,
+                      textAlign: TextAlign.center,
+                      style: TT.small.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  Semantics(
+                    liveRegion: titleLive,
+                    label: titleLabel,
+                    excludeSemantics: titleLabel != null,
+                    child: HeldText(
+                      title,
+                      textKey: titleKey,
+                      room: titleRoom,
+                      style: TT.h2.copyWith(
+                        color: Colors.white,
+                        fontSize: titleSize,
+                      ),
                     ),
                   ),
-                Semantics(
-                  liveRegion: titleLive,
-                  label: titleLabel,
-                  excludeSemantics: titleLabel != null,
-                  child: HeldText(
-                    title,
-                    textKey: titleKey,
-                    room: titleRoom,
-                    style: TT.h2.copyWith(
-                      color: Colors.white,
-                      fontSize: titleSize,
+                  if (text case final text?
+                      when text.isNotEmpty || textRoom.isNotEmpty) ...[
+                    const SizedBox(height: 5),
+                    HeldText(
+                      text,
+                      textKey: textKey,
+                      room: textRoom,
+                      style: body,
                     ),
-                  ),
-                ),
-                if (text case final text?
-                    when text.isNotEmpty || textRoom.isNotEmpty) ...[
-                  const SizedBox(height: 5),
-                  HeldText(text, textKey: textKey, room: textRoom, style: body),
+                  ],
+                  ?details,
                 ],
-                ?details,
-              ],
+              ),
             ),
           ),
           if (fill)

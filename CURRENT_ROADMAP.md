@@ -1,16 +1,73 @@
 # Resonia — Current Roadmap
 
+**2026-12-28 — KORO-GECIS-01 (koroya geçiş ve koro ekranları yeniden düzenlendi; commit yok):**
+Yaklaşan prova ya da ödev artık uygulamayı koroda açmaz; Bugün'de, günün
+adımlarının altında "Koron" grubunda görünür. Ses eğitimi ↔ Koro geçişi kısa
+bir solma; ses eğitimi sekme ve kaydırma yerini korur, her koro sekmesinde
+"Ses eğitimi" dönüşü var. Koro Egzersiz sekmesi tek ısınma sahnesi + bu hafta
++ yedi grup. 3641 test geçti, 16 atlandı; biçim ve analiz temiz.
+Açık: gerçek telefon, Android, girişli sunucu, eğitimci onayı.
+
+**2026-12-28 — SINAV-JURI-01 özette çalışma geçişi:** Çalışma
+kısayolu, sınavın ses kaynakları kapanmadan açılmaz. Kapatma
+hatası geçişi engeller. 72 hedefli test geçti; fiziksel kabul açık.
+
+**2026-12-28 — SINAV-JURI-01 yeniden giriş:** Eski oturumun
+mikrofonu ve piyanosu kapanmadan yeni oturum açılmaz. Hata
+durumunda kullanıcı çıkmaya yönlendirilir. 70 hedefli test geçti;
+fiziksel cihaz kabulü açık.
+
+**2026-12-27 — SINAV-JURI-01 izin penceresinden çıkış:** Sınavdan
+çıkınca geç gelen mikrofon izni oturumu başlatmaz. Açılmakta olan
+ses kaynağı izin işlemi sonuçlanınca temizlenir. 69 hedefli test
+geçti; fiziksel cihaz kabulü açık.
+
+**2026-12-27 — SINAV-JURI-01 duraklatmada mikrofon:** Mikrofon
+açılmışsa, ses yolu kontrolü gecikse bile duraklatma kapatmayı
+bekletmez. Eski prob yanıtı devam edilen soruyu değiştirmez.
+67 hedefli test geçti; fiziksel cihaz kabulü açık.
+
+**2026-12-27 — SINAV-JURI-01 mikrofon açılışında ses yolu:** Mikrofon
+başlatıldıktan sonra ses yolu tekrar kontrol edilir. Bilinen yol
+değişirse veya okunamazsa kaynak kapatılır; cevap başlamaz ve tekrar
+hakkı eksilmez. 66 hedefli test geçti. Fiziksel cihaz kabulü açık.
+
+**2026-12-26 — SINAV-JURI-01 ses yolu kontrolü:** Referans öncesi
+ve cevap mikrofonu açılmadan hemen önce ses yolu karşılaştırılır.
+Değişmişse soru duraklar; devam edince tekrar hakkı eksilmeden
+baştan çalınır. 64 hedefli test geçti; fiziksel cihaz kabulü açık.
+
 **2026-12-26 — SITE-02 (tanıtım sitesi baştan tasarlandı; vocalart.app'te yayında):**
 `site/` uygulamanın TEMA-01 görünümüne geçti: her çalışma ailesi kendi renginde, sayfada denenebilen
 bir sahne. İngilizce ana sayfa, destek/hesap silme ve 404 sayfaları eklendi; gizlilik metinleri
 hesap, sıralama, düello ve velilik akışına göre güncellendi. Açık: gizlilik metninin hukuki
 incelemesi, gerçek telefon ve kulak kontrolü. Kaynak: `tool/site/README.md`.
 
-**2026-12-25 — SINAV-JURI-01 (araştırma, öneri ve tıklanabilir prova; uygulama kodu yok):** İki kişilik jüri önünde
-sınav canlandırması için gerçek sınavlar, videolar, karakter üretimi ve rakipler araştırıldı. Öneri:
-`docs/product/JURI_SINAVI_ONERI_2026-12-25.md`. Tıklanabilir prova:
-`design-exports/juri-sinavi-2026-12-25/index.html`; jüri yerinde yer tutucu var, klipleri kullanıcı yapay
-zekâyla üretecek. `lib/` değişmedi. Kadraj kararı: ikisi yan yana, hep karşıda. Jüri sözleri onaylandı (`metin.js`). Açık: sınav türü ve tekrar hakkı kararı, uygulamaya aktarma (kullanıcı "beklet" dedi; devir notu: `docs/product/JURI_SINAVI_DEVIR_2026-12-25.md`), eğitimci görüşü, 2/3/4 ses kayıtları.
+**2026-12-26 — SINAV-JURI-01 piyano–mikrofon geçişi:** Referans
+doğal bitse de oynatıcı durmadan cevap penceresi açılmaz. 500 ms
+bekleme başarılı durdurmadan sonra başlar. 62 hedefli test geçti;
+fiziksel cihaz kabulü açık.
+
+**2026-12-26 — SINAV-JURI-01 erken kayıt hatası:** Mikrofon açılışı
+sürerken kayıt akışı kesilirse mikrofon açık gösterilmez. Kaynak
+kapatılır; öğrenci aynı soruyu elle bitirir. 56 hedefli test geçti;
+fiziksel cihaz kontrolü açık.
+
+**2026-12-26 — SINAV-JURI-01 piyano kesintisi:** Devam etmeden
+önce kesilen piyanonun durması beklenir. Durdurma başarısızsa
+soru, tekrar ve mikrofonsuz devam kapalı kalır. 59 hedefli test
+geçti; fiziksel cihaz kabulü açık.
+
+**2026-12-26 — SINAV-JURI-01 mikrofon kapanışı:** Mikrofon
+kapatılamazsa jüri denemesi durur; yeni soru, tekrar ve iki devam
+seçeneği kilitlenir. 52 hedefli test geçti. Fiziksel cihaz kabulü açık.
+
+**2026-12-25 — SINAV-JURI-01 (ilk sürüm kodlandı, commit edilmedi; telefon, kulak, Android ve eğitimci kontrolü açık):**
+Deneme sınavının başında "Jüri karşısında" kartı var: kapıdan özete, iki kişilik jüriyle tek oturumda sınav.
+Jüri yerinde çizim yer tutucular duruyor, sözler yazıyla geliyor; klipleri kullanıcı üretecek. Piyano kullanıcının
+kayıtları. Hiçbir şey ölçülmez, puanlanmaz, saklanmaz. 2/3/4 ses kapalı (kayıtlar bekleniyor). Karar bekleyen: sınav türü
+ve tekrar hakkı (kod öneriye göre: ortak bölüm, soru başına bir tekrar). Ayrıntı ve devir:
+`docs/product/JURI_SINAVI_DEVIR_2026-12-25.md`. Simülatörde kapıdan özete geçildi; gerçek telefonda denenmedi.
 
 **2026-12-25 — DERS-PIYANO-01/02 (kod tamam; telefon, kulak, Android ve eğitimci kontrolü açık):**
 Programın dinleme soruları, örnekleri ve ezgi diktesi saf sinüs yerine kayıtlı piyanoyu çalıyor. Tiz

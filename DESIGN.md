@@ -573,6 +573,20 @@ and appears only where a place in the choir is the subject.
 - **Choir home:** the choir's name is the page title and the choir picker.
   Each state has one `BigButton`; a failed refresh is said at the top.
 
+### Voice Training and the Choir (KORO-GECIS-01)
+
+Voice training is the ground; the choir opens over it and never by itself.
+
+- **Way in:** the "Koron" group on Today, under the day's steps and only for
+  someone with a choir, or Profile. **Way back:** "← Ses eğitimi" at the top
+  of every choir tab, and Android's back.
+- **Change:** a fade-through, 120 ms out and 240 ms in with 14 pt of travel
+  (choir from below, voice training from above). Instant under Reduce Motion.
+- **Choir tabs:** `ChoirTopBar`, one title, then `RowGroup`s. The choir's name
+  stands on its home page only, or above the title with several choirs.
+- **Choir exercises:** one stage with one action, the week, then groups that
+  open their own page. Never one long list of equal rows.
+
 ### Mascot (signature)
 The headset lovebird appears only at set moments: intro, empty states,
 celebration, the "YOU ARE HERE" / "LET'S GET STARTED" path marker, the

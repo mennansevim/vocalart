@@ -7,6 +7,8 @@ extension HomeText on CT {
   String _(String tr, String english) =>
       en ? translateEnglish(english, language) : tr;
 
+  String get backToVoice => _('Ses eğitimine dön', 'Back to voice training');
+
   // Before a choir
   String get entryTitle => _('Koroda yerini al', 'Take your place');
   String get entryBody => _(

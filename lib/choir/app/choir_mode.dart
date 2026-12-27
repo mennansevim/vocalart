@@ -8,6 +8,7 @@ import '../online/online_choir_screen.dart';
 import 'assignment_editor.dart';
 import 'assignment_screen.dart';
 import 'choir_exercises_tab.dart';
+import 'choir_home_cards.dart';
 import 'choir_refresh.dart';
 import 'choir_scope.dart';
 import 'choir_screen.dart';
@@ -119,16 +120,16 @@ class ChoirWorkTab extends StatelessWidget {
     final closed = work.where((a) => a.isClosed);
     final open = work.where((a) => !a.isClosed);
     final stray = store.strayDrafts(choirId);
-    Widget row(Assignment a) => ChoirRow(
-      key: Key('work_${a.id}'),
-      icon: Ic.calendarDays,
-      title: a.title,
-      subtitle: a.isClosed
-          ? text.closedTag
-          : a.dueAt == null
-          ? text.noDue
-          : text.dueLabel(store.now, a.dueAt!),
-      onTap: () => _push(context, AssignmentScreen(assignmentId: a.id)),
+    Widget list(Iterable<Assignment> work) => RowGroup(
+      children: [
+        for (final a in work)
+          WorkRow(
+            key: Key('work_${a.id}'),
+            assignment: a,
+            conductor: conductor,
+            onTap: () => _push(context, AssignmentScreen(assignmentId: a.id)),
+          ),
+      ],
     );
     return ChoirPage(
       title: text.tabWork,
@@ -146,11 +147,13 @@ class ChoirWorkTab extends StatelessWidget {
         if (open.isEmpty)
           Text(
             conductor ? text.noAssignments : text.noAssignmentsSinger,
-            style: TT.small,
-          ),
-        for (final a in open) row(a),
+            style: TT.body,
+          )
+        else
+          list(open),
         if (stray.isNotEmpty) ...[
-          Caption(text.caps(text.strayDrafts)),
+          const SizedBox(height: 26),
+          HomeSection(text.strayDrafts),
           Text(text.strayDraftsHint, style: TT.small),
           const SizedBox(height: 8),
           for (final s in stray)
@@ -181,8 +184,11 @@ class ChoirWorkTab extends StatelessWidget {
               ],
             ),
         ],
-        if (closed.isNotEmpty) Caption(text.caps(text.closedWork)),
-        for (final a in closed) row(a),
+        if (closed.isNotEmpty) ...[
+          const SizedBox(height: 26),
+          HomeSection(text.closedWork),
+          list(closed),
+        ],
       ],
     );
   }
@@ -212,17 +218,25 @@ class ChoirListenTab extends StatelessWidget {
     return ChoirPage(
       title: store.isConductor(choir) ? text.listeningQueue : text.leaderQueue,
       crumb: choir.name,
-      subtitle: text.queueCount(queue.length),
+      // The empty line below says it better than a zero.
+      subtitle: queue.isEmpty ? null : text.queueCount(queue.length),
       children: [
         ChoirSyncLine(choirId: choirId, onlyWhenFailed: true),
-        if (queue.isEmpty) Text(text.queueEmpty, style: TT.small),
-        for (final s in queue)
-          ChoirRow(
-            key: Key('listen_${s.id}'),
-            icon: Ic.headphones,
-            title: singer(s.memberId),
-            subtitle: '${text.partName(s.part)} · ${work(s.assignmentId)}',
-            onTap: () => _push(context, ReviewScreen(submissionId: s.id)),
+        if (queue.isEmpty)
+          Text(text.queueEmpty, style: TT.body)
+        else
+          RowGroup(
+            children: [
+              for (final s in queue)
+                GroupRow(
+                  key: Key('listen_${s.id}'),
+                  leading: const HomeIcon(Ic.headphones),
+                  title: singer(s.memberId),
+                  subtitle:
+                      '${text.partName(s.part)} · ${work(s.assignmentId)}',
+                  onTap: () => _push(context, ReviewScreen(submissionId: s.id)),
+                ),
+            ],
           ),
       ],
     );
@@ -250,25 +264,42 @@ class ChoirMembersTab extends StatelessWidget {
       title: text.tabMembers,
       crumb: choir.name,
       children: [
-        Builder(
-          builder: (context) => ChoirRow(
-            key: const Key('members_share'),
-            icon: Ic.share2,
-            title: text.shareChoir,
-            subtitle: text.shareChoirSub,
-            onTap: () => shareChoirPackage(context, choir),
-          ),
+        RowGroup(
+          children: [
+            Builder(
+              builder: (context) => GroupRow(
+                key: const Key('members_share'),
+                leading: const HomeIcon(Ic.share2),
+                title: text.shareChoir,
+                subtitle: text.shareChoirSub,
+                onTap: () => shareChoirPackage(context, choir),
+              ),
+            ),
+          ],
         ),
-        Caption(text.caps(text.singers)),
-        if (singers.isEmpty) Text(text.singersEmpty, style: TT.small),
-        for (final s in singers)
-          ChoirRow(
-            key: Key('members_${s.userId}'),
-            icon: Ic.userRound,
-            tint: TC.primarySoft,
-            title: s.displayName,
-            subtitle: s.part == null ? null : text.partName(s.part!),
-          ),
+        if (singers.isEmpty) ...[
+          const SizedBox(height: 26),
+          HomeSection(text.singers),
+          Text(text.singersEmpty, style: TT.body),
+        ],
+        for (final part in [...ChoirPart.values, null])
+          if (singers.where((s) => s.part == part).toList() case final group
+              when group.isNotEmpty) ...[
+            const SizedBox(height: 26),
+            HomeSection(
+              '${part == null ? text.noPart : text.partName(part)} · '
+              '${group.length}',
+            ),
+            RowGroup(
+              children: [
+                for (final s in group)
+                  GroupRow(
+                    key: Key('members_${s.userId}'),
+                    title: s.displayName,
+                  ),
+              ],
+            ),
+          ],
       ],
     );
   }

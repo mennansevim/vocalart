@@ -12,28 +12,45 @@
   <p><a href="index.html">Provaya dön</a></p>
   <h1>Jüri klip listesi</h1>
   <p id="ozet"></p>
-  <h2>Önce bunları dene</h2>
-  <p>İki kişinin birer hareketsiz görüntüsünü üret, <b>A.png</b> ve <b>P.png</b> adıyla <b>klipler</b> klasörüne koy. Yüzleri beğenince bütün klipleri aynı görüntüden başlat; kişi klipten klibe değişmesin.</p>
-  <p>İkisi ekranda hep yan yana durur. Önce A.png'yi üret, sonra onu örnek oda olarak verip P.png'yi üret: duvar rengi, ışık, kişinin boyu ve göz hizası aynı olsun.</p>
-  <h2>Her klip için</h2>
+  <h2>Sırayla</h2>
   <ul class="not">
-    <li>Dikey 9:16, sabit kamera. Kişi kadrajın ortasındaki %60'lık alanda kalsın; yan yana durdukları için kenarlar kesilir.</li>
-    <li>Aynı nötr duruşta başlasın ve bitsin. Klipler böyle dikişsiz bağlanır.</li>
-    <li>Yanıttan sonra gülümseme, baş sallama ya da kaş çatma olmasın; doğru ya da yanlış ipucu verir.</li>
-    <li>Piyanistin elleri nota sehpasının arkasında kalsın. Piyano sesi uygulamadan gelir.</li>
-    <li>Dinleme, yazma ve çalma döngüleri sessiz olsun, yaklaşık 10 saniye sürsün.</li>
-    <li>Yüzler gerçek bir hocaya benzemesin.</li>
-    <li>Google'ın modellerinde (Veo gibi) 18 yaş altının kullanabileceği uygulamalara sınır var. Yayından önce seçtiğin aracın ticari kullanım şartını kontrol et.</li>
+    <li>Önce <b>A.png</b>, sonra onu örnek oda olarak verip <b>P.png</b>. İkisi ekranda yan yana durur: duvar, ışık, boy ve göz hizası aynı olsun.</li>
+    <li>Yüzleri beğenince her klibi bu görüntüden başlat; kişi klipten klibe değişmesin. Yazma döngüsünü <b>A-yazmaya-basliyor</b> klibinin son karesinden başlat. Piyano çalma sahnesi yok, yalnız sesi duyulur.</li>
+    <li>Dikey 9:16, sabit kamera. Kişi ortadaki %60'lık alanda kalsın; kenarlar kesilir.</li>
+    <li>“Tam istem” her şeyi içerir, görüntüden videoya araçlar içindir. “Kısa istem” ses dosyasını ayrıca alan konuşan yüz araçları içindir.</li>
+    <li>Yanıttan sonra gülümseme, onaylama ya da kaş çatma olmasın; doğru ya da yanlış ipucu verir.</li>
+    <li>Yüzler gerçek bir hocaya benzemesin. Yayından önce seçtiğin aracın ticari kullanım ve 18 yaş altı şartını kontrol et.</li>
   </ul>
+  <h2>Baştan sona akış</h2>
+  <p id="parca"></p>
+  <div class="kaydir"><table id="akis"><thead><tr><th>An</th><th>Kadın</th><th>Erkek</th></tr></thead><tbody></tbody></table></div>
+  <h2>Karakterler</h2>
+  <div id="karakter"></div>
   <div id="liste"></div>
 </main>
 <script src="metin.js"></script>
+<script src="istemler.js"></script>
 <script>
-const idler = [...Object.keys(DONGU), ...Object.keys(SOZ)], simdilik = idler.filter(i => !SONRA.includes(i)), grup = [['Hareketsiz görüntüler', ['A', 'P']], ['Sessiz döngüler', Object.keys(DONGU)], [KISI.A.ad, Object.keys(SOZ).filter(i => i[0] === 'A')], [KISI.P.ad, Object.keys(SOZ).filter(i => i[0] === 'P' && !SONRA.includes(i))], ['Piyano kayıtları gelince', SONRA]];
-const topla = Object.keys(SOZ).filter(i => !SONRA.includes(i)).reduce((t, i) => t + sozSuresi(i), 0);
-document.querySelector('#ozet').textContent = `Prova için ${simdilik.length} klip: ${Object.keys(DONGU).length} sessiz döngü ve ${simdilik.length - Object.keys(DONGU).length} konuşma. Konuşmaların toplamı yaklaşık ${Math.round(topla)} saniye (yazı uzunluğundan tahmin).`;
-document.querySelector('#liste').innerHTML = grup.map(([ad, l]) => `<h2>${ad}</h2>` + l.map(i => `<div class="klip"><div><b>${i}.${KISI[i] ? 'png' : 'mp4'}</b><p>${SOZ[i] || (KISI[i] ? KISI[i].ad : DONGU[i][0])}</p><small>${KISI[i] ? 'bütün klipler bundan başlasın' : SOZ[i] ? 'yaklaşık ' + String(sozSuresi(i)).replace('.', ',') + ' sn' : 'döngü, yaklaşık 10 sn, sessiz'}</small></div><button data-id="${i}">İstemi kopyala</button></div>`).join('')).join('');
-document.querySelector('#liste').onclick = async (e) => { const b = e.target.closest('button'); if (!b) return; const t = istem(b.dataset.id); try { await navigator.clipboard.writeText(t); b.textContent = 'Kopyalandı'; setTimeout(() => b.textContent = 'İstemi kopyala', 1600); } catch { let p = b.parentElement.querySelector('pre'); if (!p) { p = document.createElement('pre'); b.parentElement.append(p); } p.textContent = t; } };
+const $ = (s) => document.querySelector(s), kopya = [];
+// Kopyalanacak metni saklar, düğmesini döndürür.
+const dugme = (ad, metin) => `<button data-n="${kopya.push(metin) - 1}">${ad}</button>`;
+const klip = (ad, govde, dugmeler) => `<div class="klip"><div><b>${ad}</b>${govde}</div><div class="dugmeler">${dugmeler}</div></div>`;
+const uret = GRUP.flatMap(g => g[1]).filter(i => !SONRA.includes(i) && !KISI[i] && !/notr$/.test(i)), soz = uret.filter(i => SOZ[i]);
+$('#ozet').textContent = `İki görüntü ve ${uret.length} klip: ${soz.length} konuşma, ${uret.length - soz.length} sessiz klip. Övgüsüz iki seçenek ile 2, 3 ve 4 ses soruları bu sayıya dahil değil.`;
+$('#parca').innerHTML = `<b>SORU:</b> ${PARCA.SORU}.<br><b>CEVAP:</b> ${PARCA.CEVAP}.`;
+$('#akis tbody').innerHTML = AKIS.map(r => `<tr>${r.map(h => `<td>${h}</td>`).join('')}</tr>`).join('');
+$('#karakter').innerHTML = ['A', 'P'].map(k => klip(k === 'A' ? 'Kadın' : 'Erkek', `<p>${KARAKTER[k].kim}</p>`, dugme('Ses tarifini kopyala', KARAKTER[k].sesTasarim))).join('') + klip('Olumsuz istem', '<p>Bunun için ayrı kutusu olan araçlarda her klipte aynı metni kullan.</p>', dugme('Kopyala', OLUMSUZ));
+$('#liste').innerHTML = GRUP.map(([ad, l, not]) => `<h2>${ad}</h2><p>${not}</p>` + l.map(i => {
+  const d = KONUSMA[i] || SESSIZ[i];
+  return klip(`${i}.${KISI[i] ? 'png' : 'mp4'}`, d ? `<p>${SOZ[i] ? `“${SOZ[i].replace(/[“”]/g, "'")}”` : d.ne}</p>${d.nasil ? `<p class="nasil">${d.nasil}</p>` : ''}${d.oku ? `<p class="nasil">Okunuş: ${d.oku}</p>` : ''}<small>${d.an} · ${klipSuresi(i)} sn${d.tur === 'dongu' ? ', döngü' : ''}</small>` : `<p>${i === 'A' ? 'Kadın' : 'Erkek'}, hareketsiz görüntü</p>`, dugme('Tam istem', istem(i)) + (d ? dugme('Kısa istem', kisaIstem(i)) : ''));
+}).join('')).join('');
+document.querySelector('main').onclick = async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const t = kopya[b.dataset.n], kart = b.closest('.klip'), eski = kart.querySelector('pre');
+  if (eski?.dataset.n === b.dataset.n) return eski.remove();
+  eski?.remove(); const p = document.createElement('pre'); p.dataset.n = b.dataset.n; p.textContent = t; kart.append(p);
+  try { await navigator.clipboard.writeText(t); const ad = b.dataset.ad ||= b.textContent; b.textContent = 'Kopyalandı'; setTimeout(() => b.textContent = ad, 1600); } catch { }
+};
 </script>
 </body>
 </html>

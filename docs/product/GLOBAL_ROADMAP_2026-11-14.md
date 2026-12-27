@@ -136,7 +136,7 @@ Genel mobil pazar bağlamı (Sensor Tower, State of Mobile 2026 özeti): 2025'te
 | Koro | şef | Koro · Ödevler · Dinleme (kuyruk rozetli) · Takvim · Üyeler |
 | Koro | partisyon şefi | korist çubuğu + Dinleme |
 
-- **Geçiş düğmesi:** iki modun ana ekranında sol üstte. Son mod hatırlanır. 48 saat içinde prova ya da son tarih varsa uygulama Koro modunda açılır.
+- **Geçiş düğmesi:** iki modun ana ekranında sol üstte. Son mod hatırlanır. 48 saat içinde prova ya da son tarih varsa uygulama Koro modunda açılır. *(2026-12-28, KORO-GECIS-01: 48 saat kuralı ve ana ekrandaki düğme kalktı; koro Bugün'deki "Koron" grubundan ya da Profil'den açılır.)*
 - **Koro ana ekranı, korist:** sıradaki prova ve yanıt → haftanın ödevi ve basamak → şefin "Bunu çalış" etiketleri → ses aralığı sıralaması → duyuru → festivaller.
 - **Koro ana ekranı, şef:** dinlenecek kayıtlar → parti bazında gönderdi / kabul / hazırım → sıradaki prova → "Yeni ödev".
 - **Koro girişi:** tek ekran, iki düğme: **Davet kodum var** (kod ya da QR) ve **Koro kur**. Hesap girişi yalnız bu seçimden sonra. Davet bağlantısı doğrudan Koro modunu açar: giriş → katıl → parti → ilk ödev.

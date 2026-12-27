@@ -1,7 +1,8 @@
 # Resonia — Model devir ve genel işleyiş notu
 
-**2026-12-25 SINAV-JURI-01 (beklemede):** İki kişilik jüri önünde sınav canlandırması. Araştırma, öneri ve
-tarayıcı provası hazır, uygulama kodu yok; kullanıcı "beklet" dedi. Sürdürecek olan önce
+**2026-12-25 SINAV-JURI-01 (ilk sürüm kodlandı, commit yok):** İki kişilik jüri önünde sınav canlandırması
+`lib/trainer/exam/jury/` altında; jüri yerinde çizim yer tutucular var, hiçbir şey ölçülmez ve saklanmaz. Klipler ve
+2/3/4 ses kayıtları kullanıcıdan bekleniyor; telefon, kulak, Android ve eğitimci kontrolü açık. Sürdürecek olan önce
 `docs/product/JURI_SINAVI_DEVIR_2026-12-25.md` dosyasını okusun.
 
 **2026-11-22 DESIGN-30:** Kullanıcı iki açık mavi görseli harmanlayıp tüm

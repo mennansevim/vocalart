@@ -1,18 +1,14 @@
 import 'daily_goal.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../app/theme/resonia_theme.dart';
 import '../../choir/app/choir_mode.dart';
 import '../../choir/app/choir_refresh.dart';
 import '../../choir/app/choir_scope.dart';
-import '../../choir/data/choir_store.dart';
 import '../../choir/domain/choir.dart';
-import '../../choir/app/assignment_screen.dart';
 import '../../choir/app/choir_tab.dart';
-import '../../choir/app/choir_text.dart';
-import '../../choir/app/events_screen.dart';
+import '../../choir/app/choir_top_bar.dart';
 import '../app/scope.dart';
 import '../domain/curriculum.dart';
 import '../domain/learning_package.dart';
@@ -43,7 +39,10 @@ import '../ui/guide_corner.dart';
 import '../ui/kit.dart';
 import '../ui/mascot_catalog.dart';
 import '../ui/study_page_header.dart';
+import 'choir_today.dart';
 import 'daily_route.dart';
+import 'mode_fade.dart';
+import 'shell_nav_bar.dart';
 import 'today_steps.dart';
 import 'today_tile.dart';
 import 'week_plan_screen.dart';
@@ -58,7 +57,21 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   String _tab = 'tab_0';
   String _choirTab = 'choir_tab_home';
-  var _openingChecked = false;
+
+  /// The choir tabs opened since the choir came on screen; the others are
+  /// built when first asked for, so opening the choir stays light.
+  final _openedTabs = <String>{};
+
+  /// Voice training has been on screen: from then on it stays built under
+  /// the choir, with its tab and scroll position.
+  var _voiceBuilt = false;
+
+  TrainerStore? _store;
+  ModalRoute<void>? _route;
+  var _mode = 'voice';
+
+  /// The last change of mode came from a page over the shell (Settings).
+  var _covered = false;
 
   /// The choir module is part of this build (it always is in the app; some
   /// tests run the trainer alone).
@@ -67,18 +80,34 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_openingChecked) return;
-    _openingChecked = true;
+    _route = ModalRoute.of(context);
     final store = TrainerScope.of(context).store;
-    final choir = ChoirScope.maybeOf(context)?.store;
-    // A rehearsal or a deadline within two days opens the choir mode.
-    if (choir != null && choirIsPressing(choir)) store.appMode = 'choir';
+    if (identical(store, _store)) return;
+    _store?.removeListener(_followMode);
+    _store = store..addListener(_followMode);
+    _mode = store.appMode;
   }
 
-  void _setMode(TrainerStore store, String mode) {
-    if (store.appMode == mode) return;
-    setState(() => store.appMode = mode);
-    store.save();
+  @override
+  void dispose() {
+    _store?.removeListener(_followMode);
+    super.dispose();
+  }
+
+  void _followMode() {
+    if (_store!.appMode == _mode) return;
+    _mode = _store!.appMode;
+    _covered = !(_route?.isCurrent ?? true);
+  }
+
+  /// The other mode is about to show: the choir opens on its own page, and
+  /// voice training is found on Today when the choir was opened from the
+  /// Profile tab.
+  void _modeShown(bool choir) {
+    if (!choir) return;
+    _choirTab = 'choir_tab_home';
+    _openedTabs.clear();
+    if (_tab == 'tab_3') _tab = 'tab_0';
   }
 
   void _pickChoir(TrainerStore store, String id) {
@@ -86,6 +115,7 @@ class _HomeShellState extends State<HomeShell> {
     setState(() {
       store.choirModeId = id;
       _choirTab = 'choir_tab_home';
+      _openedTabs.clear();
     });
     store.save();
   }
@@ -172,537 +202,175 @@ class _HomeShellState extends State<HomeShell> {
     ShellTab('tab_3', Ic.user, tr('Profil', 'Profile'), const SettingsTab()),
   ];
 
-  @override
-  Widget build(BuildContext context) {
-    final store = TrainerScope.of(context).store;
-    final choirScope = ChoirScope.maybeOf(context);
-    return ListenableBuilder(
-      listenable: Listenable.merge([store, ?choirScope?.store]),
-      builder: (context, _) {
-        final choirMode = _choirBuilt && store.appMode == 'choir';
-        final choir = choirMode
-            ? choirModeChoir(context, store.choirModeId)
-            : null;
-        final VoidCallback? pickChoir = choir == null
-            ? null
-            : () => showChoirPicker(
-                context,
-                selected: choir.id,
-                onPick: (id) => _pickChoir(store, id),
-                onManage: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => ChoirTab(
-                      asTab: false,
-                      onOpen: (id) {
-                        _pickChoir(store, id);
-                        Navigator.of(context).popUntil((r) => r.isFirst);
-                      },
-                    ),
-                  ),
-                ),
-              );
-        final items = choirMode
-            ? (choir == null
-                  ? <ShellTab>[]
-                  : choirTabs(context, choir, onPickChoir: pickChoir))
-            : _voiceTabs();
-        final current = choirMode ? _choirTab : _tab;
-        final index = items.indexWhere((d) => d.key == current);
-        final selected = index < 0 ? 0 : index;
-        void select(int i) => setState(() {
-          if (choirMode) {
-            _choirTab = items[i].key;
-          } else {
-            _tab = items[i].key;
-          }
-        });
-
-        Widget body = items.isEmpty
-            // No choir on this device yet: the way in.
-            ? ChoirTab(onOpen: (id) => _pickChoir(store, id))
-            : IndexedStack(
-                index: selected,
-                children: [
-                  for (final d in items)
-                    KeyedSubtree(key: ValueKey('page_${d.key}'), child: d.body),
-                ],
-              );
-        // The voice/choir switch belongs to each mode's first tab only; the
-        // other tabs keep their own header and skip the repeated bar.
-        // The Column stays in place either way so the tabs keep their state.
-        // In the choir mode the other tabs keep a compact row: the choir's
-        // name with its picker and the profile button, without the switch.
-        // The first tab's page carries the name itself (KORO-GIRIS-01).
-        final firstTab = items.isEmpty || selected == 0;
-        // The voice mode shows no switch on top (user decision 2026-12-02):
-        // Today opens with the learner's day, and the switch lives in
-        // Settings ("Uygulama modu"). The choir mode keeps its bar, which
-        // also carries the choir picker and the way back.
-        final showModeBar = choirMode;
-        if (_choirBuilt) {
-          body = Column(
-            children: [
-              if (showModeBar)
-                _StageBehind(
-                  on: !choirMode && firstTab,
-                  child: SafeArea(
-                    bottom: false,
-                    child: _ModeBar(
-                      // ENVATO-ADAPT-01: the voice Today stage is the soft
-                      // tint now, so the switch keeps its card look.
-                      onStage: false,
-                      compact: !firstTab,
-                      choirMode: choirMode,
-                      onMode: (m) => _setMode(store, m),
-                      choir: choir,
-                      onPickChoir: pickChoir,
-                    ),
-                  ),
-                ),
-              Expanded(
-                key: const ValueKey('shell_body'),
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeTop: showModeBar,
-                  child: body,
-                ),
-              ),
-            ],
-          );
-        }
-        if (_choirBuilt) {
-          body = ChoirAutoRefresh(
-            choirId: choir?.id,
-            tab: items.isEmpty ? '' : items[selected].key,
-            child: body,
-          );
-        }
-        return Scaffold(
-          backgroundColor: TC.canvas,
-          body: Stack(
-            children: [
-              body,
-              if (!choirMode)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: GuideCorner(notice: _guideNotice(store)),
-                ),
-            ],
-          ),
-          bottomNavigationBar: items.length < 2
-              ? null
-              : _NavBar(
-                  items: items,
-                  index: selected,
-                  onTap: select,
-                  onPlay: choirMode ? null : () => _practiseNow(store),
-                ),
-        );
-      },
-    );
-  }
-}
-
-/// True when a rehearsal, concert or assignment deadline of one of my
-/// choirs falls within the next two days: the app then opens in the choir
-/// mode (STRAT-03 Faz 1).
-bool choirIsPressing(ChoirStore choir) {
-  const window = Duration(hours: 48);
-  if (choir.nextEvent(within: window) != null) return true;
-  final due = choir.nextDue();
-  return due != null && !due.$2.dueAt!.isAfter(choir.now.add(window));
-}
-
-/// The soft stage under the status bar and the mode bar of the voice Today
-/// tab, so it runs on into the Today page (DESIGN-EX10, ENVATO-ADAPT-01).
-class _StageBehind extends StatelessWidget {
-  const _StageBehind({required this.on, required this.child});
-  final bool on;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    if (!on) return child;
-    // ENVATO-ADAPT-01: the soft primary tint the Today page fades from.
-    final light = TC.primarySoft.computeLuminance() < 0.5;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: (light ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
-          .copyWith(statusBarColor: Colors.transparent),
-      child: ColoredBox(color: TC.primarySoft, child: child),
-    );
-  }
-}
-
-/// The two halves of the app, side by side at the top: voice training and
-/// choir, with the profile button. Compact, it names the choir shown and
-/// opens the choir picker instead.
-class _ModeBar extends StatelessWidget {
-  const _ModeBar({
-    this.compact = false,
-    this.onStage = false,
-    required this.choirMode,
-    required this.onMode,
-    required this.choir,
-    required this.onPickChoir,
-  });
-  final bool choirMode;
-  final ValueChanged<String> onMode;
-  final Choir? choir;
-  final VoidCallback? onPickChoir;
-
-  /// A choir tab other than the first: the choir picker and the profile
-  /// button only, no voice/choir switch.
-  final bool compact;
-
-  /// Drawn on the blue stage of the voice Today tab (DESIGN-EX10): light
-  /// wordmark, a translucent track, the thumb stays a card.
-  final bool onStage;
-
-  Widget _picker() => InkWell(
-    key: const Key('choir_picker'),
-    borderRadius: BorderRadius.circular(16),
-    onTap: onPickChoir,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: Text(
-              choir!.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TT.title,
-            ),
-          ),
-          Icon(Ic.chevronDown, size: 18, color: TC.muted),
-        ],
-      ),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    if (compact && choir != null) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-        child: Row(
-          children: [
-            Expanded(
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: _picker(),
-              ),
-            ),
-            const SizedBox(width: 8),
-            const ProfileButton(),
-          ],
-        ),
-      );
-    }
-    final text = CT.of(context);
-    final stageInk = TC.contrastOn(TC.primary);
-    final offInk = onStage ? stageInk : TC.muted;
-    Widget segment(String mode, String label, IconData icon) {
-      final on = (mode == 'choir') == choirMode;
-      return Expanded(
-        child: Semantics(
-          selected: on,
-          button: true,
-          label: label,
-          excludeSemantics: true,
-          // A screen reader activates the node itself: excludeSemantics drops
-          // the inner tap (dogfood 2026-12-07).
-          onTap: () => onMode(mode),
-          child: InkWell(
-            key: Key('mode_$mode'),
-            borderRadius: BorderRadius.circular(14),
-            onTap: () {
-              tapHaptic(context);
-              onMode(mode);
-            },
-            // The sun thumb slides underneath (DESIGN-22); the segment
-            // itself stays transparent. 48: Android's touch minimum.
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 48),
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 16, color: on ? TC.ink : offInk),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: on ? TC.ink : offInk,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+  VoidCallback _choirPicker(TrainerStore store, Choir choir) =>
+      () => showChoirPicker(
+        context,
+        selected: choir.id,
+        onPick: (id) => _pickChoir(store, id),
+        onManage: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ChoirTab(
+              asTab: false,
+              onOpen: (id) {
+                _pickChoir(store, id);
+                Navigator.of(context).popUntil((r) => r.isFirst);
+              },
             ),
           ),
         ),
       );
-    }
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: VocalartWordmark(color: onStage ? stageInk : null),
-                  ),
-                ),
-                const ProfileButton(),
-              ],
-            ),
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: Semantics(
-                  container: true,
-                  label: text.modeSwitchLabel,
-                  // One iOS-style segmented toggle: a track with a sliding thumb.
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: onStage
-                          ? stageInk.withValues(alpha: 0.14)
-                          : TC.card,
-                      borderRadius: BorderRadius.circular(18),
-                      border: onStage ? null : Border.all(color: TC.line),
-                    ),
-                    child: Stack(
+  /// The choir's page: the way back on top of every tab, then the open tab.
+  Widget _choirPage(
+    TrainerStore store,
+    Choir? choir,
+    List<ShellTab> tabs,
+    int selected,
+  ) => ChoirAutoRefresh(
+    choirId: choir?.id,
+    tab: tabs.isEmpty ? '' : tabs[selected].key,
+    child: Column(
+      children: [
+        ChoirTopBar(onBack: () => store.openMode('voice')),
+        Expanded(
+          // The Scaffold's own context: above it the bottom inset the bar
+          // already covers would come back as an empty strip.
+          child: Builder(
+            builder: (context) => MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              child: tabs.isEmpty
+                  // No choir on this device yet: the way in.
+                  ? ChoirTab(onOpen: (id) => _pickChoir(store, id))
+                  : IndexedStack(
+                      index: selected,
                       children: [
-                        Positioned.fill(
-                          child: AnimatedAlign(
-                            duration: ResoniaMotion.of(
-                              context,
-                              ResoniaMotion.enter,
-                            ),
-                            curve: Curves.easeOutCubic,
-                            alignment: choirMode
-                                ? AlignmentDirectional.centerEnd
-                                : AlignmentDirectional.centerStart,
-                            child: FractionallySizedBox(
-                              widthFactor: 0.5,
-                              heightFactor: 1,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: onStage ? TC.card : TC.primarySoft,
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                            ),
+                        for (final d in tabs)
+                          KeyedSubtree(
+                            key: ValueKey('page_${d.key}'),
+                            child: _openedTabs.contains(d.key)
+                                ? d.body
+                                : const SizedBox.shrink(),
                           ),
-                        ),
-                        Row(
-                          children: [
-                            segment('voice', text.modeVoice, Ic.mic),
-                            segment('choir', text.modeChoir, Ic.users),
-                          ],
-                        ),
                       ],
                     ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Three destinations in voice training; the choir mode has its own bar
-/// (STRAT-03). Settings sits behind the profile button (DESIGN-09).
-/// The selected tab's glyph and label: lime on the dark bar, ink on the
-/// light one, where lime would not read on white (DESIGN-22).
-Color get _navOn => TC.primary;
-
-/// The bottom bar (NAV-B, after the Fundexa kit on Envato): a plain bar
-/// across the screen, icon-over-label tabs and, in voice mode, the
-/// "practise now" button raised in the middle of the bar, with a Profile
-/// slot on the right (it opens Settings, as the avatar does) so the button
-/// sits in the true centre.
-class _NavBar extends StatelessWidget {
-  const _NavBar({
-    required this.items,
-    required this.index,
-    required this.onTap,
-    this.onPlay,
-  });
-  final List<ShellTab> items;
-  final int index;
-  final ValueChanged<int> onTap;
-
-  /// Opens today's next step (voice mode only); null hides the button and
-  /// its centre slot.
-  final VoidCallback? onPlay;
-
-  static const _height = 62.0;
-  static const _play = 56.0;
-
-  /// How far the play button rises above the bar.
-  static const _rise = 24.0;
-
-  Widget _slot(
-    BuildContext context, {
-    required Key key,
-    required IconData icon,
-    required String label,
-    required bool on,
-    required VoidCallback onTap,
-  }) {
-    final color = on ? _navOn : TC.muted;
-    return Semantics(
-      selected: on,
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      // A screen reader activates the node itself: excludeSemantics drops
-      // the inner tap (dogfood 2026-12-07).
-      onTap: onTap,
-      child: InkWell(
-        key: key,
-        borderRadius: BorderRadius.circular(16),
-        onTap: () {
-          tapHaptic(context);
-          onTap();
-        },
-        child: SizedBox(
-          height: _height,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: color, size: 24),
-              const SizedBox(height: 4),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  textScaler: TextScaler.noScaling,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: on ? FontWeight.w700 : FontWeight.w600,
-                    color: color,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _tab(BuildContext context, int i) => _slot(
-    context,
-    key: Key(items[i].key),
-    icon: items[i].icon,
-    label: items[i].label,
-    on: i == index,
-    onTap: () => onTap(i),
-  );
-
-  Widget _playButton(BuildContext context) => Semantics(
-    button: true,
-    label: tr('Hemen çalış', 'Practise now'),
-    excludeSemantics: true,
-    // A screen reader activates the node itself: excludeSemantics drops
-    // the inner tap (dogfood 2026-12-07).
-    onTap: onPlay,
-    child: GestureDetector(
-      key: const Key('nav_orb'),
-      onTap: () {
-        tapHaptic(context);
-        onPlay!();
-      },
-      child: Container(
-        width: _play + 10,
-        height: _play + 10,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: TC.block,
-          border: Border.all(color: TC.navBar, width: 5),
-          boxShadow: [
-            BoxShadow(
-              color: TC.ink.withValues(alpha: 0.12),
-              blurRadius: 12,
-              offset: const Offset(0, 3),
             ),
-          ],
+          ),
         ),
-        alignment: Alignment.center,
-        child: Icon(Ic.circlePlay, size: 26, color: TC.onBlock),
-      ),
+      ],
     ),
   );
 
-  @override
-  Widget build(BuildContext context) {
-    final bottom = MediaQuery.paddingOf(context).bottom;
-    final inset = bottom > 4 ? bottom : 4.0;
-    final play = onPlay != null;
-    // Side slots: the tabs (Profile is one of them in voice mode), split
-    // evenly around a centre slot that the raised button stands over.
-    final side = [for (var i = 0; i < items.length; i++) _tab(context, i)];
-    final half = side.length ~/ 2;
-    // The raised button needs its whole circle inside this box to take
-    // taps, so the box is taller than the bar by [_rise] when it shows.
-    final rise = play ? _rise : 0.0;
-    return SizedBox(
-      height: rise + _height + inset,
-      child: Stack(
+  Widget _voicePage(TrainerStore store, List<ShellTab> tabs, int selected) =>
+      Stack(
         children: [
+          IndexedStack(
+            index: selected,
+            children: [
+              for (final d in tabs)
+                KeyedSubtree(key: ValueKey('page_${d.key}'), child: d.body),
+            ],
+          ),
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            height: _height + inset,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: TC.navBar,
-                border: Border(top: BorderSide(color: TC.line)),
-              ),
-              child: Padding(
-                padding: EdgeInsets.only(bottom: inset),
-                child: Row(
-                  children: [
-                    for (final (i, w) in side.indexed) ...[
-                      if (play && i == half) const Spacer(),
-                      Expanded(child: w),
-                    ],
-                  ],
+            child: GuideCorner(notice: _guideNotice(store)),
+          ),
+        ],
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final store = TrainerScope.of(context).store;
+    final choirStore = ChoirScope.maybeOf(context)?.store;
+    return ListenableBuilder(
+      listenable: Listenable.merge([store, ?choirStore]),
+      builder: (context, _) {
+        final wanted = _choirBuilt && store.appMode == 'choir';
+        return PopScope(
+          // Android's back leaves the choir before it leaves the app.
+          canPop: !wanted,
+          onPopInvokedWithResult: (popped, _) {
+            if (!popped) store.openMode('voice');
+          },
+          child: ModeFade(
+            choir: wanted,
+            instant: _covered,
+            onShown: _modeShown,
+            builder: (context, choirShown, fade) =>
+                _shell(context, store, choirShown, fade),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _shell(
+    BuildContext context,
+    TrainerStore store,
+    bool choirShown,
+    Animation<double> fade,
+  ) {
+    final choir = _choirBuilt
+        ? choirModeChoir(context, store.choirModeId)
+        : null;
+    final voiceTabs = _voiceTabs();
+    final choirTabItems = !choirShown || choir == null
+        ? const <ShellTab>[]
+        : choirTabs(context, choir, onPickChoir: _choirPicker(store, choir));
+    int at(List<ShellTab> tabs, String key) {
+      final i = tabs.indexWhere((d) => d.key == key);
+      return i < 0 ? 0 : i;
+    }
+
+    final voiceAt = at(voiceTabs, _tab);
+    final choirAt = at(choirTabItems, _choirTab);
+    if (choirTabItems.isNotEmpty) _openedTabs.add(choirTabItems[choirAt].key);
+    if (!choirShown) _voiceBuilt = true;
+    final items = choirShown ? choirTabItems : voiceTabs;
+    return Scaffold(
+      backgroundColor: TC.canvas,
+      body: Stack(
+        children: [
+          if (_voiceBuilt)
+            Offstage(
+              key: const ValueKey('mode_page_voice'),
+              offstage: choirShown,
+              child: TickerMode(
+                enabled: !choirShown,
+                child: ModePage(
+                  opacity: fade,
+                  fromBelow: false,
+                  child: _voicePage(store, voiceTabs, voiceAt),
                 ),
               ),
             ),
-          ),
-          if (play)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: Center(child: _playButton(context)),
+          if (choirShown)
+            ModePage(
+              key: const ValueKey('mode_page_choir'),
+              opacity: fade,
+              fromBelow: true,
+              child: _choirPage(store, choir, choirTabItems, choirAt),
             ),
         ],
       ),
+      bottomNavigationBar: items.length < 2
+          ? null
+          : ShellNavBar(
+              items: items,
+              index: choirShown ? choirAt : voiceAt,
+              onTap: (i) => setState(() {
+                if (choirShown) {
+                  _choirTab = items[i].key;
+                } else {
+                  _tab = items[i].key;
+                }
+              }),
+              onPlay: choirShown ? null : () => _practiseNow(store),
+              fade: fade,
+              keepBar: choir != null,
+            ),
     );
   }
 }
@@ -1245,11 +913,7 @@ class _PlayTabState extends State<PlayTab> {
             20,
             32,
           ),
-          children: [
-            _TodayBoard(store: store, onBegin: _beginToday),
-            const _ChoirDue(),
-            const _ChoirEvent(),
-          ],
+          children: [_TodayBoard(store: store, onBegin: _beginToday)],
         ),
       ),
     );
@@ -1476,6 +1140,8 @@ class _TodayBoard extends StatelessWidget {
                 style: TT.small,
               ),
             ),
+        // The choir stands after the day's own steps, never before them.
+        const ChoirToday(),
         const SizedBox(height: 18),
         TodayTileRow(
           tiles: [
@@ -3123,152 +2789,6 @@ String _dateLine(DateTime d) {
     '${d.day} ${trMonths[d.month - 1]} · ${trDays[d.weekday - 1]}',
     '${enDays[d.weekday - 1]} · ${enMonths[d.month - 1]} ${d.day}',
   );
-}
-
-/// The next rehearsal or concert of my choirs, when one is within a week.
-class _ChoirEvent extends StatelessWidget {
-  const _ChoirEvent();
-  @override
-  Widget build(BuildContext context) {
-    final store = ChoirScope.maybeOf(context)?.store;
-    final next = store?.nextEvent();
-    if (store == null || next == null) return const SizedBox.shrink();
-    final (choir, event) = next;
-    final text = CT.of(context);
-    final local = event.startsAt.toLocal();
-    final time = MaterialLocalizations.of(
-      context,
-    ).formatTimeOfDay(TimeOfDay.fromDateTime(local));
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Semantics(
-        button: true,
-        child: InkWell(
-          key: const Key('today_choir_event'),
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => EventScreen(eventId: event.id),
-            ),
-          ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 60),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                children: [
-                  const ToneIcon(Ic.calendarDays, tone: 2, size: 38),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(choir.name, style: TT.title.copyWith(height: 1.3)),
-                        Text('${event.title} · $time', style: TT.small),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 5,
-                    ),
-                    decoration: ShapeDecoration(
-                      color: TC.primarySoft,
-                      shape: StadiumBorder(),
-                    ),
-                    child: Text(
-                      text.eventIn(store.now, event.startsAt),
-                      style: TextStyle(
-                        color: TC.primary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  Icon(Ic.chevronRight, color: TC.muted, size: 18),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The nearest choir deadline, when there is work still to send.
-class _ChoirDue extends StatelessWidget {
-  const _ChoirDue();
-  @override
-  Widget build(BuildContext context) {
-    final store = ChoirScope.maybeOf(context)?.store;
-    final next = store?.nextDue();
-    if (store == null || next == null) return const SizedBox.shrink();
-    final (choir, assignment) = next;
-    // Red only once the date is past; before that it is a plain reminder.
-    final late = assignment.dueAt!.isBefore(store.now);
-    final text = CT.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Semantics(
-        button: true,
-        child: InkWell(
-          key: const Key('today_choir_due'),
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => AssignmentScreen(assignmentId: assignment.id),
-            ),
-          ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 60),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                children: [
-                  const TintIcon(Ic.users, tone: StageTone.voice, size: 38),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(choir.name, style: TT.title.copyWith(height: 1.3)),
-                        Text(assignment.title, style: TT.small),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 5,
-                    ),
-                    decoration: ShapeDecoration(
-                      color: late ? TC.coralSoft : TC.warnSoft,
-                      shape: StadiumBorder(),
-                    ),
-                    child: Text(
-                      text.dueLabel(store.now, assignment.dueAt!),
-                      style: TextStyle(
-                        color: late ? TC.coralDeep : TC.warn,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  Icon(Ic.chevronRight, color: TC.muted, size: 18),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// Picker shared by home and settings. Changes playback only, never scores.

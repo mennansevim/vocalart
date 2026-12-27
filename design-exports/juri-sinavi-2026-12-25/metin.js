@@ -34,23 +34,12 @@ const SONRA = ['P11-iki-ses', 'P12-uc-ses', 'P13-dort-ses'];
 
 // Sessiz bekleme döngüleri.
 const DONGU = {
-  'A-dinliyor': ['Seni dinliyor', 'listens attentively and looks at the candidate, small natural blinks, a slow breath'],
-  'A-yaziyor': ['Not alıyor', 'looks down and writes a short note on the paper, then keeps writing calmly'],
-  'P-dinliyor': ['Seni dinliyor', 'listens calmly and looks at the candidate over the music stand, small natural blinks'],
-  'P-caliyor': ['Piyano çalıyor', 'plays the piano calmly, eyes on the keys, only the shoulders move slightly, hands stay hidden behind the music stand'],
+  'A-dinliyor': ['Seni dinliyor'],
+  'A-yaziyor': ['Not alıyor'],
+  'P-dinliyor': ['Seni dinliyor'],
 };
 
-const KISI = {
-  A: { ad: 'Karşılayan üye', tarif: 'a fictional woman in her early fifties, short dark bob with some grey, thin round glasses, navy blazer over a cream blouse, sitting behind a plain wooden table with a few sheets of paper and a pen' },
-  P: { ad: 'Piyanodaki üye', tarif: 'a fictional man in his late thirties, short dark hair, trimmed beard, burgundy knit sweater over a white shirt, sitting behind a black piano that faces the camera, music stand in front of the chest' },
-};
-const ODA = 'Vertical 9:16, locked-off camera at the eye level of a standing candidate about two metres away, waist-up framing, person centred within the middle 60% of the frame, eyes one third down from the top of the frame, table or piano edge two thirds down. Bright, plain conservatory exam room, the same plain light grey wall behind, no window or furniture visible, soft daylight from the left. Photorealistic, natural skin, no text, no logo.';
+const KISI = { A: { ad: 'Karşılayan üye' }, P: { ad: 'Piyanodaki üye' } };
 
 const sozSuresi = (id) => Math.round((SOZ[id].length / 14 + .7) * 10) / 10; // saniye, yer tutucu için tahmin
-function istem(id) {
-  const k = KISI[id[0]];
-  if (KISI[id]) return `${k.tarif[0].toUpperCase()}${k.tarif.slice(1)}. ${ODA} Still photograph. Neutral, calm expression, mouth closed, looking at the candidate. ${id === 'P' ? 'Hands hidden behind the music stand.' : 'Hands resting on the table.'} Does not resemble any real person.`;
-  return SOZ[id]
-    ? `${k.tarif[0].toUpperCase()}${k.tarif.slice(1)}. ${ODA} The person looks at the candidate and says in natural Turkish, calm, polite and neutral: "${SOZ[id].replace(/[“”]/g, "'")}" Mouth closed in the first and last half second. Starts and ends in the same neutral pose. Hands ${id[0] === 'P' ? 'hidden behind the music stand' : 'resting on the table'}.`
-    : `${k.tarif[0].toUpperCase()}${k.tarif.slice(1)}. ${ODA} The person ${DONGU[id][1]}. Does not speak, mouth closed, no smile and no frown. Seamless loop, the first and last frame are the same neutral pose. No sound.`;
-}
+// Görüntü, yüz ve ses tarifleri ile hazır istemler: istemler.js

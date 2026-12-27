@@ -4,6 +4,7 @@ import '../../trainer/ui/kit.dart';
 import '../domain/choir.dart';
 import '../domain/event.dart';
 import '../online/online_section.dart';
+import 'choir_home_cards.dart';
 import 'choir_refresh.dart';
 import 'choir_scope.dart';
 import 'choir_text.dart';
@@ -59,9 +60,11 @@ class _EventsScreenState extends State<EventsScreen> {
 
     Widget row(ChoirEvent e) {
       final mine = store.myRsvp(e);
-      return ChoirRow(
+      return GroupRow(
         key: Key('event_${e.id}'),
-        icon: e.kind == EventKind.concert ? Ic.music2 : Ic.calendarDays,
+        leading: HomeIcon(
+          e.kind == EventKind.concert ? Ic.music2 : Ic.calendarDays,
+        ),
         title: e.title,
         subtitle: [
           _when(context, e.startsAt),
@@ -96,12 +99,17 @@ class _EventsScreenState extends State<EventsScreen> {
           Text(
             conductor ? text.noEventsConductor : text.noEvents,
             key: const Key('events_empty'),
-            style: TT.small,
+            style: TT.body,
           ),
-        if (upcoming.isNotEmpty) Caption(text.caps(text.upcoming)),
-        for (final e in upcoming) row(e),
-        if (past.isNotEmpty) Caption(text.caps(text.pastEvents)),
-        for (final e in past) row(e),
+        if (upcoming.isNotEmpty) ...[
+          HomeSection(text.upcoming),
+          RowGroup(children: [for (final e in upcoming) row(e)]),
+        ],
+        if (past.isNotEmpty) ...[
+          if (upcoming.isNotEmpty) const SizedBox(height: 26),
+          HomeSection(text.pastEvents),
+          RowGroup(children: [for (final e in past) row(e)]),
+        ],
       ],
     );
   }

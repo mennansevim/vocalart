@@ -99,6 +99,7 @@ void main() {
       TrainerBrightness brightness = TrainerBrightness.light,
       Locale locale = const Locale('tr'),
       bool scroll = false,
+      Future<void> Function()? then,
     }) async {
       view.physicalSize = size * 3;
       TC.use(brightness);
@@ -159,6 +160,7 @@ void main() {
           await shot('${name}_alt');
         }
       }
+      await then?.call();
       expect(tester.takeException(), isNull, reason: name);
       await tester.pumpWidget(const SizedBox());
       online?.dispose();
@@ -364,6 +366,107 @@ void main() {
         brightness: look,
       );
     }
+    // KORO-GECIS-01: the exercises tab, one group, and the way across.
+    Future<void> tap(String key) async {
+      final f = find.byKey(Key(key));
+      if (f.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          f,
+          60,
+          scrollable: find.byType(Scrollable).hitTestable().last,
+        );
+      }
+      await tester.ensureVisible(f);
+      await settle();
+      await tester.tap(f);
+      await settle();
+    }
+
+    for (final (name, look, size, scale) in [
+      ('acik', TrainerBrightness.light, const Size(390, 844), 1.0),
+      ('koyu', TrainerBrightness.dark, const Size(390, 844), 1.0),
+      ('buyukyazi', TrainerBrightness.light, const Size(320, 640), 1.8),
+    ]) {
+      await show(
+        'egzersiz_oncesi_$name',
+        ece,
+        backend: as('ece'),
+        size: size,
+        scale: scale,
+        brightness: look,
+        then: () async {
+          await tap('choir_tab_exercises');
+          await shot('egzersiz_$name');
+          if (scale > 1) {
+            await Scrollable.ensureVisible(
+              tester.element(find.byKey(const Key('choir_ex_warmup_start'))),
+              alignment: 1,
+            );
+            await settle();
+            await shot('egzersiz_${name}_isinma');
+          }
+          await tap('choir_ex_health');
+          await shot('egzersiz_${name}_alt');
+          await tap('choir_group_ear');
+          await shot('egzersiz_${name}_grup');
+        },
+      );
+    }
+    trainer.appMode = 'voice';
+    // Today to its end: the choir under the day's own steps.
+    for (final (name, look, size, scale) in [
+      ('acik', TrainerBrightness.light, const Size(390, 844), 1.0),
+      ('koyu', TrainerBrightness.dark, const Size(390, 844), 1.0),
+      ('buyukyazi', TrainerBrightness.light, const Size(320, 640), 1.8),
+    ]) {
+      await show(
+        'bugun_$name',
+        ece,
+        backend: as('ece'),
+        size: size,
+        scale: scale,
+        brightness: look,
+        then: () async {
+          final row = find.byKey(const Key('today_choir_due'));
+          await tester.scrollUntilVisible(
+            row,
+            60,
+            scrollable: find
+                .byWidgetPredicate(
+                  (w) =>
+                      w is Scrollable && w.axisDirection == AxisDirection.down,
+                )
+                .hitTestable()
+                .first,
+          );
+          await settle();
+          await shot('bugun_${name}_koron');
+          Scrollable.of(tester.element(row)).position.jumpTo(
+            Scrollable.of(tester.element(row)).position.maxScrollExtent,
+          );
+          await settle();
+          await shot('bugun_${name}_son');
+        },
+      );
+    }
+    await show(
+      'gecis_ses',
+      ece,
+      backend: as('ece'),
+      then: () async {
+        for (final (mode, name) in [('choir', 'koroya'), ('voice', 'sese')]) {
+          trainer.openMode(mode);
+          await tester.pump();
+          for (final ms in [60, 70, 40, 60]) {
+            await tester.pump(Duration(milliseconds: ms));
+            await shot('gecis_$name');
+          }
+          await settle();
+          await shot('gecis_${name}_son');
+        }
+      },
+    );
+    trainer.appMode = 'choir';
     // The last read failed.
     await tester.runAsync(() async {
       lab.remotes['ece']!.beforePull = () async =>

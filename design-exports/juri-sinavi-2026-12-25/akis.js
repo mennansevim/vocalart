@@ -45,7 +45,7 @@ async function cal(notalar, hiz, son = 1.6) { const t = Ses.ham() + .15; for (co
 const sira = async (baslikYazi, alt, ms, dug) => { hal('A-yaziyor', 'P-dinliyor'); on('A'); yaz('Mikrofon açık', baslikYazi, alt, true); const r = await bekle(dug, ms); yaz('', ''); return r; };
 async function soru(notalar, hiz, son, alt, ms) {
   for (let hak = ayar.tekrar === 'bir' ? 1 : 0; ; hak--) {
-    hal('A-dinliyor', 'P-caliyor'); on('P'); yaz('Mikrofon kapalı', 'Dinle'); await cal(notalar, hiz, son); await dur(450);
+    hal('A-dinliyor', 'P-dinliyor'); on('P'); yaz('Mikrofon kapalı', 'Dinle'); await cal(notalar, hiz, son); await dur(450);
     const r = await sira('Sıra sende', alt, ms, [...(hak > 0 ? [['tekrar', 'Tekrar rica edebilir miyim?', 'ikinci']] : []), ['bitti', 'Bitirdim']]);
     if (r !== 'tekrar') return dur(500); tekrarSayisi++; await soyle('P04-tekrar');
   }
@@ -71,7 +71,7 @@ const BOLUM = [
   }],
   ['Ses genişliği', async () => {
     const d = [0, 2, 4, 5, 7, 5, 4, 2, 0]; await soyle('P08-ses-alistirmasi');
-    for (let i = 0; i < 3; i++) { baslik('Ses genişliği', `${i + 1} / 3`); if (i === 1) await soyle('P09-yarim-ses'); hal('A-dinliyor', 'P-caliyor'); on('P'); yaz('Mikrofon kapalı', 'Dinle'); await cal(d.map((n, j) => [taban() + n + i, j, j === 8 ? 2 : .97]), .36, 1.1); await sira('Sıra sende', 'Duyduğun gibi, “na” ile', 5000, [['bitti', 'Bitirdim']]); }
+    for (let i = 0; i < 3; i++) { baslik('Ses genişliği', `${i + 1} / 3`); if (i === 1) await soyle('P09-yarim-ses'); hal('A-dinliyor', 'P-dinliyor'); on('P'); yaz('Mikrofon kapalı', 'Dinle'); await cal(d.map((n, j) => [taban() + n + i, j, j === 8 ? 2 : .97]), .36, 1.1); await sira('Sıra sende', 'Duyduğun gibi, “na” ile', 5000, [['bitti', 'Bitirdim']]); }
     baslik('Ses genişliği', 'Eserinin başı'); await soyle('P10-daha-pesten'); await sira('Daha pesten söyle', 'Rahat ettiğin yerden başla', 0, [['bitti', 'Bitirdim']]);
   }],
   ['Kapanış', async () => { await soyle('A10-kapanis'); await dur(400); ozet(); }],

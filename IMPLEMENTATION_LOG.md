@@ -1,5 +1,100 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-28 — KORO-GECIS-01 koroya geçiş ve koro ekranları
+
+- **Kural değişti:** 48 saat içinde prova/son tarih varsa Koro'da açılma
+  kalktı (`choirIsPressing` silindi); koro, ses eğitiminin önüne geçmez.
+  Son açık mod açılışta hâlâ hatırlanır. Eski kural da `choir` kaydettiği
+  için bazı kullanıcılar güncellemeden sonra bir kez daha koroda açılabilir;
+  "Ses eğitimi"ne dönünce düzelir (taşıma yazılmadı).
+- **Geçiş:** `mode_fade.dart` (120 ms solma → görünmezken değişim → 240 ms
+  gelme, yarıda geri dönebilir; hareket azaltmada anında). Ses eğitimi ilk
+  gösterimden sonra altta kurulu kalır; koro sekmeleri ilk açılışta kurulur.
+  Android geri tuşu önce korodan çıkar. Alt çubuk `shell_nav_bar.dart`'ta.
+- **Bugün:** `choir_today.dart` "Koron" grubu yalnız korosu olana, günün
+  adımlarının altında: koro, bir hafta içindeki etkinlik, gönderilecek ödev.
+- **Koro:** her sekmede aynı üst çubuk (`choir_top_bar.dart`); koro adı tek
+  yerde. Egzersiz'de yaklaşık 48 eşit satır yerine tek ısınma sahnesi (5/10 dk),
+  bu hafta ve yedi grup sayfası (`choir_exercise_rows.dart`). Ödevler,
+  Dinleme, Takvim ve Üyeler aynı satır grubunu kullanır; cihazdaki koroda üyeler
+  partiye göre (çevrimiçi üye sayfası değişmedi).
+- **Düzeltilen eski hata:** koro sayfaları alt çubuğun 34 pt üstünde
+  kesiliyordu (alt güvenli alan iki kez sayılıyordu).
+- Sunucu, puanlama, ölçüm, nefes rehberi ve taslak etiketleri değişmedi.
+  KORO-JOLE J3–J5 ve KORO-REF F3–F5 kapsam dışı; J2'den yalnız sekme düzeni.
+- Biçim ve `flutter analyze` temiz. Son kodla bütün testler iki parçada
+  (`-j 4`) koştu: 3641 geçti, 16 atlandı. `-j 6` ile iki yarış görüldü:
+  `works_screens_test` (çalışma ekranı kapanırken klasörünü beklemeden
+  siler, test temizliğiyle çakışır) ve `range_result_share_test` (sabit
+  150 ms bekler). İlgili dosyalar bu işte değişmedi, testler düzeltilmedi.
+- Yeni: `choir_mode_transition_test.dart` (9 test); giriş turuna Egzersiz,
+  "Koron" ve geçişin ara kareleri eklendi.
+- iPhone 17 simülatöründe (iOS 26.5, sunucusuz debug, korosuz) Profil →
+  Koro → "Ses eğitimi" yolu videoyla izlendi; geri dönüşte dokunma izinin
+  boş ekranda kaldığı görülüp düzeltildi. Korolu ekranlar, koyu tema ve
+  320 px + 1,8 yazı yalnız test görüntüsünde görüldü. Girişli Ödevler,
+  Dinleme, Takvim ve Üyeler görüntülenmedi. Gerçek telefon, Android ve
+  eğitimci kontrolü yapılmadı.
+
+## 2026-12-28 — SINAV-JURI-01 özetten çalışmaya güvenli geçiş
+
+- Çalışma kısayolları yeniden girişle aynı kapatma kontrolünü
+  kullanır. Mikrofon ve piyano kaynakları kapanana kadar yeni
+  egzersiz açılmaz; kapatma hatasında özet ve çıkış korunur.
+  Özet artık önde değilse geciken işlem egzersiz açmaz.
+- Gecikme ve hata iki sahte kaynaklı ekran testiyle sınandı.
+  72 hedefli test, biçim ve statik analiz temiz. Tam paket ve fiziksel
+  iOS/Android geçişi bu koşuda doğrulanmadı.
+
+## 2026-12-28 — SINAV-JURI-01 yeniden girişten önce ses temizliği
+
+- Özette yeniden giriş, eski denetleyiciyi geçersiz kılıp mikrofon
+  ve piyano temizliğini bekler. Tekrarlanan dokunuş ikinci bir
+  oturum oluşturmaz. Hata varsa yeni sınav ve çalışma kısayolları
+  kapalı kalır; kapatma düğmesi kullanılabilir.
+- Geciken kapatma ve hata ekran testleriyle sınandı. 70 hedefli
+  test, biçim kontrolü ve statik analiz geçti. Tam paket ve fiziksel
+  iOS/Android ses kaynakları bu koşuda doğrulanmadı.
+
+## 2026-12-27 — SINAV-JURI-01 izin işlemi sırasında çıkış
+
+- Ekran kapanınca oturum hemen geçersizleşir. Devam eden izin
+  isteği ses altyapısını hâlâ hazırlayabileceği için kaynak
+  temizliği isteğin başarıyla veya hatayla tamamlanmasını bekler.
+  Geç yanıt yeni soru, piyano veya kayıt başlatmaz.
+- İki yeni sahte izin senaryosu dahil 69 hedefli test, biçim
+  kontrolü ve hedefli statik analiz geçti. Gerçek sistem izin
+  penceresi ve tam paket bu koşuda doğrulanmadı.
+
+## 2026-12-27 — SINAV-JURI-01 ses yolu kontrolünde duraklatma
+
+- Mikrofon kapatma, yalnız henüz bitmemiş açılışı bekler. Mikrofon
+  açıldıktan sonraki ses yolu sorgusu kapatmayı geciktirmez;
+  geç gelen yanıt duraklatılan oturuma veya yeniden açılan soruya
+  işlenmez.
+- Geciken sahte prob regresyonu dahil 67 hedefli test, biçim ve
+  statik analiz geçti. Tam paket ile fiziksel cihaz koşulmadı.
+
+## 2026-12-27 — SINAV-JURI-01 mikrofon açılışı sonrası ses yolu
+
+- Mikrofonu başlatmak ses yolunu değiştirebilir. Açılıştan sonra,
+  cevap göstergesi ve seviye dinleme başlamadan imza yeniden okunur.
+  Bilinen imza değişir veya kaybolursa mikrofon kapatılır ve aynı
+  soru duraklar. Yol okuması en çok iki saniye beklenir.
+- Geciken açılışta yol değişimi ve açılış sonrası prob zaman aşımı
+  için iki sahte kaynak testi eklendi. Jüri/oynatma kuyruğu 66 test,
+  biçim ve hedefli statik analiz geçti. Tam paket koşulmadı;
+  gerçek iOS/Android ses yolu ve eğitimci kabulü açık.
+
+## 2026-12-26 — SINAV-JURI-01 referans/cevap ses yolu
+
+- Mikrofonlu sorularda referans öncesi ve cevap açılışı öncesi
+  yol imzası karşılaştırılır. Bildirimsiz değişim veya bilinen
+  yol bilgisinin kaybı, mikrofonu açmadan aynı soruyu duraklatır.
+- İki yeni sahte kaynak regresyonu dahil 64 hedefli test geçti;
+  biçim ve statik analiz temiz. İki eşit imza kesintisiz fiziksel
+  ses yolunu kanıtlamaz. Tam paket ve gerçek cihaz koşulmadı.
+
 ## 2026-12-26 — SITE-02 tanıtım sitesi yeniden tasarımı
 
 - Ana sayfa, destek ve 404 tek iki dilli kaynaktan üretilir: `tool/site/*.html` → `tool/site/build.py`.
@@ -20,6 +115,87 @@
 - İkinci yayın (`3bf47ce1`, kullanıcı onaylı): "hiçbir şey kaydedilmez" cümlesi "Sesin kaydedilmez" oldu, gizlilik
   metinlerine ziyaret ölçümü eklendi. Betiğin gönderimi yerelde yakalandı: adresin `?` ve `#` sonrası
   gitmiyor, veli onayı kodu ölçüme sızmıyor. Eski görseller ile TTF yazı tipleri `site/` içinde kullanılmadan duruyor.
+
+## 2026-12-26 — SINAV-JURI-01 doğal bitiş sonrası oynatıcı kapısı
+
+- Çalmanın tamamlanması ve oynatıcının durması ayrı koşullar.
+  500 ms geçiş süresi ancak ikisi de gerçekleşince başlar.
+  Durdurma hatasında oturum kilitlenir; mikrofon açılmaz.
+- Geciken ve başarısız durdurma için iki yeni sahte oynatıcı
+  regresyonu. Jüri ve oynatma kuyruğu: 62 test geçti. Biçim ve
+  hedefli statik analiz temiz. Tam paket, gerçek telefon ve
+  eğitimci denemesi bu koşuda yapılmadı.
+
+## 2026-12-26 — SINAV-JURI-01 açılış sırasında kayıt hatası
+
+- Açılış işlemi bitmeden gelen kayıt akışı hatası artık kaybolmaz.
+  Açılış tamamlanınca mikrofon temizlenir; gösterge yanmaz, aynı
+  soru kendiliğinden ilerlemez. Temizlik başarılıysa sonraki
+  soru mikrofonu yeniden deneyebilir.
+- Yeni sahte kaynak regresyonu dahil 56 jüri testi, biçim ve
+  hedefli statik analiz geçti. Tam paket, fiziksel telefon ve
+  eğitimci denemesi bu koşuda yapılmadı.
+
+## 2026-12-26 — SINAV-JURI-01 piyano kesintisi
+
+- Kesinti sonrası devam, mikrofon ve piyano kapatma işlemlerinin
+  ikisini de bekler. Başarısız referans ancak oynatıcı durduktan
+  sonra atlanabilir veya yeniden çalınabilir. Durdurma hatası
+  oturumu kilitler; diğer egzersizlerin durdurma davranışı değişmedi.
+- 59 hedefli test (üç yeni jüri regresyonu), biçim ve hedefli statik
+  analiz geçti. Sahte oynatıcı kanıtı; fiziksel ses yolu ve eğitimci
+  denemesi açık. Tam paket yeniden koşulmadı.
+
+## 2026-12-26 — SINAV-JURI-01 mikrofon kapanış güvenliği
+
+- Mikrofon kapatma hatası sınavı durdurur; tekrar hakkı harcanmaz,
+  yeni piyano/cevap başlamaz, mikrofonsuz devam da açılmaz. Ekran
+  çıkıp yeniden açmayı söyler; çıkış temizliği yeniden dener.
+- Aşama bildirimi sırasında gelen iptal eski izni, piyano açılışını
+  ve beklemeyi başlatmaz. Ölçüm, puan ve kayıt eklenmedi.
+- 52 jüri testi (iki yeni regresyon), dört dosyada biçim ve hedefli
+  statik analiz geçti. Tam paket, gerçek cihaz ve eğitimci denemesi
+  bu koşuda yapılmadı.
+
+## 2026-12-25 · SINAV-JURI-01: iki jüri karakterinin ayrıntılı istemleri (klip üretilmedi)
+
+- Kullanıcı isteği: bir kadın ve bir erkek müzik eğitmeninin duruşu, tepkileri, yüz ifadeleri ve bütün sözleri istem olarak.
+  `design-exports/juri-sinavi-2026-12-25/`: `istemler.js` (tek kaynak), `ISTEMLER.md` (`node belge-yaz.js` ile üretilir) ve
+  yenilenen `klipler.html`. İki görüntü, 34 klip (20 konuşma, 14 sessiz) ve şimdilik kullanılmayan 5 söz.
+- Onaylı sözler değişmedi (`jury_steps_test` 4/4). Yazma döngüsü artık aşağı bakarak başlayıp biter; başına ve sonuna
+  geçiş klibi kondu. Sayfa tarayıcıda masaüstü ve telefon genişliğinde açıldı, istem düğmesi denendi.
+- Sınır: istemler hiçbir video ya da ses aracında denenmedi; süreler yazı uzunluğundan tahmin. 11 yeni tepki klibi
+  taslaktır, eğitimci görmedi ve prova ile uygulama bunları henüz oynatmaz.
+- Kullanıcı kararı: piyano çalma sahnesi yok, yalnız sesi duyulur. İstemlerden, provadan ve uygulamadaki çizimden
+  çıkarıldı (`JurorPose.playing` silindi); soru çalarken iki jüri de dinleme duruşunda kalır.
+
+## 2026-12-25 · SINAV-JURI-01: jüri önünde sınavın uygulamadaki ilk sürümü (telefon, kulak ve eğitimci kontrolü açık)
+
+- Kullanıcı isteği: "yarıda kalan işi bul ve tamamla". Devir notunun 4. bölümündeki tasarım kodlandı:
+  `lib/trainer/exam/jury/` (sözler, adımlar, mikrofon, denetleyici, oda, ekran). Giriş: Deneme sınavı → "Jüri karşısında".
+- Akış: kapı → karşılama → tek ses ×3 → beş sesli ezgi → düz ritim → 5/8 → eser → ses genişliği ×3 → "daha pesten" →
+  kapanış → özet ("Zorlandım" işaretleri ve ilgili çalışmaya geçiş). Soru başına bir tekrar.
+- Ölçüm, puan, XP ve kayıt yok. Mikrofon yalnız piyanoya verilen cevaplarda açılır; ses dosyaya yazılmaz, sıra bitince
+  bellekten atılır. Ad ve eser sırasında kapalıdır. İzin verilmezse sınav mikrofonsuz tamamlanır.
+- Cevabın bittiği odanın kendi sessizliğine göre anlaşılır: şarkıda en az 0,8 sn kesintisiz ses, alkışta birbirine yakın
+  en az üç güçlü vuruş, sonra 1,8 / 2,6 sn sessizlik aranır. Eşikler **telefonda ve insan sesiyle denenmemiş** ilk
+  değerlerdir. "Bitirdim" hep durur.
+- Sınır: jüri sesli konuşmaz, figürler yer tutucu, müzik içeriği eğitimci onayı bekleyen taslak, İngilizce sözler taslak.
+- Paylaşılan parçada tek ek: `JellyStage.wordsHeight` (varsayılan 0, diğer ekranlar aynı). İstasyonlar değişmedi. Yeni paket yok.
+- Kontrol (son kod): format ve analyze temiz. Tam test iki parçada: 3613 geçti, 16 atlandı, 1 düştü
+  (`works_screens_test`, "hard spot loops"). O dosya tek başına üç kez koşuldu, üçünde de 12/12 geçti. Önceki tam koşuda
+  aynı dosyanın başka bir testi zaman aşımına uğramıştı: dosya toplu koşuda kararsız, jüri koduna dokunmuyor.
+- Simülatör (iPhone 17, iOS 26.5; Mac'in mikrofonu ve hoparlörü): kapıdan özete geçildi, piyano çaldı, mikrofon yalnız
+  sıra gelince açıldı, tekrar bir kez verildi, ana ekrana çıkıp dönünce sınav durdu ve soruyu baştan sordu.
+- Denemede bulunan ve düzeltilen iki hata: (1) odadaki kısa tıkırtılar toplanıp "cevap" sayılıyor, sıra kimse söylemeden
+  bitiyordu; ölçülen düzeyler artık test verisi. (2) "Zorlandım" düğmeleri ekran okuyucuya devre dışı görünüyordu.
+- İlk düzeltmeden sonra canlı denemede 36 sn sessizlikte sıra yerinde kaldı, hoparlörden çalınan tek nota cevap sayıldı;
+  ama bir sıra yine kendiliğinden geçti. Ölçülen düzeyler yeniden oynatılınca neden bulundu: gürültülü odada sönen kısa bir
+  ses 0,7 sn sayılıyordu. Artık yalnız odanın en az 12 dB üstündeki süre sayılır (0,8 sn): aynı gürültü 0,5 sn, nota 1,7 sn.
+- Sınır: kapıdan özete geçiş bu düzeltmelerden önceki derlemeyle, canlı tek ses denemesi ilk düzeltmeyle yapıldı. Son
+  kural kayıtlı düzeylerle ve testlerle denendi, canlı denenmedi. Alkış kuralı yalnız yapay düzeylerle ve boş odayla denendi.
+  Gürültülü odada bitiş geç anlaşılabiliyor (bir denemede nota sustuktan yaklaşık 12 sn sonra). Eşikler telefonda ayarlanmalı.
+- Denenmedi: gerçek telefon ve mikrofon, Bluetooth kulaklık, Android, kulakla dinleme, eğitimci.
 
 ## 2026-12-25 · SINAV-JURI-01: jüri önünde sınav araştırması ve tıklanabilir prova (uygulama kodu yok)
 

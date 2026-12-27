@@ -184,13 +184,18 @@ class TrainerAudio {
   }
 
   Future<void> stop() async {
+    try {
+      await stopAndVerify();
+    } catch (_) {}
+  }
+
+  /// Stops playback without hiding adapter errors from microphone handoffs.
+  Future<void> stopAndVerify() async {
     _epoch++;
     _timer?.cancel();
     playing.value = false;
     if (_silent) return;
-    try {
-      await _player?.stop();
-    } catch (_) {}
+    await _player?.stop();
   }
 
   Future<void> dispose() async {

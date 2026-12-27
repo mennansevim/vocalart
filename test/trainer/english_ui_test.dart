@@ -128,8 +128,7 @@ void main() {
       await tapKey(tester, tab);
       expectEnglish(await wordingWithScroll(tester), tab);
     }
-    // The choir mode (STRAT-03): its own page, in English too. The mode
-    // switch sits on each mode's first tab only.
+    // The choir mode (STRAT-03): its own page, in English too.
     expect(find.byKey(const Key('mode_choir')), findsNothing);
     await tapKey(tester, 'tab_0');
     // The switch lives in Settings (behind the profile button, at the top).
@@ -146,7 +145,7 @@ void main() {
     await settle(tester);
     await tapKey(tester, 'mode_choir');
     expectEnglish(await wordingWithScroll(tester), 'choir mode');
-    expect(find.text('Choir'), findsWidgets);
+    expect(find.text('Take your place'), findsOneWidget);
     await tapKey(tester, 'mode_voice');
     // Settings sits behind the profile button at the top of the tab.
     tester

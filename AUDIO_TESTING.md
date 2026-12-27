@@ -2,6 +2,55 @@
 
 **Güncelleme:** 2026-10-11. Bu dosya uygulanmış altyapıyı ve henüz uygulanmamış cihaz işlerini ayırır.
 
+**2026-12-28 — SINAV-JURI-01 çalışma kısayolu:** Özette bir bölüm
+işaretleyip çalışmaya geç. Eski ses kaynakları kapanmadan egzersiz
+açılmamalı. Gecikme ve hata sahte kaynakta sınandı; gerçek telefon açık.
+
+**2026-12-28 — SINAV-JURI-01 yeniden giriş:** Özette yeniden gir.
+Eski piyano ve mikrofon kaynakları kapanmadan giriş düğmesi
+görünmemeli. Gecikme ve hata sahte kaynaklarla sınandı; gerçek
+telefonda art arda iki oturum kontrolü açık.
+
+**2026-12-27 — SINAV-JURI-01 izin sırasında çıkış:** Sınav kapanmışsa
+geç izin yanıtı ses veya kayıt başlatmamalı. İzin işlemi tamamlanınca
+kaynak temizlenmeli. Başarı ve hata sahte izin kaynağıyla sınandı;
+iOS/Android izin penceresi doğrulaması açık.
+
+**2026-12-27 — SINAV-JURI-01 bekleyen probda duraklatma:** Mikrofon
+açıldıktan sonra yol kontrolü sürerken duraklat. Kapatma, yol
+yanıtını beklememeli; devam aynı soruyu baştan açmalı. Gecikme
+sahte probla sınandı; fiziksel cihaz kontrolü açık.
+
+**2026-12-27 — SINAV-JURI-01 açılışta ses yolu:** Mikrofon başlatılırken
+cihaz giriş/çıkış yolu değişirse cevap göstergesi yanmamalı. Kaynak
+kapatılıp soru tekrar hakkı harcanmadan duraklamalı. Yol değişimi ve
+zaman aşımı sahte kaynakta sınandı; fiziksel iOS/Android testi açık.
+
+**2026-12-26 — SINAV-JURI-01 ses yolu:** Referans ile cevap arasında
+kulaklık/çıkış değiştir. Mikrofon açılmadan soru duraklamalı ve
+devam edince tekrar hakkı eksilmemeli. Bildirimsiz değişim ve prob
+kaybı sahte kaynakta sınandı; iOS/Android doğrulaması açık.
+
+**2026-12-26 — SINAV-JURI-01 doğal bitiş:** Fiziksel iOS/Android'de
+referansın sonu, oynatıcının durması ve mikrofonun açılması sırasını
+doğrula. 500 ms bekleme durdurmadan sonra başlar; gecikme ve hata
+sahte oynatıcıyla sınandı, fiziksel geçiş ölçülmedi.
+
+**2026-12-26 — SINAV-JURI-01 erken kayıt hatası:** Geciken mikrofon
+açılışı bitmeden ses akışı kesilirse gösterge yanmamalı ve soru
+elle bitirilmeli. Bu yarış sahte kaynakla sınandı; gerçek cihazda
+mikrofonun serbest kalması ayrıca doğrulanmalı.
+
+**2026-12-26 — SINAV-JURI-01 piyano:** Referans sırasında odağı
+kesip hemen devam et. Eski ses tamamen durmadan yeni soru veya
+mikrofon başlamamalı. Gecikme ve durdurma hatası sahte oynatıcıda
+sınandı; gerçek iOS/Android ses geçişi doğrulanmadı.
+
+**2026-12-26 — SINAV-JURI-01:** Cevap sonunda mikrofonun gerçekten
+kapandığı ve kesinti sonrası yeni sorudan önce açılmadığı fiziksel
+iOS/Android'de doğrulanmalı. Sahte kapatma hatasında sınav durur;
+tekrar, normal devam ve mikrofonsuz devam yeni ses başlatmaz.
+
 **2026-12-23 — AUD-DEV-02:** Kayıt, iptal ve dinleme zaman aşımında
 kapatma hatası oluştuğunda eski kayıt/kalibrasyon gösterilmemeli;
 yeni mikrofon/oynatıcı açılmamalı. Fiziksel iOS/Android'de

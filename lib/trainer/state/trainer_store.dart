@@ -794,6 +794,14 @@ class TrainerStore extends ChangeNotifier {
   Future<void>? _pending;
   bool _dirty = false;
 
+  /// Voice training ('voice') or the choir ('choir'): only ever the
+  /// person's own choice, never a date's.
+  void openMode(String mode) {
+    if (appMode == mode) return;
+    appMode = mode;
+    save();
+  }
+
   /// Serialised, coalesced writes so rapid answers never interleave.
   void save() {
     notifyListeners();

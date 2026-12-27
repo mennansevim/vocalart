@@ -120,8 +120,15 @@ void main() {
       ece,
       ChoirTabFrame(child: ChoirExercisesTab(choirId: lab.choirId)),
     );
-    expect(key('choir_ex_warmup-5'), findsOneWidget);
-    await tester.tap(key('choir_ex_warmup-10'));
+    // One button; the length is chosen above it.
+    await tester.tap(
+      find.descendant(
+        of: key('choir_ex_warmup_length'),
+        matching: find.text('10 dk'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(key('choir_ex_warmup_start'));
     await tester.pumpAndSettle();
     final screen = tester.widget<ChoirWarmUpScreen>(
       find.byType(ChoirWarmUpScreen),
@@ -137,11 +144,8 @@ void main() {
       ece,
       ChoirTabFrame(child: ChoirExercisesTab(choirId: lab.choirId)),
     );
-    await tester.scrollUntilVisible(
-      key('choir_ex_other_parts'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
+    await tester.tap(key('choir_group_part'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(key('choir_ex_other_parts'));
     await tester.pumpAndSettle();
     await tester.tap(key('choir_ex_other_parts'));
