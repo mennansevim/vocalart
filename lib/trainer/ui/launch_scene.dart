@@ -42,8 +42,8 @@ class LaunchCut {
     ends: 4.8,
   );
 
-  /// Later launches: only the last phrase; two voices on its first chord,
-  /// two on the closing one.
+  /// Later launches: only the opening notes; two voices on the first
+  /// chord, two on the second.
   static const short = LaunchCut._(
     voices: [.06, .20, .70, .82],
     before: .10,

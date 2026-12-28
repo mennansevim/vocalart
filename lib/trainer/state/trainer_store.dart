@@ -240,7 +240,7 @@ class TrainerStore extends ChangeNotifier {
   /// Short interface sounds (taps, choices, steps). Never reference pitches.
   bool uiSounds = true;
 
-  /// The piano greeting at launch (KARSILAMA-02).
+  /// The piano greeting at launch (KARSILAMA-03).
   bool welcomeSound = true;
 
   /// Day key of the last full greeting; later launches that day get the

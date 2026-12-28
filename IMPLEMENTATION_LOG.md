@@ -1,5 +1,20 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-28 — KARSILAMA-03: açılışta Pachelbel'in Kanon'u (cihaz ve kulak kontrolü açık)
+
+- Kullanıcı dört bilinen eserden (Bach, Pachelbel, Satie, Beethoven) Pachelbel'i seçti. `welcome.mp3` (9 sn)
+  ve `welcome_short.mp3` (3,5 sn, ezginin başı Mi–Re–Do; ilk hâli olan son üç adımı kullanıcı değiştirtti) değişti; "A · Sabah" `design-exports/acilis-piyano-2026-12-25/`de.
+- Beste kamu malı; ses yalnız sahibinin kendi piyano kayıtları. Düzenleme ve üretim:
+  `design-exports/acilis-klasik-2026-12-28/uret.py` (yalnız standart kitaplık ve ffmpeg).
+- Ölçüldü: -20 LUFS, kırpılma yok, notaların perdesi doğru; uzun sürümün girişleri sahneye en çok 0,05 sn uzak,
+  kısa sürümünkiler aynı anda. Sahne ve ayar metni değişmedi. `welcome_asset_test` yeni iki sesi denetler.
+- Kontrol: biçim ve analiz temiz. Bütün testler parçalar hâlinde koştu; makine çok yüklüydü (yük 40–60) ve
+  `works_screens_test`, `range_result_share_test`, `range_ladder_test` düştü, yeniden koşulunca geçti.
+  `stage_tone_test` başka oturum dosyayı değiştirirken derlenmedi, sonra geçti.
+- Denenmedi: simülatör, gerçek telefon, Android. Kullanıcı iki sürümü bilgisayarda dinleyip onayladı. IPA üretilmedi.
+- ElevenLabs denemesi (4 Sound Effects, 4 Music) uygulamada kullanılmadı:
+  `design-exports/acilis-elevenlabs-2026-12-28/NOTLAR.md`.
+
 ## 2026-12-28 — SINAV-RENK-01 sınav paleti ve sınava giden yol
 
 Kullanıcı önerilen paleti ve beş deneyim değişikliğini onayladı ("Uygula").

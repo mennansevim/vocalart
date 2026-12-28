@@ -8,7 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'platform_audio_session.dart';
 
-/// The short piano greeting at launch (KARSILAMA-02). Decoration only: it
+/// The short piano greeting at launch (KARSILAMA-03). Decoration only: it
 /// never delays a screen, and a failure stays silent.
 abstract interface class WelcomeSound {
   /// Whether this build carries the recording; known after [prepare].
@@ -17,7 +17,7 @@ abstract interface class WelcomeSound {
   Future<void> prepare();
 
   /// Starts the greeting once; true when it is sounding. [short] is only its
-  /// last phrase, for launches after the day's first.
+  /// opening notes, for launches after the day's first.
   Future<bool> play({bool short = false});
 
   /// Fades out and lets the player go. Safe at any time, also while loading.
