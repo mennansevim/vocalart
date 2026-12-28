@@ -1,5 +1,19 @@
 # Resonia — Current Roadmap
 
+**2026-12-28 — SINAV-RENK-01 sınav paleti ve sınava giden yol:**
+Sınav ekranları lacivert, krem ve bal; alıştırmalar kendi renklerinde. Bugün'de
+sınav kartı, "Sınava hazırlan"da sınavda sorulan dört çalışma, özette zorlanılan
+bölüme giden ana düğme var. 3661 test geçti, 16 atlandı; yoğun
+makinede kalan 4 test tek başına geçti. Biçim ve analiz temiz.
+Açık: gerçek telefon, Android, eğitimci onayı.
+
+**2026-12-28 — SINAV-JURI-01 sınav tutarlılığı:** Ritimler her
+girişte değişir, deneme istasyonları da soru başına tek tekrar verir, özet
+"Yapıldı" ile "Soruldu"yu ayırır ve jüri sınavı deneme sayacına işlenir. iOS
+mikrofon metni düzeltildi. 3659 test geçti, 16 atlandı; koro ekranının bir testi
+toplu koşuda kaldı, tek başına geçti. Biçim ve analiz temiz.
+Açık: gerçek telefonda cevap algısı, eğitimci onayı.
+
 **2026-12-28 — KORO-GECIS-01 (koroya geçiş ve koro ekranları yeniden düzenlendi; commit yok):**
 Yaklaşan prova ya da ödev artık uygulamayı koroda açmaz; Bugün'de, günün
 adımlarının altında "Koron" grubunda görünür. Ses eğitimi ↔ Koro geçişi kısa

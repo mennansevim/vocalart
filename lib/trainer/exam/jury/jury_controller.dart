@@ -73,7 +73,8 @@ enum _Cue { time, tap, again, dropped }
 /// Leads one sitting from the door to the summary. It owns the microphone
 /// and makes sure that it is never open while the jury speaks or the piano
 /// plays. Nothing is measured, scored or stored: what is left at the end is
-/// which parts were gone through and how often the learner asked again.
+/// which parts were gone through and answered, and how often the learner
+/// asked again.
 class JuryController extends ChangeNotifier {
   JuryController({
     required this.steps,
@@ -110,6 +111,10 @@ class JuryController extends ChangeNotifier {
   /// The backend's buffer takes about 44 s. A learner who is still quiet by
   /// then keeps the turn, without the microphone.
   static const micLimit = Duration(seconds: 36);
+
+  /// The piece is sung without the microphone, so only its length says that
+  /// something was sung. A rule for the status, not a measurement.
+  static const pieceAtLeast = Duration(seconds: 10);
 
   JuryPhase get phase => _phase;
   JuryPhase _phase = JuryPhase.door;
@@ -162,6 +167,13 @@ class JuryController extends ChangeNotifier {
   /// The parts with at least one finished turn.
   Set<JurySection> get gone => Set.unmodifiable(_gone);
   final _gone = <JurySection>{};
+
+  /// The parts with at least one answer: heard by the microphone, or a piece
+  /// of some length. It never says that the answer was right. A part that is
+  /// only in [gone] was asked, and whether it was answered is not known.
+  Set<JurySection> get answered => Set.unmodifiable(_answered);
+  final _answered = <JurySection>{};
+  bool _heardAnswer = false;
 
   late final StreamSubscription<AudioLabInterruption> _interruptions;
   Completer<_Cue>? _waiting;
@@ -380,6 +392,7 @@ class JuryController extends ChangeNotifier {
       }
       if (turn == JuryTurn.singPiece) _cut = cue == _Cue.time;
       _gone.add(step.section);
+      if (_heardAnswer) _answered.add(step.section);
       return true;
     }
   }
@@ -418,6 +431,7 @@ class JuryController extends ChangeNotifier {
   ) async {
     var open = false;
     _captureFailed = false;
+    _heardAnswer = false;
     if (turn.opensMic && _micAllowed) {
       _captureStartingRun = run;
       var routeChanged = false;
@@ -453,9 +467,9 @@ class JuryController extends ChangeNotifier {
       }
     }
     StreamSubscription<double>? levels;
+    final end = AnswerEndDetector(claps: turn.claps);
+    final from = _clock();
     if (open) {
-      final end = AnswerEndDetector(claps: turn.claps);
-      final from = _clock();
       levels = ear.levelDb.listen((db) {
         if (!_live(run) || !_micOpen) return;
         level.value = db;
@@ -474,6 +488,9 @@ class JuryController extends ChangeNotifier {
         ? _Cue.time
         : await _wait(open ? micLimit : _limitOf(turn));
     levels?.cancel().ignore();
+    _heardAnswer = turn == JuryTurn.singPiece
+        ? cue == _Cue.time || _clock() - from >= pieceAtLeast
+        : open && end.heardAnswer;
     if (!open || !_live(run)) return cue;
     await _shut();
     if (!_live(run)) return _Cue.dropped;

@@ -16,6 +16,7 @@ import '../domain/step_review.dart';
 import '../domain/placement.dart';
 import '../domain/trainers.dart';
 import '../domain/music.dart';
+import '../exam/exam_card.dart';
 import '../exam/exam_plan_view.dart';
 import '../koro/clap_rhythm.dart';
 import '../koro/koro_hub.dart';
@@ -1142,12 +1143,16 @@ class _TodayBoard extends StatelessWidget {
             ),
         // The choir stands after the day's own steps, never before them.
         const ChoirToday(),
+        // One tap to the mock exam for whoever prepares for one.
+        if (examFocusFor(store) != null) ...[
+          const SizedBox(height: 18),
+          const ExamCard(),
+        ],
         const SizedBox(height: 18),
         TodayTileRow(
           tiles: [
             // Something new every day, the programme finished or not.
             const DailyChallengeTile(),
-            if (examPlanEmpty(store)) const ExamPlanTile(),
             // The route already offers the test when it has a voice step.
             if (store.part == null && !(route.voiceStep && !hasRange))
               // Measured, not asked (ADR-040).

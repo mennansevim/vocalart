@@ -10,6 +10,7 @@ import 'package:resonia/domain/audio/rhythm_analyzer.dart';
 import 'package:resonia/domain/lang.dart';
 import 'package:resonia/domain/models/exercise.dart';
 import 'package:resonia/domain/models/measurement_provenance.dart';
+import 'package:resonia/features/common/ui/resonia_ui.dart' show LevelPicker;
 import 'package:resonia/trainer/home/home_shell.dart';
 import 'package:resonia/features/rhythm_imitation/jelly_scene.dart';
 import 'package:resonia/trainer/koro/clap_rhythm.dart';
@@ -404,6 +405,99 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('clap_plays'))).data,
       'Referans dinleme: 1',
     );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  for (final (scale, width) in [(1.0, 390.0), (2.0, 320.0)]) {
+    testWidgets('the exam station gives one more listen ($width, $scale×)', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = Size(width, 640)
+        ..devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final store = memoryStore({
+        'onboardingDone': true,
+        'setupDone': true,
+        'clapLevel': 2,
+      });
+      await store.load();
+      await tester.pumpWidget(app(store));
+      await settle(tester);
+      final player = _Player();
+      final ear = _Ear();
+      Navigator.of(tester.element(find.byType(HomeShell))).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ClapRhythmScreen(examMode: true, player: player, listener: ear),
+        ),
+      );
+      await settle(tester);
+      Finder key(String k) => find.byKey(Key(k));
+      Future<void> hear(String start) async {
+        await tester.ensureVisible(key(start));
+        await tester.tap(key(start));
+        for (var i = 0; i < 300 && key('clap_mic_on').evaluate().isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(tester.takeException(), isNull);
+        }
+        expect(key('clap_mic_on'), findsOneWidget);
+      }
+
+      // Choosing the rhythm again would be another listen.
+      expect(find.byType(LevelPicker), findsNothing);
+      await hear('clap_start');
+      expect(key('clap_relisten'), findsOneWidget);
+
+      // A turn without any clap costs nothing.
+      await tester.tap(key('clap_done'));
+      await settle(tester);
+      expect(key('clap_exam_back'), findsNothing);
+      await hear('clap_again');
+      expect(key('clap_relisten'), findsNothing, reason: 'the second listen');
+
+      // Two claps are not the rhythm: judged, and no third listen.
+      ear.clap(1000);
+      ear.clap(1300);
+      await tester.tap(key('clap_done'));
+      await settle(tester);
+      expect(key('clap_again'), findsNothing);
+      expect(find.textContaining('Bir kez daha dinle'), findsNothing);
+      expect(key('clap_exam_back'), findsOneWidget);
+      await tester.tap(key('clap_exam_back'));
+      await settle(tester);
+      expect(find.byType(ClapRhythmScreen), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('a missed first turn at the exam can be heard once more', (
+    tester,
+  ) async {
+    final store = memoryStore({'onboardingDone': true, 'setupDone': true});
+    await store.load();
+    await tester.pumpWidget(app(store));
+    await settle(tester);
+    final ear = _Ear();
+    Navigator.of(tester.element(find.byType(HomeShell))).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ClapRhythmScreen(examMode: true, player: _Player(), listener: ear),
+      ),
+    );
+    await settle(tester);
+    Finder key(String k) => find.byKey(Key(k));
+    await tester.tap(key('clap_start'));
+    for (var i = 0; i < 300 && key('clap_mic_on').evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    ear.clap(1000);
+    await tester.tap(key('clap_done'));
+    await settle(tester);
+    expect(key('clap_again'), findsOneWidget);
+    expect(key('clap_exam_back'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

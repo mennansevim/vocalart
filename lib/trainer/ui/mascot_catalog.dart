@@ -44,7 +44,8 @@ enum MascotState {
   /// A lesson is about to start / being studied.
   lessonStart,
 
-  /// Briefing of a dress-rehearsal exam (before anything is measured).
+  /// Before an exam, a check or a mock exam: calm, eyes closed. Never the
+  /// trophy, since nothing is done yet.
   examStart,
 
   /// A sound is playing; the learner listens.
@@ -102,7 +103,10 @@ const Map<MascotState, MascotSpec> mascotCatalog = {
   MascotState.welcome: MascotSpec(MascotPose.sarki, clip: MascotClip.hello),
   MascotState.reading: MascotSpec(MascotPose.kitap),
   MascotState.lessonStart: MascotSpec(MascotPose.studyo),
-  MascotState.examStart: MascotSpec(MascotPose.kupa),
+  MascotState.examStart: MascotSpec(
+    MascotPose.nefes,
+    motion: MascotMotion.heartbeat,
+  ),
   MascotState.listening: MascotSpec(MascotPose.dinle, clip: MascotClip.listen),
   MascotState.yourTurn: MascotSpec(MascotPose.sarki, clip: MascotClip.yourTurn),
   MascotState.correct: MascotSpec(MascotPose.dinle, clip: MascotClip.goodPitch),

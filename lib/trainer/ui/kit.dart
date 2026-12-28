@@ -846,14 +846,18 @@ class _BigButtonState extends State<BigButton> {
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null && !widget.busy;
     final lit = enabled || widget.busy;
-    final stage = StageTheme.maybeOf(context)?.field;
+    final tone = StageTheme.maybeOf(context);
+    final stage = tone?.action ?? tone?.field;
     final base = widget.color ?? stage ?? TC.sun;
     final fill = lit ? base : TC.line;
     final plain = base == Colors.white || base == TC.card;
     // Brand actions carry a subtle gradient and tinted shadow; neutral
     // secondary buttons keep their outlined surface.
     final soft = lit && (base == TC.sun || base == TC.primary || base == stage);
-    final fg = !lit ? TC.muted : widget.foreground ?? TC.contrastOn(base);
+    final fg = !lit
+        ? TC.muted
+        : widget.foreground ??
+              (base == tone?.action ? tone!.deep : TC.contrastOn(base));
     // Its own node with its own action: inside a list item the button would
     // otherwise melt into the item and VoiceOver could not activate it.
     return Semantics(

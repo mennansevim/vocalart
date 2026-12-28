@@ -176,17 +176,26 @@ void main() {
     testWidgets('only for the exam goal', (tester) async {
       await pumpToday(tester, {'goal': 'ear'});
       expect(find.byKey(const Key('exam_focus_card')), findsNothing);
+      expect(find.byKey(const Key('exam_card')), findsNothing);
     });
 
-    testWidgets('exam goal with no plan or data: one line to set the plan', (
+    testWidgets('one tap on Today opens the mock exam', (tester) async {
+      await pumpToday(tester, {'goal': 'exam'});
+      await reveal(tester, find.byKey(const Key('exam_card_start')));
+      await tester.tap(find.byKey(const Key('exam_card_start')));
+      await settle(tester);
+      expect(find.byType(MockExamScreen), findsOneWidget);
+    });
+
+    testWidgets('exam goal with no plan or data: the mock exam, no focus', (
       tester,
     ) async {
       await pumpToday(tester, {'goal': 'exam'});
       // No card that says it does not know yet (usability review
-      // 2026-12-06): a single prompt opens the plan sheet.
-      await reveal(tester, find.byKey(const Key('exam_focus_start')));
+      // 2026-12-06): the exam card only asks for the date.
+      await reveal(tester, find.byKey(const Key('exam_plan_edit')));
       expect(find.byKey(const Key('exam_focus_card')), findsNothing);
-      expect(find.text('Sınav tarihi'), findsOneWidget);
+      expect(find.text('Sınav tarihini seç'), findsOneWidget);
       expect(find.byKey(const Key('exam_days_left')), findsNothing);
       await tester.tap(find.byKey(const Key('exam_plan_edit')));
       await settle(tester);
@@ -206,6 +215,7 @@ void main() {
       });
       await reveal(tester, find.byKey(const Key('exam_days_left')));
       expect(find.text('SINAVA 30 GÜN'), findsOneWidget);
+      await reveal(tester, find.byKey(const Key('exam_focus_title')));
       expect(
         tester.widget<Text>(find.byKey(const Key('exam_focus_title'))).data,
         'Ritim tekrarı',
@@ -224,10 +234,9 @@ void main() {
         examDateKey: '2026-11-02',
       });
       await reveal(tester, find.byKey(const Key('exam_plan_edit')));
-      expect(
-        tester.widget<Text>(find.byKey(const Key('exam_focus_title'))).data,
-        'Deneme sınavı',
-      );
+      // The mock exam is the card itself; it is not offered twice.
+      expect(find.byKey(const Key('exam_card')), findsOneWidget);
+      expect(find.byKey(const Key('exam_focus_card')), findsNothing);
       await tester.tap(find.byKey(const Key('exam_plan_edit')));
       await settle(tester);
       await tester.tap(find.byKey(const Key('exam_date_clear')));
@@ -257,11 +266,12 @@ void main() {
       await tester.pump();
       await tester.tap(find.byKey(const Key('exam_plan_done')));
       await settle(tester);
+      expect(find.byKey(const Key('exam_days_left')), findsNothing);
+      await reveal(tester, find.byKey(const Key('exam_focus_title')));
       expect(
         tester.widget<Text>(find.byKey(const Key('exam_focus_title'))).data,
         'Eser seslendirme',
       );
-      expect(find.byKey(const Key('exam_days_left')), findsNothing);
     });
 
     testWidgets('large text keeps the card readable', (tester) async {

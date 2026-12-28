@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import '../../domain/lang.dart';
 import '../app/scope.dart';
 import '../domain/learning_package.dart';
+import '../exam/exam_card.dart';
+import '../exam/mock_exam_screen.dart' show PieceStationScreen;
 import '../learn/package_flow.dart';
 import '../settings/settings_tab.dart';
+import '../sing/sing_note_station_screen.dart';
 import '../state/trainer_store.dart';
 import '../ui/kit.dart';
 import '../ui/mascot_catalog.dart';
@@ -87,7 +90,10 @@ extension _AreaAction on ExerciseArea {
   String get detail => switch (this) {
     ExerciseArea.rhythm => tr('Dokun, alkışla, yaz', 'Tap, clap, write'),
     ExerciseArea.voice => tr('Nefes, ısınma, ezgi', 'Breath, warm-up, melody'),
-    ExerciseArea.exam => tr('Deneme sınavı, eser', 'Mock exam, piece'),
+    ExerciseArea.exam => tr(
+      'Deneme sınavı, tek ses, eser',
+      'Mock exam, single note, piece',
+    ),
     _ => tr('Oyunlar, nota, aralık', 'Games, notes, intervals'),
   };
 }
@@ -364,15 +370,39 @@ class _AreaPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final all = _rows(context);
+    _Row row(String id) => all.firstWhere((r) => r.id == id);
+    final exam = area == ExerciseArea.exam;
+    // What an exam asks, in its order, wherever the exercise itself lives.
+    final asked = [
+      if (exam)
+        for (final id in const [
+          'lib_exam_single',
+          'koro_melody_echo',
+          'koro_clap',
+          'lib_exam_piece',
+        ])
+          row(id),
+    ];
     final rows = [
-      for (final r in _rows(context))
-        if (r.area == area) r,
+      for (final r in all)
+        if (r.area == area && r.id != 'lib_mock_exam' && !asked.contains(r)) r,
     ];
     return _Page(
       key: Key('area_${area.name}'),
       title: area.action,
       subtitle: area.detail,
       children: [
+        if (exam) ...[
+          const SizedBox(height: 8),
+          ExamCard(
+            startKey: const Key('lib_mock_exam'),
+            onStart: row('lib_mock_exam').open,
+          ),
+          const SizedBox(height: 8),
+          _SubSection(tr('Sınavda sorulanlar', 'What the exam asks')),
+          for (final r in asked) r.child,
+        ],
         for (final (kind, label) in [
           (_Kind.game, tr('Oyunlar', 'Games')),
           (_Kind.path, tr('Konu seç', 'Pick a topic')),
@@ -385,7 +415,8 @@ class _AreaPage extends StatelessWidget {
             for (final r in rows)
               if (r.kind == kind) r.child,
           ],
-        if (rows.any((r) => r.kind == _Kind.lab)) const _DraftNote(),
+        if ([...rows, ...asked].any((r) => r.kind == _Kind.lab))
+          const _DraftNote(),
       ],
     );
   }
@@ -586,13 +617,56 @@ List<_Row> _rows(BuildContext context) {
       (open) => ExerciseRow(
         key: const Key('lib_mock_exam'),
         icon: Ic.graduationCap,
-        fill: TC.warnSoft,
-        ink: TC.warn,
+        fill: familyTint(StageTone.exam).$1,
+        ink: familyTint(StageTone.exam).$2,
         eyebrow: trCaps(tr('Deneme sınavı · puansız', 'Mock exam · unscored')),
         title: tr('Konservatuvar denemesi', 'Conservatory mock exam'),
         subtitle: tr(
           'Tek ses, çok ses, ezgi, ritim ve eser; jüri sırasıyla',
           'Single note, chords, melody, rhythm and piece; in jury order',
+        ),
+        onTap: open,
+      ),
+    ),
+    row(
+      'lib_exam_single',
+      ExerciseArea.exam,
+      _Kind.lab,
+      tr('Tek ses', 'Single note'),
+      () => pushExercise(
+        context,
+        SingNoteStationScreen(category: tr('Çalışma', 'Practice')),
+        deviceOnly: true,
+      ),
+      (open) => ExerciseRow(
+        key: const Key('lib_exam_single'),
+        icon: Ic.mic,
+        fill: familyTint(StageTone.voice).$1,
+        ink: familyTint(StageTone.voice).$2,
+        title: tr('Tek ses', 'Single note'),
+        subtitle: tr(
+          'Piyanodan duyduğun sesi söyle',
+          'Sing the note you hear on the piano',
+        ),
+        tag: tr('DENEYSEL', 'EXPERIMENTAL'),
+        onTap: open,
+      ),
+    ),
+    row(
+      'lib_exam_piece',
+      ExerciseArea.exam,
+      _Kind.practice,
+      tr('Eser seslendirme', 'Prepared piece'),
+      () => pushExercise(context, const PieceStationScreen()),
+      (open) => ExerciseRow(
+        key: const Key('lib_exam_piece'),
+        icon: Ic.music2,
+        fill: familyTint(StageTone.voice).$1,
+        ink: familyTint(StageTone.voice).$2,
+        title: tr('Eser seslendirme', 'Prepared piece'),
+        subtitle: tr(
+          'Baştan sona söyle, kendin değerlendir · mikrofonsuz',
+          'Sing it through, judge it yourself · no microphone',
         ),
         onTap: open,
       ),

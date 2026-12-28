@@ -6,7 +6,7 @@ import '../../../infrastructure/audio/plugin_audio_lab_backend.dart';
 
 /// The jury exam's microphone. It gives the input level and nothing else:
 /// for the light that says "it is on", and to notice that the learner has
-/// finished. No pitch, no claps, no recording is read from it.
+/// answered and finished. No pitch, no claps, no recording is read from it.
 abstract interface class JuryEar {
   /// Input level in dBFS while open; not calibrated between phones.
   Stream<double> get levelDb;
@@ -118,6 +118,14 @@ class AnswerEndDetector {
       if (time * 20 >= _total) return i + _deadDb;
     }
     return null;
+  }
+
+  /// Whether an answer was heard, also when the learner ended the turn
+  /// before the room went quiet. False is no proof of silence: without a
+  /// quiet moment the room is unknown.
+  bool get heardAnswer {
+    final room = _room;
+    return _done || (room != null && _answered(room));
   }
 
   /// Whether an answer is among the sounds heard so far.

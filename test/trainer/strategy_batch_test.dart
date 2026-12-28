@@ -22,7 +22,19 @@ void main() {
     for (final (area, items) in [
       ('ear', ['koro_wrong_note', 'koro_voices', 'koro_melodic_dictation']),
       ('voice', ['lib_breath', 'koro_melody_echo', 'lib_warmup']),
-      ('exam', ['lib_mock_exam', 'lib_soon_chords']),
+      (
+        'exam',
+        [
+          'lib_mock_exam',
+          'exam_plan_edit',
+          // What the exam asks, wherever the exercise lives.
+          'lib_exam_single',
+          'koro_melody_echo',
+          'koro_clap',
+          'lib_exam_piece',
+          'lib_soon_chords',
+        ],
+      ),
       ('rhythm', ['koro_rhythm_echo', 'koro_clap', 'koro_rhythm_dictation']),
     ]) {
       await tapKey(tester, 'cat_$area');
@@ -34,12 +46,14 @@ void main() {
         // The chord placeholder is named, never opened (AGENTS.md).
         expect(find.text('YAKINDA'), findsOneWidget);
         await tester.ensureVisible(find.byKey(const Key('lib_soon_chords')));
+        await tester.pump();
         await tester.tap(find.byKey(const Key('lib_soon_chords')));
         await settle(tester);
         expect(find.byKey(const Key('area_exam')), findsOneWidget);
       }
       if (area != 'rhythm') {
-        await tester.tap(find.byTooltip('Geri').last);
+        // A long page may have scrolled its back button away.
+        Navigator.of(tester.element(find.byKey(Key('area_$area')))).pop();
         await settle(tester);
       }
     }

@@ -36,7 +36,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Vocalart, kameranızı yalnızca koro davetinin QR kodunu okuttuğunuzda kullanır; görüntü kaydedilmez.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Vocalart, yalnızca kaydı başlattığınızda sesinizi cihazınızda kaydedip dinletebilmek için mikrofonu kullanır.</string>
+	<string>Vocalart; söyleme, alkış ve kayıt çalışmalarında sizi duymak için mikrofonu kullanır. Ses kaydınız yalnızca siz gönderirseniz cihazınızdan çıkar.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

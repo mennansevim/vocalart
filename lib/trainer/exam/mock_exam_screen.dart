@@ -56,12 +56,17 @@ class _MockExamScreenState extends State<MockExamScreen> {
     return false;
   }
 
-  /// The whole exam in one go. It leaves the stations below as they are.
+  /// The whole exam in one go. What was answered there counts as done at the
+  /// stations below; the rest stays open.
   void _openJury() {
     if (!_onDevice()) return;
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const JuryExamScreen()));
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => JuryExamScreen(
+          onFinished: (answered) => stationsOf(answered).forEach(_done),
+        ),
+      ),
+    );
   }
 
   void _open(ExamStation s) {
@@ -70,6 +75,7 @@ class _MockExamScreenState extends State<MockExamScreen> {
     if (needsDevice && !_onDevice()) return;
     final Widget screen = switch (s) {
       ExamStation.singleTone => SingNoteStationScreen(
+        examMode: true,
         onRoundFinished: () => _done(s),
       ),
       ExamStation.melody => MelodyEchoScreen(
@@ -77,8 +83,11 @@ class _MockExamScreenState extends State<MockExamScreen> {
         onRoundFinished: () => _done(s),
         onPlaced: (p) => _melody = p,
       ),
-      ExamStation.rhythm => ClapRhythmScreen(onRoundFinished: () => _done(s)),
-      _ => PieceStationScreen(onFinished: () => _done(s)),
+      ExamStation.rhythm => ClapRhythmScreen(
+        examMode: true,
+        onRoundFinished: () => _done(s),
+      ),
+      _ => PieceStationScreen(examMode: true, onFinished: () => _done(s)),
     };
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   }
@@ -97,13 +106,16 @@ class _MockExamScreenState extends State<MockExamScreen> {
     final next = _finished ? null : _sitting.next;
     final open = _sitting.open.length;
     final done = _sitting.doneCount;
+    final finish = tr('Denemeyi bitir', 'Finish the mock exam');
+    void end() => setState(() => _finished = true);
     return ExercisePage(
-      tone: StageTone.voice,
+      tone: StageTone.exam,
       header: ExerciseHeader(
         category: tr('Deneme sınavı · puansız', 'Mock exam · unscored'),
         title: tr('Konservatuvar denemesi', 'Conservatory mock exam'),
         progress: done / open,
         counter: '$done / $open',
+        chips: [ExerciseChip(tr('Taslak', 'Draft'), warn: true)],
       ),
       body: ResultBody(
         stage: ResultStage(
@@ -112,7 +124,9 @@ class _MockExamScreenState extends State<MockExamScreen> {
                   '$done / $open istasyon yapıldı',
                   '$done / $open stations done',
                 )
-              : tr('Jüri sırasıyla ilerle', 'Go in jury order'),
+              : next == null
+              ? tr('İstasyonlar bitti', 'No station is left')
+              : tr('Jüri karşısında', 'In front of the jury'),
           titleKey: _finished ? const Key('exam_summary') : null,
           text: _finished
               ? tr(
@@ -121,11 +135,16 @@ class _MockExamScreenState extends State<MockExamScreen> {
                   'The two, three and four-note stations open once the '
                       'piano recordings are added.',
                 )
+              : next == null
+              ? tr(
+                  '$done / $open istasyon yapıldı. Denemeyi bitirebilirsin.',
+                  '$done / $open stations done. You can finish the mock exam.',
+                )
               : tr(
-                  'Her istasyonu bir kez, sınavdaki gibi tekrar '
-                      'dinlemeden yapmaya çalış.',
-                  'Take each station once, as in the exam, without '
-                      'asking to hear it again.',
+                  'Kapıdan kapanışa bütün sınav, iki kişilik jüriyle. '
+                      'Yaklaşık 5 dakika.',
+                  'The whole exam, from the door to the end, with a jury '
+                      'of two. About 5 minutes.',
                 ),
           mascot: _finished ? MascotState.progress : MascotState.examStart,
           band: StageMarks(
@@ -141,11 +160,19 @@ class _MockExamScreenState extends State<MockExamScreen> {
         below: [
           const SizedBox(height: 12),
           if (!_finished) ...[
-            _JuryCard(onTap: _openJury),
-            const SizedBox(height: 14),
             Text(
               tr('Tek tek istasyonlar', 'One station at a time'),
               style: TT.section,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              tr(
+                'İstasyonları sırayla yap. Her soruyu en çok bir '
+                    'kez daha dinleyebilirsin.',
+                'Take the stations in order. You can hear each '
+                    'question once more at most.',
+              ),
+              style: TT.small,
             ),
             const SizedBox(height: 8),
           ],
@@ -181,47 +208,33 @@ class _MockExamScreenState extends State<MockExamScreen> {
       ),
       pinned: [
         StageActions([
-          BigButton(
-            key: const Key('exam_finish'),
-            label: _finished
-                ? tr('Kapat', 'Close')
-                : tr('Denemeyi bitir', 'Finish the mock exam'),
-            onPressed: _finished
-                ? () => Navigator.pop(context)
-                : () => setState(() => _finished = true),
-          ),
+          // Going in is what the page is for; ending it takes over once
+          // every station has been to.
+          if (_finished || next == null)
+            BigButton(
+              key: const Key('exam_finish'),
+              label: _finished ? tr('Kapat', 'Close') : finish,
+              onPressed: _finished ? () => Navigator.pop(context) : end,
+            )
+          else
+            BigButton(
+              key: const Key('exam_jury'),
+              label: tr('Jüri karşısına çık', 'Face the jury'),
+              icon: Ic.arrowRight,
+              onPressed: _openJury,
+            ),
+          if (!_finished)
+            next == null
+                ? TextLink(
+                    tr('Jüri karşısına çık', 'Face the jury'),
+                    key: const Key('exam_jury'),
+                    onTap: _openJury,
+                  )
+                : TextLink(finish, key: const Key('exam_finish'), onTap: end),
         ]),
       ],
     );
   }
-}
-
-/// The way into the sitting in front of the jury.
-class _JuryCard extends StatelessWidget {
-  const _JuryCard({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => AppCard(
-    key: const Key('exam_jury'),
-    onTap: onTap,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(tr('Jüri karşısında', 'In front of the jury'), style: TT.title),
-        const SizedBox(height: 2),
-        Text(
-          tr(
-            'Kapıdan kapanışa bütün sınav, iki kişilik jüriyle. Yaklaşık 5 dakika.',
-            'The whole exam, from the door to the end, with a jury of two. About 5 minutes.',
-          ),
-          style: TT.small,
-        ),
-        const SizedBox(height: 8),
-        Tag(tr('TASLAK', 'DRAFT'), color: TC.warn),
-      ],
-    ),
-  );
 }
 
 class _StationCard extends StatelessWidget {
@@ -243,11 +256,14 @@ class _StationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final closed = station.awaitsRecordings;
-    final (soft, ink) = familyTint(StageTone.voice);
+    final (soft, ink) = familyTint(StageTone.exam);
     final (tag, color) = closed
         ? (tr('KAYIT BEKLENİYOR', 'AWAITING RECORDINGS'), TC.muted)
         : switch (state) {
-            ExamStationState.done => (tr('YAPILDI', 'DONE'), TC.green),
+            ExamStationState.done => (
+              tr('YAPILDI', 'DONE'),
+              StageTone.done(dark: TC.isDark),
+            ),
             ExamStationState.skipped => (tr('ATLANDI', 'SKIPPED'), TC.warn),
             ExamStationState.pending =>
               current
@@ -305,7 +321,10 @@ class _StationCard extends StatelessWidget {
 /// runs, then ticks what they noticed. A self-report; nothing is recorded,
 /// measured or scored.
 class PieceStationScreen extends StatefulWidget {
-  const PieceStationScreen({super.key, this.onFinished});
+  const PieceStationScreen({super.key, this.examMode = false, this.onFinished});
+
+  /// At the exam's station, in its colours.
+  final bool examMode;
   final VoidCallback? onFinished;
   @override
   State<PieceStationScreen> createState() => _PieceStationScreenState();
@@ -316,6 +335,8 @@ class _PieceStationScreenState extends State<PieceStationScreen> {
   Timer? _tick;
   bool _sung = false;
   final _checks = <int>{};
+
+  StageTone get _tone => widget.examMode ? StageTone.exam : StageTone.voice;
 
   static List<String> get _items => [
     tr('Baştan sona durmadan söyledim', 'I sang it through without stopping'),
@@ -384,7 +405,7 @@ class _PieceStationScreenState extends State<PieceStationScreen> {
 
   @override
   Widget build(BuildContext context) => ExercisePage(
-    tone: StageTone.voice,
+    tone: _tone,
     header: ExerciseHeader(
       title: tr('Eser seslendirme', 'Prepared piece'),
       chips: [ExerciseChip(tr('Mikrofon kapalı', 'Microphone off'))],
@@ -400,7 +421,7 @@ class _PieceStationScreenState extends State<PieceStationScreen> {
                 CheckboxListTile(
                   key: Key('piece_check_$i'),
                   value: _checks.contains(i),
-                  activeColor: familyTint(StageTone.voice).$2,
+                  activeColor: familyTint(_tone).$2,
                   onChanged: (v) => setState(
                     () => v == true ? _checks.add(i) : _checks.remove(i),
                   ),

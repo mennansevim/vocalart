@@ -14,6 +14,7 @@ import '../../domain/audio/audio_capture.dart';
 import '../../domain/audio/live_pitch_tracker.dart';
 import '../../domain/audio/pitch_sequence_alignment.dart';
 import '../../domain/audio/recording_pitch_analyzer.dart';
+import '../../app/ui/stage_tone.dart';
 import '../../domain/lang.dart';
 import '../../domain/models/exercise.dart';
 import '../../domain/models/koro_round_result.dart';
@@ -105,7 +106,8 @@ class MelodyEchoScreen extends StatefulWidget {
   /// it for "practise a hard step" afterwards).
   final ValueChanged<EchoPlacement>? onPlaced;
 
-  /// Mock-exam station: no study aids (no slow listening).
+  /// Mock-exam station: no study aids (no slow listening), and each melody
+  /// can be heard once more at most.
   final bool examMode;
   final MelodyReferenceBackend Function(DiagnosticMelodyReference)?
   backendFactory;
@@ -196,6 +198,11 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
   bool _counted = false;
   final RoundStreak _streak = RoundStreak();
   bool _reported = false;
+
+  /// Measured takes on this melody, moved to another octave or not. A take
+  /// that could not be measured does not use up the exam's one repeat.
+  int _measured = 0;
+  bool get _canListenAgain => !widget.examMode || _measured < 2;
 
   /// Whole octaves the melody is moved after a take sung an octave away, so
   /// the next try sits where this voice actually is.
@@ -328,6 +335,7 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
     final (low, high) = echoRange(store.koroRange, widget.part ?? store.part);
     final melody = pickEchoMelody(_random, _level, after: _melody?.id);
     _melody = melody;
+    _measured = 0;
     _place(placeMelody(melody, low, high, shift: _random.nextInt(5) - 2));
   }
 
@@ -407,6 +415,7 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
         !outcome.needsRetry &&
         outcome.alignment != null) {
       _reported = true;
+      _measured++;
       if (outcome.isProgressEligible) {
         final a = outcome.alignment!;
         // Only the learner's own microphone take on the duel's melody.
@@ -691,8 +700,9 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
         s?.calibration != null &&
         s!.calibration!.isUsable != true;
     final notation = TrainerScope.of(context).store.notation;
-    return Scaffold(
-      backgroundColor: TC.canvas,
+    final exam = widget.examMode ? StageTone.exam.of(dark: TC.isDark) : null;
+    final page = Scaffold(
+      backgroundColor: exam?.page ?? TC.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -700,7 +710,7 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
               title: tr('Ezgi tekrarı', 'Melody echo'),
               category: widget.category ?? tr('Koro · Ezgi', 'Choir · Melody'),
               progress: (_level + 1) / echoLevels.length,
-              progressColor: TC.koro,
+              progressColor: exam == null ? TC.koro : null,
               onInfo: () => showExerciseInfoSheet(
                 context,
                 title: tr('Bu egzersiz hakkında', 'About this exercise'),
@@ -856,6 +866,7 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
         ),
       ),
     );
+    return exam == null ? page : StageTheme(colors: exam, child: page);
   }
 
   int? _activeNote() {
@@ -949,6 +960,12 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
                 'Level ${store.melodyEchoLevel + 1} unlocked.',
               )
             : tr('Bu seviyeden yeni bir ezgi dene.', 'Try a new melody here.');
+      }
+      if (!_canListenAgain) {
+        return tr(
+          'Renkli notalar nerede ayrıldığını gösteriyor.',
+          'The coloured notes show where you drifted.',
+        );
       }
       if (_octaveHint case final o?) {
         return tr(
@@ -1185,6 +1202,26 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
             onTap: _go,
           ),
       ];
+    }
+    if (widget.examMode && outcome?.alignment != null) {
+      final passed = _passed(outcome!);
+      if (passed || !_canListenAgain) {
+        return [
+          BigButton(
+            key: const Key('echo_exam_back'),
+            label: tr('Denemeye dön', 'Back to the mock exam'),
+            icon: Ic.arrowRight,
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          TextLink(
+            passed
+                ? tr('Sonraki ezgi', 'Next melody')
+                : tr('Başka ezgi', 'Another melody'),
+            key: Key(passed ? 'echo_next' : 'echo_other'),
+            onTap: _another,
+          ),
+        ];
+      }
     }
     if (outcome != null && _passed(outcome)) {
       return [

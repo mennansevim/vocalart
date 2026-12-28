@@ -20,19 +20,22 @@ class ExercisePage extends StatelessWidget {
   final List<Widget> pinned;
 
   @override
-  Widget build(BuildContext context) => StageTheme(
-    colors: tone.of(dark: TC.isDark),
-    child: Scaffold(
-      backgroundColor: TC.canvas,
-      body: SafeArea(
-        child: Column(
-          children: [
-            header,
-            Expanded(child: body),
-            ...pinned,
-          ],
+  Widget build(BuildContext context) {
+    final colors = tone.of(dark: TC.isDark);
+    return StageTheme(
+      colors: colors,
+      child: Scaffold(
+        backgroundColor: colors.page ?? TC.canvas,
+        body: SafeArea(
+          child: Column(
+            children: [
+              header,
+              Expanded(child: body),
+              ...pinned,
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

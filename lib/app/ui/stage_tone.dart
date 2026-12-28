@@ -15,9 +15,12 @@ class StageColors {
     required this.lift,
     required this.soft,
     required this.ink,
+    this.action,
+    this.page,
+    this.singer,
   });
 
-  /// The stage and the main button.
+  /// The stage, and the main button where there is no [action].
   final Color field;
 
   /// The dark band the objects stand on.
@@ -29,6 +32,19 @@ class StageColors {
   /// A chip's fill, and the text, icon or thin line in the family's colour.
   final Color soft, ink;
 
+  /// The main button's own fill, also the word that the microphone is open.
+  /// Too light for text or a thin bar on a light page: those take [ink].
+  final Color? action;
+
+  /// The page behind it all; null keeps the app's own.
+  final Color? page;
+
+  /// The empty part of a progress bar on [page].
+  Color get rail => Color.lerp(soft, ink, 0.14)!;
+
+  /// The light of an open microphone; null is the voice family's.
+  final SingerLight? singer;
+
   /// The stage's own colours mixed towards [other]; chips and text keep
   /// theirs.
   StageColors towards(Color other, double t) => StageColors(
@@ -37,26 +53,36 @@ class StageColors {
     lift: Color.lerp(lift, other, t)!,
     soft: soft,
     ink: ink,
+    action: action,
+    page: page,
+    singer: singer,
   );
 }
 
-/// The light on the [StageTone.voice] stage while the microphone is open for
-/// the singer. It shows that and the input level, never a verdict.
+/// The light on the stage while the microphone is open for the singer. It shows that and the input level, never a verdict.
 @immutable
 class SingerLight {
-  const SingerLight._({required this.dot, required this.glow});
+  const SingerLight({
+    required this.dot,
+    required this.glow,
+    this.night = const Color(0xFF1C0424),
+  });
 
-  /// The stage turns towards this while the singer sings.
-  static const night = Color(0xFF1C0424);
-  static const _light = SingerLight._(
+  static const _light = SingerLight(
     dot: Color(0xFFFFE9F8),
     glow: Color(0xFFF27FD2),
   );
-  static const _dark = SingerLight._(
+  static const _dark = SingerLight(
     dot: Color(0xFFFAD0EE),
     glow: Color(0xFFDB6CBC),
   );
-  static SingerLight of({required bool dark}) => dark ? _dark : _light;
+
+  /// The light that belongs to a stage painted with [colors].
+  static SingerLight of(StageColors colors, {required bool dark}) =>
+      colors.singer ?? (dark ? _dark : _light);
+
+  /// The stage turns towards this while the singer sings.
+  final Color night;
 
   /// The dots, and the glow behind them.
   final Color dot, glow;
@@ -151,7 +177,44 @@ enum StageTone {
       soft: Color(0xFF472A41),
       ink: Color(0xFFEDB9E0),
     ),
+  ),
+
+  /// The exam, not practice for it: night blue on a cream page, honey for
+  /// the one thing to press (approved 2026-12-28).
+  exam(
+    StageColors(
+      field: Color(0xFF22304F),
+      deep: Color(0xFF172340),
+      lift: Color(0xFF6E7FA8),
+      soft: Color(0xFFF1E7D3),
+      ink: Color(0xFF7A4E08),
+      action: Color(0xFFF0B54A),
+      page: Color(0xFFFBF6EC),
+      singer: SingerLight(
+        dot: Color(0xFFFFE7B8),
+        glow: Color(0xFFF0B54A),
+        night: Color(0xFF0B1226),
+      ),
+    ),
+    StageColors(
+      field: Color(0xFF2A3A5F),
+      deep: Color(0xFF1C2742),
+      lift: Color(0xFF7A8BB4),
+      soft: Color(0xFF3D3420),
+      ink: Color(0xFFF3C063),
+      action: Color(0xFFF3C063),
+      page: Color(0xFF111A30),
+      singer: SingerLight(
+        dot: Color(0xFFFADDA6),
+        glow: Color(0xFFD9A03C),
+        night: Color(0xFF080D1B),
+      ),
+    ),
   );
+
+  /// "Done" in an exam, and nothing else there.
+  static Color done({required bool dark}) =>
+      dark ? const Color(0xFF7FD6B0) : const Color(0xFF1F7050);
 
   const StageTone(this.light, this.dark);
   final StageColors light, dark;

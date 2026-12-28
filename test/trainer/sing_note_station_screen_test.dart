@@ -54,6 +54,7 @@ class _Player implements ReferenceClipPlayer {
 Widget _app(
   TrainerStore store, {
   VoidCallback? onRoundFinished,
+  bool examMode = false,
   TrainerPitchSingSession Function(TrainerPitchSingTarget)? factory,
 }) => TrainerScope(
   store: store,
@@ -62,6 +63,7 @@ Widget _app(
   child: MaterialApp(
     home: SingNoteStationScreen(
       onRoundFinished: onRoundFinished,
+      examMode: examMode,
       sessionFactory: factory,
     ),
   ),
@@ -153,6 +155,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(rounds, 1);
   });
+
+  for (final exam in [false, true]) {
+    testWidgets('one more listen at the exam, no limit in practice '
+        '(exam=$exam)', (tester) async {
+      final store = TrainerStore(MemoryTrainerPersistence());
+      await store.load();
+      final backend = FakeRoutedAudioLabBackend();
+      late TrainerPitchSingTarget target;
+      await tester.pumpWidget(
+        _app(
+          store,
+          examMode: exam,
+          factory: (value) => TrainerPitchSingSession(
+            target: target = value,
+            capture: backend,
+            referencePlayer: _Player()..completion.complete(),
+            worker: FakeRecordingPitchWorker(),
+            calibrationDuration: const Duration(milliseconds: 1),
+            responseDelay: const Duration(milliseconds: 1),
+            responseWindow: const Duration(milliseconds: 5),
+          ),
+        ),
+      );
+      await tester.pump();
+      backend.nextClip(_noise(2));
+      await _tapKey(tester, 'sing_calibrate');
+      await tester.pump(const Duration(milliseconds: 5));
+      await tester.pumpAndSettle();
+      Future<void> attempt(List<double> clip) async {
+        backend.nextClip(clip);
+        await _tapKey(tester, 'sing_start');
+        await tester.pump(const Duration(milliseconds: 5));
+        await tester.pump(const Duration(milliseconds: 20));
+        await tester.pumpAndSettle();
+      }
+
+      // Nothing was sung: not measured, so it costs nothing.
+      await attempt(_noise(1.5));
+      await attempt(_answer(target.frequencyHz));
+      expect(find.byKey(const Key('sing_start')), findsOneWidget);
+      await attempt(_answer(target.frequencyHz));
+      expect(
+        find.byKey(const Key('sing_exam_back')),
+        exam ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.byKey(const Key('sing_start')),
+        exam ? findsNothing : findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    });
+  }
 
   testWidgets('the dots follow the round; a wrong octave wins no tick', (
     tester,

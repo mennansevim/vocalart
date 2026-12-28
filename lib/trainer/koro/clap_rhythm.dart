@@ -44,7 +44,12 @@ class ClapRhythmScreen extends StatefulWidget {
     this.listener,
     this.onRoundFinished,
     this.lessonRhythmId,
+    this.examMode = false,
   });
+
+  /// Mock-exam station: each rhythm can be heard once more at most. A turn
+  /// in which no clap was heard does not use that up.
+  final bool examMode;
 
   /// A phrase lesson's step: this one rhythm; the clap level does not move.
   final String? lessonRhythmId;
@@ -77,6 +82,8 @@ class _ClapRhythmScreenState extends State<ClapRhythmScreen>
   bool _details = false;
 
   bool get _lesson => widget.lessonRhythmId != null;
+
+  bool get _canListenAgain => !widget.examMode || _round.plays < 2;
 
   /// Upper levels: nothing to read the rhythm from until it is judged.
   bool get _dots => _level < clapDotsHiddenFrom(_ladder.length);
@@ -218,7 +225,7 @@ class _ClapRhythmScreenState extends State<ClapRhythmScreen>
       final result = _round.result;
       final finished = step == ClapStep.result;
       return ExercisePage(
-        tone: StageTone.rhythm,
+        tone: widget.examMode ? StageTone.exam : StageTone.rhythm,
         header: _header(),
         body: StagePage(
           controller: _page,
@@ -312,7 +319,8 @@ class _ClapRhythmScreenState extends State<ClapRhythmScreen>
       ],
       // Every rhythm opened so far; a step back needs no missed round. Also
       // there with one level, so the first pass does not move the page.
-      trailingChip: _lesson
+      // On the exam station choosing a rhythm again would be another listen.
+      trailingChip: _lesson || widget.examMode
           ? null
           : Align(
               alignment: Alignment.centerRight,
@@ -493,7 +501,9 @@ class _ClapRhythmScreenState extends State<ClapRhythmScreen>
   String _missedText(RhythmAnalysisResult result) {
     final beats = _round.rhythm.beats.length;
     final heard = _round.clapCount;
-    final again = tr('Bir kez daha dinle.', 'Listen once more.');
+    final again = _canListenAgain
+        ? tr('Bir kez daha dinle.', 'Listen once more.')
+        : '';
     if (heard != beats) {
       return tr(
         'Ritimde $beats alkış var, $heard alkış duydum. $again',
@@ -545,12 +555,14 @@ class _ClapRhythmScreenState extends State<ClapRhythmScreen>
       case ClapStep.yourTurn:
         return Row(
           children: [
-            ListenAgainButton(
-              key: const Key('clap_relisten'),
-              label: tr('Bir kez daha dinle', 'Listen once more'),
-              onPressed: _round.relisten,
-            ),
-            const SizedBox(width: 10),
+            if (_canListenAgain) ...[
+              ListenAgainButton(
+                key: const Key('clap_relisten'),
+                label: tr('Bir kez daha dinle', 'Listen once more'),
+                onPressed: _round.relisten,
+              ),
+              const SizedBox(width: 10),
+            ],
             Expanded(
               child: BigButton(
                 key: const Key('clap_done'),
@@ -568,6 +580,7 @@ class _ClapRhythmScreenState extends State<ClapRhythmScreen>
           onPressed: _round.listen,
         );
       case ClapStep.result:
+        if (widget.examMode && result != null) return _examActions(result);
         if (result != null && _passed(result)) {
           final last = _level + 1 >= _ladder.length;
           return stack(
@@ -609,6 +622,43 @@ class _ClapRhythmScreenState extends State<ClapRhythmScreen>
                 ),
         );
     }
+  }
+
+  /// After a judged turn on the exam station: hear it once more if that is
+  /// still open, else back to the mock exam.
+  Widget _examActions(RhythmAnalysisResult result) {
+    final passed = _passed(result);
+    final again = !passed && _canListenAgain;
+    void leave() => Navigator.of(context).maybePop();
+    final back = tr('Denemeye dön', 'Back to the mock exam');
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (again)
+          BigButton(
+            key: const Key('clap_again'),
+            label: tr('Tekrar dinle ve alkışla', 'Listen and clap again'),
+            icon: Ic.rotateCcw,
+            onPressed: _round.listen,
+          )
+        else
+          BigButton(
+            key: const Key('clap_exam_back'),
+            label: back,
+            icon: Ic.arrowRight,
+            onPressed: leave,
+          ),
+        if (again)
+          TextLink(back, key: const Key('clap_exam_back'), onTap: leave)
+        else if (passed && _level + 1 < _ladder.length)
+          TextLink(
+            tr('Sonraki ritim', 'Next rhythm'),
+            key: const Key('clap_next'),
+            onTap: () => _moveTo(_level + 1),
+          ),
+      ],
+    );
   }
 }
 

@@ -28,7 +28,12 @@ class SingNoteStationScreen extends StatefulWidget {
     this.onRoundFinished,
     this.sessionFactory,
     this.category,
+    this.examMode = false,
   });
+
+  /// Mock-exam station: the note can be heard once more at most. An attempt
+  /// that could not be measured does not use that up.
+  final bool examMode;
 
   /// Heading above the title; the mock exam's by default.
   final String? category;
@@ -52,6 +57,8 @@ class _SingNoteStationScreenState extends State<SingNoteStationScreen>
   bool _unavailable = false;
   bool _reported = false;
   bool _started = false;
+  SingleToneSessionOutcome? _counted;
+  int _measured = 0;
 
   @override
   void initState() {
@@ -84,6 +91,15 @@ class _SingNoteStationScreenState extends State<SingNoteStationScreen>
   void _changed() {
     final session = _session;
     if (session == null || !mounted) return;
+    final outcome = session.diagnosticOutcome;
+    if (session.phase == SingleToneSessionPhase.finished &&
+        outcome != null &&
+        !identical(outcome, _counted) &&
+        !outcome.needsRetry &&
+        outcome.deviation != null) {
+      _counted = outcome;
+      _measured++;
+    }
     if (!_reported && session.phase == SingleToneSessionPhase.finished) {
       _reported = true;
       widget.onRoundFinished?.call();
@@ -146,6 +162,9 @@ class _SingNoteStationScreenState extends State<SingNoteStationScreen>
     ),
   );
 
+  /// The exam's own colours at the station, the voice family's in practice.
+  StageTone get _tone => widget.examMode ? StageTone.exam : StageTone.voice;
+
   String get _heading => tr(
     'Piyanodan bir nota duy, aynı sesi söyle',
     'Hear one piano note, sing it back',
@@ -156,7 +175,7 @@ class _SingNoteStationScreenState extends State<SingNoteStationScreen>
     final session = _session;
     final action = session == null ? null : _action(session);
     return ExercisePage(
-      tone: StageTone.voice,
+      tone: _tone,
       header: ExerciseHeader(
         title: tr('Tek ses', 'Single note'),
         category: widget.category ?? tr('Deneme sınavı', 'Mock exam'),
@@ -196,6 +215,15 @@ class _SingNoteStationScreenState extends State<SingNoteStationScreen>
 
   SingRingAction _action(TrainerPitchSingSession session) {
     final outcome = session.diagnosticOutcome;
+    if (widget.examMode && _measured >= 2 && !singAttemptActive(session)) {
+      return SingRingAction(
+        key: const Key('sing_exam_back'),
+        label: tr('Denemeye dön', 'Back to the mock exam'),
+        icon: Ic.arrowRight,
+        onPressed: () => Navigator.of(context).maybePop(),
+        primary: true,
+      );
+    }
     return SingRingAction.forState(
       active: singAttemptActive(session),
       calibrated: session.calibration?.isUsable == true,
@@ -208,7 +236,7 @@ class _SingNoteStationScreenState extends State<SingNoteStationScreen>
   }
 
   Widget _card(TrainerPitchSingSession session, SingRingAction action) {
-    final color = StageTone.voice.of(dark: TC.isDark).ink;
+    final color = _tone.of(dark: TC.isDark).ink;
     final active = singAttemptActive(session);
     final outcome = session.diagnosticOutcome;
     return PitchSingCard.staged(

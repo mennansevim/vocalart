@@ -536,7 +536,7 @@ class AreaTile extends StatelessWidget {
 (Color, Color) _areaTone(ExerciseArea area) => switch (area) {
   ExerciseArea.rhythm => familyTint(StageTone.rhythm),
   ExerciseArea.voice => familyTint(StageTone.voice),
-  ExerciseArea.exam => (TC.warnSoft, TC.warn),
+  ExerciseArea.exam => familyTint(StageTone.exam),
   _ => familyTint(StageTone.distance),
 };
 

@@ -21,6 +21,7 @@ class JellyStage extends StatelessWidget {
     this.titleKey,
     this.titleLabel,
     this.capsKey,
+    this.capsColor = Colors.white,
     this.textKey,
     this.titleRoom = const [],
     this.textRoom = const [],
@@ -33,6 +34,7 @@ class JellyStage extends StatelessWidget {
   final String title;
   final String? caps, text;
   final Key? titleKey, capsKey, textKey;
+  final Color capsColor;
 
   /// Read by a screen reader instead of [title].
   final String? titleLabel;
@@ -87,7 +89,7 @@ class JellyStage extends StatelessWidget {
                       key: capsKey,
                       textAlign: TextAlign.center,
                       style: TT.small.copyWith(
-                        color: Colors.white,
+                        color: capsColor,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

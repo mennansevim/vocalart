@@ -11,6 +11,7 @@ import 'package:resonia/trainer/app/scope.dart';
 import 'package:resonia/trainer/audio/trainer_audio.dart';
 import 'package:resonia/trainer/exam/jury/jury_exam_screen.dart';
 import 'package:resonia/trainer/exam/jury/jury_room.dart';
+import 'package:resonia/trainer/exam/jury/jury_steps.dart';
 import 'package:resonia/trainer/exam/mock_exam_screen.dart';
 import 'package:resonia/trainer/koro/clap_rhythm.dart';
 import 'package:resonia/trainer/state/trainer_store.dart';
@@ -37,6 +38,7 @@ void main() {
     Size size = const Size(390, 844),
     double scale = 1,
     bool reader = false,
+    ValueChanged<Set<JurySection>>? onFinished,
   }) async {
     await loadTourFonts();
     tester.view
@@ -71,6 +73,7 @@ void main() {
               home ??
               JuryExamScreen(
                 key: UniqueKey(),
+                onFinished: onFinished,
                 ear: () => ear,
                 piano: piano,
                 random: Random(4),
@@ -169,10 +172,18 @@ void main() {
     );
 
     expect(key('jury_practise_melody'), findsNothing);
+    expect(tester.widget(key('jury_close')), isA<BigButton>());
+    // What was hard becomes the main button; the first in exam order leads.
+    await tap(tester, 'jury_hard_rhythm');
+    expect(tester.widget(key('jury_practise_rhythm')), isA<BigButton>());
+    expect(tester.widget(key('jury_close')), isA<TextLink>());
     await tap(tester, 'jury_hard_melody');
-    expect(key('jury_practise_melody'), findsOneWidget);
+    expect(tester.widget(key('jury_practise_melody')), isA<BigButton>());
+    expect(tester.widget(key('jury_practise_rhythm')), isA<SoftButton>());
     await tap(tester, 'jury_hard_melody');
+    await tap(tester, 'jury_hard_rhythm');
     expect(key('jury_practise_melody'), findsNothing);
+    expect(tester.widget(key('jury_close')), isA<BigButton>());
 
     expect(changes, 0);
     store.save();
@@ -190,6 +201,68 @@ void main() {
     await until(tester, () => key('jury_enter').evaluate().isNotEmpty);
     await tester.pumpWidget(const SizedBox());
     expect(ear.disposed, isTrue);
+  });
+
+  testWidgets('silence reads as asked, and is reported as such', (
+    tester,
+  ) async {
+    final reports = <Set<JurySection>>[];
+    await show(tester, onFinished: reports.add);
+    await sitThrough(tester);
+    expect(find.text('Yapıldı'), findsNothing);
+    expect(find.text('Soruldu'), findsNWidgets(5));
+    expect(key('jury_asked_note'), findsOneWidget);
+    expect(reports, [isEmpty]);
+    // Ticking something afterwards does not report again.
+    await tap(tester, 'jury_hard_melody');
+    expect(reports, hasLength(1));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a sung answer reads as done', (tester) async {
+    final reports = <Set<JurySection>>[];
+    await show(tester, onFinished: reports.add);
+    // The controller times the levels with a real clock.
+    Future<void> sing() async {
+      for (final (ms, db) in [(500, -60.0), (1100, -25.0)]) {
+        for (var t = 0; t < ms; t += 50) {
+          ear.levels.add(db);
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)),
+          );
+        }
+      }
+    }
+
+    await tap(tester, 'jury_enter');
+    var sung = false;
+    await until(tester, () {
+      if (!sung && ear.isOpen && key('jury_done').evaluate().isNotEmpty) {
+        return true;
+      }
+      for (final k in ['jury_done', 'jury_skip']) {
+        if (key(k).evaluate().isNotEmpty) {
+          tester.widget<BigButton>(key(k)).onPressed!();
+        }
+      }
+      return false;
+    });
+    await sing();
+    sung = true;
+    await until(tester, () {
+      for (final k in ['jury_done', 'jury_skip']) {
+        if (key(k).evaluate().isNotEmpty) {
+          tester.widget<BigButton>(key(k)).onPressed!();
+        }
+      }
+      return key('jury_summary').evaluate().isNotEmpty;
+    });
+    expect(find.text('Yapıldı'), findsOneWidget);
+    expect(find.text('Soruldu'), findsNWidgets(4));
+    expect(reports, [
+      {JurySection.singleTone},
+    ]);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('a failed final stop prevents starting another exam', (

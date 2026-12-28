@@ -33,7 +33,17 @@ import 'jury_steps.dart';
 /// (SINAV-JURI-01). A rehearsal of the situation, not a measurement: there
 /// is no mark, no right or wrong, no XP and nothing is kept.
 class JuryExamScreen extends StatefulWidget {
-  const JuryExamScreen({super.key, this.ear, this.piano, this.random});
+  const JuryExamScreen({
+    super.key,
+    this.onFinished,
+    this.ear,
+    this.piano,
+    this.random,
+  });
+
+  /// Called when a sitting reaches its summary, with the parts that were
+  /// answered ([JuryController.answered]).
+  final ValueChanged<Set<JurySection>>? onFinished;
 
   /// The phone's own when null.
   final JuryEar Function()? ear;
@@ -67,13 +77,14 @@ class _JuryExamScreenState extends State<JuryExamScreen>
     _jury.holdLines = MediaQuery.accessibleNavigationOf(context);
   }
 
-  JuryController _newSitting() {
+  JuryController _newSitting({Set<String> askedBefore = const {}}) {
     final scope = TrainerScope.read(context);
     final store = scope.store;
     return JuryController(
       steps: buildJurySteps(
         echoRange(store.koroRange, store.part),
         widget.random ?? math.Random(),
+        askedBefore: askedBefore,
       ),
       piano: widget.piano ?? TrainerJuryPiano(scope.audio),
       ear: widget.ear?.call() ?? MicJuryEar(),
@@ -89,6 +100,9 @@ class _JuryExamScreenState extends State<JuryExamScreen>
         _jury.step.sound != null &&
         ResoniaHapticsScope.enabled(context)) {
       HapticFeedback.heavyImpact();
+    }
+    if (phase != _seen && phase == JuryPhase.summary) {
+      widget.onFinished?.call(_jury.answered);
     }
     _seen = phase;
     setState(() {});
@@ -131,8 +145,9 @@ class _JuryExamScreenState extends State<JuryExamScreen>
     setState(() {
       _hard.clear();
       _seen = JuryPhase.door;
-      _controller = _newSitting()
-        ..holdLines = MediaQuery.accessibleNavigationOf(context);
+      _controller = _newSitting(
+        askedBefore: {for (final s in old.steps) ?s.rhythmId},
+      )..holdLines = MediaQuery.accessibleNavigationOf(context);
     });
     // After the frame that stops showing its level.
     WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
@@ -149,7 +164,7 @@ class _JuryExamScreenState extends State<JuryExamScreen>
     return ScreenAwake(
       on: phase != JuryPhase.door && phase != JuryPhase.summary,
       child: ExercisePage(
-        tone: StageTone.voice,
+        tone: StageTone.exam,
         header: _header(),
         body: body,
         pinned: [StageActions(actions)],
@@ -194,8 +209,8 @@ class _JuryExamScreenState extends State<JuryExamScreen>
         'You rehearse how a real exam goes. There is no mark; the jury does not say right or wrong.',
       ),
       tr(
-        'Mikrofon yalnız piyanodan sonraki sıranda açılır. Işık ses düzeyini gösterir ve bitirdiğini anlamaya yarar. Sesin saklanmaz. Adın ve eserin söylenirken mikrofon kapalıdır.',
-        'The microphone opens only on your turn after the piano. The light shows the sound level and helps notice that you have finished. Your voice is not kept. While you say your name and sing your piece the microphone is off.',
+        'Mikrofon yalnız piyanodan sonraki sıranda açılır. Ses düzeyi ışığı yakar, cevap verdiğini ve bitirdiğini anlamaya yarar. Sesin saklanmaz. Adın ve eserin söylenirken mikrofon kapalıdır.',
+        'The microphone opens only on your turn after the piano. The sound level drives the light and helps notice that you have answered and finished. Your voice is not kept. While you say your name and sing your piece the microphone is off.',
       ),
       tr(
         'Jüri üyeleri kurgusaldır; görüntüleri şimdilik çizim.',
@@ -365,6 +380,9 @@ class _JuryExamScreenState extends State<JuryExamScreen>
         child: JellyStage(
           caps: caps,
           capsKey: const Key('jury_caps'),
+          capsColor: _jury.micOpen
+              ? StageTone.exam.of(dark: TC.isDark).action!
+              : Colors.white,
           title: title,
           titleKey: const Key('jury_title'),
           titleSize: size,
@@ -528,6 +546,7 @@ class _JuryExamScreenState extends State<JuryExamScreen>
               _SectionRow(
                 section: s,
                 gone: _jury.gone.contains(s),
+                answered: _jury.answered.contains(s),
                 hard: _hard.contains(s),
                 onHard: () => setState(
                   () => _hard.contains(s) ? _hard.remove(s) : _hard.add(s),
@@ -535,11 +554,27 @@ class _JuryExamScreenState extends State<JuryExamScreen>
               ),
           ],
         ),
-        if (_hard.isNotEmpty) ...[
+        if (_jury.gone.any(
+          (s) => JurySection.asked.contains(s) && !_jury.answered.contains(s),
+        ))
+          ResultRule(
+            tr(
+              '“Soruldu”: cevabın olup olmadığı anlaşılamadı. Mikrofon kapalıydı, ses seçilemedi ya da eser çok kısa sürdü.',
+              '“Asked”: it is not known whether you answered. The microphone was off, no answer could be made out, or the piece was very short.',
+            ),
+            textKey: const Key('jury_asked_note'),
+          ),
+        // The first one is the page's main button.
+        if (_ticked.length > 1) ...[
           const SizedBox(height: 14),
-          Text(tr('Şimdi çalış', 'Practise now'), style: TT.section),
-          for (final s in JurySection.asked)
-            if (_hard.contains(s)) ...[const SizedBox(height: 8), _practice(s)],
+          Text(
+            tr('Sonra bunları çalış', 'Then practise these'),
+            style: TT.section,
+          ),
+          for (final s in _ticked.skip(1)) ...[
+            const SizedBox(height: 8),
+            _practice(s),
+          ],
         ],
         ResultRule(
           tr(
@@ -551,7 +586,13 @@ class _JuryExamScreenState extends State<JuryExamScreen>
     );
   }
 
-  Widget _practice(JurySection section) {
+  /// What was hard, in the exam's order.
+  List<JurySection> get _ticked => [
+    for (final s in JurySection.asked)
+      if (_hard.contains(s)) s,
+  ];
+
+  Widget _practice(JurySection section, {bool main = false}) {
     final (String label, Widget screen, bool device) = switch (section) {
       JurySection.melody => (
         tr('Ezgi tekrarını çalış', 'Practise melody echo'),
@@ -579,25 +620,38 @@ class _JuryExamScreenState extends State<JuryExamScreen>
         true,
       ),
     };
-    return SoftButton(
-      key: Key('jury_practise_${section.name}'),
-      label: label,
-      onPressed: _restarting || _restartFailed
-          ? null
-          : () => unawaited(
-              _afterShutdown(
-                () => pushExercise(context, screen, deviceOnly: device),
-              ),
+    final key = Key('jury_practise_${section.name}');
+    final onPressed = _restarting || _restartFailed
+        ? null
+        : () => unawaited(
+            _afterShutdown(
+              () => pushExercise(context, screen, deviceOnly: device),
             ),
-    );
+          );
+    return main
+        ? BigButton(
+            key: key,
+            label: label,
+            icon: Ic.arrowRight,
+            onPressed: onPressed,
+          )
+        : SoftButton(key: key, label: label, onPressed: onPressed);
   }
 
   List<Widget> _summaryActions() => [
-    BigButton(
-      key: const Key('jury_close'),
-      label: tr('Kapat', 'Close'),
-      onPressed: () => Navigator.of(context).pop(),
-    ),
+    if (_ticked.firstOrNull case final first?) ...[
+      _practice(first, main: true),
+      TextLink(
+        tr('Kapat', 'Close'),
+        key: const Key('jury_close'),
+        onTap: () => Navigator.of(context).pop(),
+      ),
+    ] else
+      BigButton(
+        key: const Key('jury_close'),
+        label: tr('Kapat', 'Close'),
+        onPressed: () => Navigator.of(context).pop(),
+      ),
     if (_restarting)
       Text(tr('Ses kaynakları kapatılıyor…', 'Closing audio resources…'))
     else if (_restartFailed)
@@ -620,11 +674,12 @@ class _SectionRow extends StatelessWidget {
   const _SectionRow({
     required this.section,
     required this.gone,
+    required this.answered,
     required this.hard,
     required this.onHard,
   });
   final JurySection section;
-  final bool gone, hard;
+  final bool gone, answered, hard;
   final VoidCallback onHard;
 
   @override
@@ -652,10 +707,17 @@ class _SectionRow extends StatelessWidget {
                           'Piyano kayıtları bekleniyor',
                           'Awaiting piano recordings',
                         )
-                      : gone
+                      : answered
                       ? tr('Yapıldı', 'Done')
+                      : gone
+                      ? tr('Soruldu', 'Asked')
                       : tr('Atlandı', 'Skipped'),
-                  style: TT.small,
+                  style: answered
+                      ? TT.small.copyWith(
+                          color: StageTone.done(dark: TC.isDark),
+                          fontWeight: FontWeight.w700,
+                        )
+                      : TT.small,
                 ),
               ],
             ),

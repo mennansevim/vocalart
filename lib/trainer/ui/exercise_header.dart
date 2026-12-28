@@ -52,7 +52,9 @@ class ExerciseHeader extends StatelessWidget {
   final String? backLabel;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => _build(StageTheme.maybeOf(context));
+
+  Widget _build(StageColors? tone) => Padding(
     padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -100,12 +102,9 @@ class ExerciseHeader extends StatelessWidget {
                 Expanded(
                   child: ProgressBar(
                     value: progress!,
-                    color:
-                        progressColor ??
-                        StageTheme.maybeOf(context)?.ink ??
-                        TC.primary,
+                    color: progressColor ?? tone?.ink ?? TC.primary,
                     height: 6,
-                    track: TC.line,
+                    track: tone?.page == null ? TC.line : tone!.rail,
                   ),
                 ),
                 if (counter case final counter?) ...[

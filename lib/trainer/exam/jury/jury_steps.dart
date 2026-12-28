@@ -82,6 +82,7 @@ class JuryStep {
     this.sound,
     this.turn,
     this.count,
+    this.rhythmId,
   });
   final JurySection section;
   final List<JuryLine> lines;
@@ -93,6 +94,9 @@ class JuryStep {
 
   /// Which one of how many in its section.
   final (int, int)? count;
+
+  /// The rhythm asked here, so the next sitting can ask another one.
+  final String? rhythmId;
 }
 
 /// Seconds a sung note takes in the melody and in the vocal exercise.
@@ -125,10 +129,23 @@ SoundSpec juryRhythmSpec(RhythmPattern pattern, int midi) {
 const _scale = [0, 2, 4, 5, 7, 5, 4, 2, 0];
 const _scaleKeys = 3;
 
-/// The whole sitting for a voice between [range]'s two notes. The notes are
-/// drawn anew each time; what is asked stays the same. All of it is a
-/// developer draft waiting for an educator, and none of it is scored.
-List<JuryStep> buildJurySteps((int, int) range, math.Random random) {
+/// The even rhythms the jury may ask: the ladder's middle, six to ten claps.
+/// Shorter ones are no question; the longer ones are syncopated or meant for
+/// a single listen.
+List<RhythmPattern> get juryStraightRhythms => [
+  for (final p in rhythmLadderPatterns)
+    if (p.showsBeats && p.exercise.protocol.rhythmOnsetsBeats.length >= 6) p,
+];
+
+/// The whole sitting for a voice between [range]'s two notes. The notes and
+/// rhythms are drawn anew each time; what is asked stays the same. The
+/// rhythms in [askedBefore] are left out. All of it is a developer draft
+/// waiting for an educator, and none of it is scored.
+List<JuryStep> buildJurySteps(
+  (int, int) range,
+  math.Random random, {
+  Set<String> askedBefore = const {},
+}) {
   final (low, high) = range;
   List<int> place(List<int> steps) => placeMelody(
     EchoMelody('jury', steps, '', ''),
@@ -142,6 +159,18 @@ List<JuryStep> buildJurySteps((int, int) range, math.Random random) {
   // The exercise and its two rises as one shape, so all of it stays inside.
   final root = place([0, _scale.reduce(math.max) + _scaleKeys - 1]).first;
   final tap = place([0]).single;
+  RhythmPattern draw(List<RhythmPattern> all) {
+    final fresh = [
+      for (final p in all)
+        if (!askedBefore.contains(p.exercise.exercise.id)) p,
+    ];
+    final pool = fresh.isEmpty ? all : fresh;
+    return pool[random.nextInt(pool.length)];
+  }
+
+  final straight = draw(juryStraightRhythms);
+  // The approved words say "five-eight": no other uneven metre fits here.
+  final uneven = draw(draftFiveEightPatterns);
   return [
     const JuryStep(
       JurySection.greeting,
@@ -172,16 +201,18 @@ List<JuryStep> buildJurySteps((int, int) range, math.Random random) {
     JuryStep(
       JurySection.rhythm,
       lines: const [JuryLine.p06],
-      sound: juryRhythmSpec(rhythmLadderPatterns.first, tap),
+      sound: juryRhythmSpec(straight, tap),
       turn: JuryTurn.clap,
       count: const (1, 2),
+      rhythmId: straight.exercise.exercise.id,
     ),
     JuryStep(
       JurySection.rhythm,
       lines: const [JuryLine.p07],
-      sound: juryRhythmSpec(draftAksakPatterns.first, tap),
+      sound: juryRhythmSpec(uneven, tap),
       turn: JuryTurn.clap,
       count: const (2, 2),
+      rhythmId: uneven.exercise.exercise.id,
     ),
     const JuryStep(
       JurySection.piece,

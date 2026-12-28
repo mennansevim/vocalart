@@ -1,3 +1,3 @@
 /* Shown in the iOS microphone permission prompt. */
-"NSMicrophoneUsageDescription" = "Vocalart uses the microphone only when you start a recording, to record your voice on this device and play it back.";
+"NSMicrophoneUsageDescription" = "Vocalart uses the microphone to hear you in singing, clapping and recording exercises. A voice recording leaves your device only if you send it.";
 "NSCameraUsageDescription" = "Vocalart uses the camera only when you scan a choir invite QR code; no image is kept.";

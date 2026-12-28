@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -473,8 +474,9 @@ void main() {
   /// One measured microphone round, sung right, on an open echo screen.
   Future<void> singRound(
     WidgetTester tester,
-    _Backend Function() backend,
-  ) async {
+    _Backend Function() backend, {
+    List<double> Function()? answer,
+  }) async {
     await tester.tap(find.byKey(const Key('echo_start')));
     await tester.pump();
     backend().nextClip(List.filled(32000, 0.0));
@@ -482,7 +484,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     backend().nextClip(
-      _sung(backend().reference.frequenciesHz),
+      answer?.call() ?? _sung(backend().reference.frequenciesHz),
       source: MeasurementSource.microphone,
     );
     backend().playbackEnd.complete();
@@ -549,6 +551,75 @@ void main() {
         );
         expect(takes.single.contentVersion, echoContentVersion);
         expect(find.byKey(const Key('echo_keep')), findsNothing);
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+  }
+
+  /// Sings another answer after the first round, on the same melody.
+  Future<void> again(
+    WidgetTester tester,
+    _Backend backend,
+    List<double> answer,
+  ) async {
+    backend.playbackEnd = Completer<void>();
+    await tester.ensureVisible(find.byKey(const Key('echo_retry')));
+    await tester.tap(find.byKey(const Key('echo_retry')));
+    await tester.pump();
+    backend
+      ..nextClip(answer, source: MeasurementSource.microphone)
+      ..playbackEnd.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('echo_finish')));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+  }
+
+  for (final exam in [false, true]) {
+    testWidgets('a missed melody plays once more at the exam (exam=$exam)', (
+      tester,
+    ) async {
+      final store = memoryStore({'onboardingDone': true, 'setupDone': true});
+      await store.load();
+      await tester.pumpWidget(app(store));
+      await settle(tester);
+      late _Backend backend;
+      Navigator.of(tester.element(find.byType(HomeShell))).push(
+        MaterialPageRoute<void>(
+          builder: (_) => MelodyEchoScreen(
+            examMode: exam,
+            random: math.Random(4),
+            worker: FakeRecordingPitchWorker.new,
+            backendFactory: (reference) => backend = _Backend(reference),
+          ),
+        ),
+      );
+      await settle(tester);
+      List<double> wrong() =>
+          _sung([for (final hz in backend.reference.frequenciesHz) hz * 1.26]);
+      await singRound(tester, () => backend, answer: wrong);
+      expect(find.byKey(const Key('echo_retry')), findsOneWidget);
+      await again(tester, backend, wrong());
+      expect(
+        find.byKey(const Key('echo_retry')),
+        exam ? findsNothing : findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('echo_exam_back')),
+        exam ? findsOneWidget : findsNothing,
+      );
+      expect(find.byKey(const Key('echo_other')), findsOneWidget);
+      if (exam) {
+        expect(find.textContaining('bir kez daha dinle'), findsNothing);
+        await tester.tap(find.byKey(const Key('echo_exam_back')));
+        await settle(tester);
+        expect(find.byType(MelodyEchoScreen), findsNothing);
       }
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));

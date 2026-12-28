@@ -81,24 +81,59 @@ void main() {
     expect(said, JuryLine.values.toSet(), reason: 'every line has its place');
   });
 
-  test('the rhythms keep their own time', () {
-    final steps = buildJurySteps((53, 69), Random(1));
-    final claps = [
-      for (final s in steps)
-        if (s.turn == JuryTurn.clap) s,
-    ];
-    for (final (i, pattern) in [
-      rhythmLadderPatterns.first,
-      draftAksakPatterns.first,
-    ].indexed) {
-      final p = pattern.exercise.protocol;
-      expect(
-        [for (final e in claps[i].sound!.events) e.startSeconds],
-        [
-          for (final b in p.rhythmOnsetsBeats)
-            closeTo(b * 60 / p.tempoBpm, 1e-9),
-        ],
-      );
+  List<JuryStep> clapsOf(int seed, {Set<String> before = const {}}) => [
+    for (final s in buildJurySteps((53, 69), Random(seed), askedBefore: before))
+      if (s.turn == JuryTurn.clap) s,
+  ];
+
+  test('the rhythms change and keep their own time', () {
+    final pools = [juryStraightRhythms, draftFiveEightPatterns];
+    final asked = [<String>{}, <String>{}];
+    for (var seed = 0; seed < 60; seed++) {
+      for (final (i, step) in clapsOf(seed).indexed) {
+        asked[i].add(step.rhythmId!);
+        final p = pools[i]
+            .singleWhere((p) => p.exercise.exercise.id == step.rhythmId)
+            .exercise
+            .protocol;
+        expect(
+          [for (final e in step.sound!.events) e.startSeconds],
+          [
+            for (final b in p.rhythmOnsetsBeats)
+              closeTo(b * 60 / p.tempoBpm, 1e-9),
+          ],
+        );
+      }
+    }
+    for (final (i, pool) in pools.indexed) {
+      expect(pool.length, greaterThan(3));
+      expect(asked[i], {for (final p in pool) p.exercise.exercise.id});
+    }
+  });
+
+  test('the next sitting asks other rhythms', () {
+    for (var seed = 0; seed < 60; seed++) {
+      final before = {for (final s in clapsOf(seed)) s.rhythmId!};
+      for (final s in clapsOf(seed + 1, before: before)) {
+        expect(before, isNot(contains(s.rhythmId)));
+      }
+    }
+  });
+
+  test('every uneven rhythm is two bars of five-eight, as the jury says', () {
+    for (final p in draftFiveEightPatterns) {
+      final eighths = p.exercise.protocol.rhythmOnsetsBeats;
+      expect(eighths, containsAll(<double>[0, 5, 10]), reason: p.title);
+      expect(eighths.last, 10);
+      final first = [
+        for (final e in eighths)
+          if (e < 5) e,
+      ];
+      expect([
+        for (final e in eighths)
+          if (e >= 5 && e < 10) e - 5,
+      ], first);
+      expect(p.review, ContentReviewStatus.draftAwaitingEducator);
     }
   });
 

@@ -29,7 +29,7 @@ pesten isteyebilir. Arada kısa, sakinleştirici sözler söyler.
 | "Güzel, devam ediyoruz" | **Karar:** yalnız bölüm aralarında, yanıttan bağımsız |
 | "Daha pesten söyler misin?" | **Karar:** ses genişliğinden sonra, sabit istek; eğitimci görüşü açık |
 | Hangi sınav temel | Açık. Öneri: konservatuvar ilk aşaması, müzik öğretmenliği ve GSL'nin ortak bölümü |
-| Tekrar hakkı | Açık. Öneri: her soruda bir kez |
+| Tekrar hakkı | Açık. Öneri: her soruda bir kez. 28 Aralık'tan beri tek tek istasyonlar da böyle çalışır |
 
 Son iki öneri kullanıcıya "aksini söylemezsen böyle ilerlerim" diye sunuldu; itiraz etmeden "Başla" dedi.
 
@@ -38,6 +38,7 @@ Son iki öneri kullanıcıya "aksini söylemezsen böyle ilerlerim" diye sunuldu
 Bu bölüm koddan önce yazılan tasarımdır; ilk sürüm buna göre yapıldı.
 
 **Yer.** Yeni klasör `lib/trainer/exam/jury/`; `MockExamScreen` listesinin başında "Jüri karşısında" kartı.
+28 Aralık'tan beri kart yerine ekranın ana düğmesi "Jüri karşısına çık"; renkler `StageTone.exam`.
 Bugünkü istasyonlar ve Premium girişi (`openMockExam`) olduğu gibi kalır.
 
 **Parçalar.** Onaylı sözler (`metin.js` ile bir kez karşılaştırılır; İngilizcesi `tr()` için taslaktır), adım listesi,
@@ -68,7 +69,10 @@ Tekrar istenirse P04 söylenir. A05b ve A06b kullanılmayan nötr seçeneklerdir
   karışım kullanılmaz (`AGENTS.md`).
 - **Mikrofon** yalnız tek ses, ezgi, ritim ve ses genişliğinde, piyano bittikten yaklaşık yarım saniye sonra
   açılır. İki işi var: ışık ve cevabın bittiğini anlamak. "Mikrofon açık" yazısı ancak gerçekten açılınca çıkar.
-- **Özet:** yapılan bölümler, kaç tekrar istendiği, öğrencinin "Zorlandım" işaretleri ve ilgili çalışmaya geçiş.
+- **Özet:** bölümlerin durumu, kaç tekrar istendiği, öğrencinin "Zorlandım" işaretleri ve ilgili çalışmaya geçiş.
+  "Yapıldı": mikrofon en az bir cevap duydu; eserde sıra en az 10 saniye sürdü (durum kuralıdır, ölçüm değildir).
+  "Soruldu": soru geçildi ama cevap verilip verilmediği bilinmiyor. "Yapıldı" bölümler deneme ekranındaki
+  sayaca ve istasyonlara işlenir (`stationsOf`); ses genişliğinin istasyonu yoktur.
 - "Bitirdim" düğmesi hep durur. İzin verilmezse sınav mikrofonsuz tamamlanır.
 - Kesilince (arama, kulaklık, uygulamadan çıkış) sınav durur; "Devam et" aynı soruyu baştan sorar ve tekrar
   hakkını yemez. Bluetooth yüzünden sürekli kesilirse diye "Mikrofonsuz devam et" de olur.
@@ -76,7 +80,8 @@ Tekrar istenirse P04 söylenir. A05b ve A06b kullanılmayan nötr seçeneklerdir
 - Video paketi (`video_player`) klipler gelene kadar eklenmez; jüri yeri klip adıyla anahtarlanır.
 
 **Müzik içeriği.** Yükseklik `echoRange` + `placeMelody` ile öğrencinin aralığına konur. Ezgi `echoLevels`'ın beş
-sesli düzeyinden, düz ritim `rhythmLadderPatterns`'ın başından, 5/8 `draftAksakPatterns`'ın ilkinden gelir.
+sesli düzeyinden, düz ritim `juryStraightRhythms`'ten (6–10 alkış), 5/8 `draftFiveEightPatterns`'ten (4 kalıp) her girişte
+rastgele çekilir; "Yeniden gir" az önce sorulan iki ritmi sormaz. P07 "beş sekizlik" dediği için başka aksak konmaz.
 Hepsi eğitimci onayı bekleyen taslaktır. Çalma: `TrainerAudio.play(recordedPiano: true, evenLevels: true)`.
 
 **Koddan çıkan tuzaklar**

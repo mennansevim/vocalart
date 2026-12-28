@@ -118,6 +118,90 @@ void main() {
     });
   });
 
+  void levels(_Room r, List<(int, double)> parts) {
+    for (final (ms, db) in parts) {
+      for (var t = 0; t < ms; t += 100) {
+        r.ear.levels.add(db);
+        r.pass(100);
+      }
+    }
+  }
+
+  test('tapping through asks everything and answers nothing', () {
+    for (final grants in [true, false]) {
+      _inRoom((r) {
+        r.ear.grants = grants;
+        unawaited(r.jury.enter());
+        for (var i = 0; i < 40 && r.jury.phase != JuryPhase.summary; i++) {
+          r.until(
+            () =>
+                r.jury.phase == JuryPhase.turn ||
+                r.jury.phase == JuryPhase.summary,
+          );
+          r.jury.next();
+          r.pass(400);
+        }
+        expect(r.jury.phase, JuryPhase.summary);
+        expect(r.jury.gone, contains(JurySection.singleTone));
+        expect(r.jury.gone, contains(JurySection.piece));
+        expect(r.jury.answered, isEmpty);
+      });
+    }
+  });
+
+  test('a sung answer counts; asked again and left quiet, it does not', () {
+    _inRoom((r) {
+      r.go(JuryTurn.singNote);
+      levels(r, [(800, -60), (1500, -30)]);
+      r.jury.next();
+      r.pass(400);
+      expect(r.jury.answered, {JurySection.singleTone});
+
+      r.go(JuryTurn.singMelody);
+      levels(r, [(800, -60), (1500, -30)]);
+      r.jury.again();
+      r.pass(400);
+      r.untilTurn(JuryTurn.singMelody);
+      r.jury.next();
+      r.pass(400);
+      expect(r.jury.gone, contains(JurySection.melody));
+      expect(r.jury.answered, isNot(contains(JurySection.melody)));
+    });
+  });
+
+  test('an answer stays heard after the microphone reaches its limit', () {
+    _inRoom((r) {
+      r.go(JuryTurn.singNote);
+      // Breaths too short to end the turn, up to the limit.
+      levels(r, [
+        (800, -60),
+        for (var i = 0; i < 15; i++) ...[(1500, -30), (900, -58)],
+      ]);
+      expect(r.jury.micOpen, isFalse);
+      expect(r.jury.phase, JuryPhase.turn);
+      r.jury.next();
+      r.pass(400);
+      expect(r.jury.answered, {JurySection.singleTone});
+    });
+  });
+
+  test('a piece counts from ten seconds on', () {
+    for (final (seconds, counts) in [(9, false), (10, true), (95, true)]) {
+      _inRoom((r) {
+        r.go(JuryTurn.singPiece);
+        r.pass(seconds * 1000);
+        if (seconds < 90) r.jury.next();
+        r.pass(400);
+        expect(r.jury.gone, contains(JurySection.piece));
+        expect(
+          r.jury.answered.contains(JurySection.piece),
+          counts,
+          reason: '$seconds s',
+        );
+      });
+    }
+  });
+
   for (final routeUnavailable in [false, true]) {
     test(
       'unannounced route drift blocks capture (unavailable=$routeUnavailable)',

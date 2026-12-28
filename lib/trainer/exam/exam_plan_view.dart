@@ -9,7 +9,6 @@ import '../domain/pro_plan.dart';
 import '../domain/trainers.dart';
 import '../home/daily_route.dart';
 import '../home/home_shell.dart' show focusTrainer;
-import '../home/today_tile.dart';
 import '../koro/clap_rhythm.dart';
 import '../koro/exercise_catalog.dart';
 import '../koro/melody_echo.dart';
@@ -78,8 +77,8 @@ String _reason(WeeklyExamFocus f) => switch (f.reason) {
 };
 
 /// Nothing to base a focus on yet (no date, no area, too little listening
-/// data): Today offers one small tile to set the plan instead of a card
-/// that says it does not know (usability review 2026-12-06).
+/// data): Today says nothing about a focus instead of showing a card that
+/// does not know (usability review 2026-12-06).
 bool examPlanEmpty(TrainerStore store) {
   final f = examFocusFor(store);
   return f != null &&
@@ -88,27 +87,10 @@ bool examPlanEmpty(TrainerStore store) {
       examFocusFrom(store.answers) == null;
 }
 
-/// "Sınav tarihi": opens the exam plan sheet; shown while there is no plan.
-class ExamPlanTile extends StatelessWidget {
-  const ExamPlanTile({super.key});
-
-  @override
-  Widget build(BuildContext context) => TodayTile(
-    key: const Key('exam_focus_start'),
-    tapKey: const Key('exam_plan_edit'),
-    icon: Ic.calendar,
-    label: tr('Sınav tarihi', 'Exam date'),
-    detail: tr('Seç', 'Pick'),
-    semantics: tr(
-      'Sınava hazırlanıyor musun? Tarih ve alan seç.',
-      'Preparing for an exam? Pick the date and area.',
-    ),
-    onTap: () => unawaited(showExamPlanSheet(context)),
-  );
-}
-
 /// Today's exam focus card (P5). A suggestion next to the day's route: it
-/// does not change the route or when the day counts as done.
+/// does not change the route or when the day counts as done. The date, the
+/// plan and the mock exam itself are on the `ExamCard` above it, so in exam
+/// week, when the focus is the mock exam, this one stays away.
 class ExamFocusCard extends StatelessWidget {
   const ExamFocusCard({super.key});
 
@@ -116,9 +98,9 @@ class ExamFocusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = TrainerScope.of(context).store;
     final f = examFocusFor(store);
-    if (f == null) return const SizedBox.shrink();
-    if (examPlanEmpty(store)) return const SizedBox.shrink();
-    final days = daysToExam(examDateFrom(store.answers), store.now);
+    if (f == null || f.focus == ExamFocus.mock || examPlanEmpty(store)) {
+      return const SizedBox.shrink();
+    }
     final title = f.focus == ExamFocus.ear && f.trainer != null
         ? '${f.focus.title} · ${f.trainer!.shortTitle}'
         : f.focus.title;
@@ -127,27 +109,16 @@ class ExamFocusCard extends StatelessWidget {
       child: AppCard(
         key: const Key('exam_focus_card'),
         radius: 22,
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                Tag(
-                  tr('BU HAFTANIN ODAĞI', 'THIS WEEK’S FOCUS'),
-                  color: TC.warn,
-                ),
-                if (days != null)
-                  Tag(
-                    days == 0
-                        ? tr('SINAV BUGÜN', 'EXAM TODAY')
-                        : tr('SINAVA $days GÜN', '$days DAYS TO THE EXAM'),
-                    key: const Key('exam_days_left'),
-                    color: TC.primary,
-                  ),
-              ],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Tag(
+                tr('BU HAFTANIN ODAĞI', 'THIS WEEK’S FOCUS'),
+                color: familyTint(StageTone.exam).$2,
+              ),
             ),
             const SizedBox(height: 8),
             Text(title, key: const Key('exam_focus_title'), style: TT.title),
@@ -164,16 +135,6 @@ class ExamFocusCard extends StatelessWidget {
               key: const Key('exam_focus_open'),
               label: tr('Odağı çalış', 'Practise the focus'),
               onPressed: () => openExamFocus(context, f),
-            ),
-            TextLink(
-              days == null && examFocusFrom(store.answers) == null
-                  ? tr(
-                      'Sınav tarihini ve alanını seç',
-                      'Set the exam date and area',
-                    )
-                  : tr('Sınav planını değiştir', 'Change the exam plan'),
-              key: const Key('exam_plan_edit'),
-              onTap: () => unawaited(showExamPlanSheet(context)),
             ),
           ],
         ),

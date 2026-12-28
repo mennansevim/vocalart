@@ -1,4 +1,5 @@
 import '../../domain/lang.dart';
+import 'jury/jury_steps.dart' show JurySection;
 
 /// Stations of the conservatory aptitude mock exam, in jury order: single
 /// note, 2/3/4 simultaneous notes, melody echo, rhythm echo, prepared piece.
@@ -71,6 +72,19 @@ extension ExamStationInfo on ExamStation {
   /// pass the reviewed manifest they stay closed; no synthetic stand-in.
   bool get awaitsRecordings => voiceCount != null;
 }
+
+/// The stations a sitting in front of the jury stands for, given the parts
+/// that were answered there. The vocal range has no station of its own.
+Set<ExamStation> stationsOf(Set<JurySection> answered) => {
+  for (final s in answered)
+    ?switch (s) {
+      JurySection.singleTone => ExamStation.singleTone,
+      JurySection.melody => ExamStation.melody,
+      JurySection.rhythm => ExamStation.rhythm,
+      JurySection.piece => ExamStation.piece,
+      _ => null,
+    },
+};
 
 /// One sitting of the mock exam: station states only, no score.
 class MockExamSitting {

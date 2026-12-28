@@ -527,7 +527,7 @@ class _MicBandState extends State<MicBand> with SingleTickerProviderStateMixin {
         painter: _BandPainter(
           this,
           widget.open,
-          SingerLight.of(dark: TC.isDark),
+          SingerLight.of(StageTheme.of(context), dark: TC.isDark),
         ),
       ),
     ),

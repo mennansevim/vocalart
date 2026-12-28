@@ -1,5 +1,67 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-28 — SINAV-RENK-01 sınav paleti ve sınava giden yol
+
+Kullanıcı önerilen paleti ve beş deneyim değişikliğini onayladı ("Uygula").
+
+- **Palet:** `StageTone.exam` (`stage_tone.dart`): gece laciverti sahne, krem
+  sayfa, bal yalnız ana düğme ve "Mikrofon açık". Yeşil yalnız "Yapıldı"
+  (`StageTone.done`). Koyu temanın karşılıkları var. Öbür ailelerin renkleri
+  değişmedi. Deneme, jüri ve istasyonlar (tek ses, ezgi, ritim, eser) sınavda
+  bu paleti, alıştırmada kendi aile renklerini kullanır.
+- **Öneriden sapma:** ilerleme çubuğu bal değil koyu bal, zemini kum: bal, açık
+  zeminde seçilmiyor; lacivert zeminle de boş çubuk dolu görünüyordu.
+- **Deneme ekranı:** ana düğme "Jüri karşısına çık", "Denemeyi bitir" bağlantı;
+  sıradaki istasyon kalmayınca yer değiştirirler.
+- **Bugün:** sınav hedefi olanda `ExamCard`: kalan gün, "Denemeye gir", tarih.
+  "Sınav tarihi" karosu kalktı, sınav haftasında odak kartı aynı işi ikinci kez
+  önermez.
+- **"Sınava hazırlan":** üstte aynı kart, altta sınavda sorulan dört çalışma;
+  "Tek ses" ve "Eser seslendirme" artık listeden de açılır.
+- **Jüri özeti:** işaretlenen ilk bölümün çalışması ana düğme olur, "Kapat"
+  bağlantıya iner. İşaret yoksa ana düğme "Kapat" kalır.
+- **Maskot:** `examStart` kupa yerine sakin oturan duruş; konser provası ve
+  seviye kontrolü girişleri de aynı durumu kullandığı için onlar da değişti.
+- Biçim ve `flutter analyze` temiz. Bütün testler iki parçada koştu (ikinci
+  parça, bu kodun birebir kopyasında başka bir oturumda): 3661 geçti, 16
+  atlandı, 4 kaldı (`works_screens_test` ×2, `range_result_share_test`,
+  `range_ladder_test`). Makine yoğundu; dördü de tek başına geçti,
+  `range_result_share_test` bir tekrarda yine zaman aşımına uğradı.
+- iPhone 17 Pro simülatöründe Bugün kartı, "Sınava hazırlan", deneme ekranı,
+  jüri ve işaretli özet açık temada görüldü. Koyu tema yalnız testlerde
+  (kontrast ve taşma) denendi.
+- Açık: simülatörde kimse söylemeden ezgi bir kez "Yapıldı" sayıldı (Mac
+  mikrofonu ortam sesini almış olabilir); cevap algısı telefonda denenmeli.
+  Oturan maskot görselinin kenarında lacivertte mor bir kalıntı seçiliyor.
+
+## 2026-12-28 — SINAV-JURI-01 sınavdaki beş tutarsızlık
+
+- **Ritimler değişiyor:** düz ritim merdivenin ortasından (6–10 alkış), aksak
+  dört 5/8 kalıbından rastgele çekilir. "Yeniden gir" az önceki iki ritmi
+  sormaz (yalnız bellekte). Üç yeni 5/8 kalıbı `draftFiveEightPatterns`'te;
+  alkış merdiveni kaymasın diye `draftAksakPatterns`'e eklenmedi. Onaylı P07
+  sözü "beş sekizlik" dediği için başka aksak ölçü sorulmaz.
+- **Tek tekrar kuralı:** deneme sınavının tek ses, ezgi ve ritim istasyonları
+  da her soruyu en çok bir kez daha çalar; sonra "Denemeye dön" çıkar.
+  Ölçülemeyen ya da hiç alkış duyulmayan tur hakkı eksiltmez. Serbest çalışma,
+  ders ve jüri özetinden açılan çalışmalar sınırsız kalır.
+- **"Yapıldı" / "Soruldu":** "Yapıldı" için mikrofonun en az bir cevap duyması,
+  eserde sıranın en az 10 saniye sürmesi gerekir (durum kuralı, ölçüm değil).
+  Öbür geçilen bölümler "Soruldu"; nedeni özette yazar. Doğru/yanlış yok.
+- **"0 / 4":** jüri önünde "Yapıldı" olan bölümler deneme ekranındaki
+  istasyonlara işlenir; ses genişliğinin istasyonu yok.
+- **iOS mikrofon izni:** metin söyleme, alkış ve kayıt çalışmalarını söyler;
+  kaydın yalnız kullanıcı gönderirse cihazdan çıktığını belirtir (TR/EN).
+- Jürinin onaylı sözleri, puanlama, ölçüm ve tasarım değişmedi.
+- Biçim ve `flutter analyze` temiz. Bütün testler iki parçada (`-j 3`) koştu:
+  3659 geçti, 16 atlandı, 1 kaldı (`works_screens_test`, "fits a small phone
+  with large text"); aynı dosya tek başına 12/12 geçti, dosyaya dokunulmadı.
+- iPhone 17 Pro simülatöründe izin penceresinin yeni metni ve mikrofon izni
+  verilmeden baştan sona geçilen sınavın "Soruldu" özeti görüldü.
+- Açık: cevap algısı gerçek telefonda doğrulanmadı (hemen söylemeye başlayan
+  biri "Soruldu" görebilir); yeni kalıplar eğitimci onayı bekliyor; ezgi hâlâ
+  beş ezgilik tek düzeyden geliyor.
+
 ## 2026-12-28 — KORO-GECIS-01 koroya geçiş ve koro ekranları
 
 - **Kural değişti:** 48 saat içinde prova/son tarih varsa Koro'da açılma

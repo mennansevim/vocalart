@@ -127,18 +127,25 @@ void main() {
   });
 
   test('white reads on the darkened stage in the strongest light', () {
-    for (final dark in [false, true]) {
-      final light = SingerLight.of(dark: dark);
-      final night = StageTone.voice
-          .of(dark: dark)
-          .towards(SingerLight.night, 0.74);
-      final arc = Color.alphaBlend(
-        night.lift.withValues(alpha: 0.16),
-        night.field,
-      );
-      final glow = Color.alphaBlend(light.glow.withValues(alpha: 0.5), arc);
-      for (final under in [night.field, night.deep, arc, glow]) {
-        expect(_contrast(Colors.white, under), greaterThanOrEqualTo(4.5));
+    for (final tone in [StageTone.voice, StageTone.exam]) {
+      for (final dark in [false, true]) {
+        final day = tone.of(dark: dark);
+        final light = SingerLight.of(day, dark: dark);
+        final night = day.towards(light.night, 0.74);
+        // The light goes with the stage into the night.
+        expect(SingerLight.of(night, dark: dark), light);
+        final arc = Color.alphaBlend(
+          night.lift.withValues(alpha: 0.16),
+          night.field,
+        );
+        final glow = Color.alphaBlend(light.glow.withValues(alpha: 0.5), arc);
+        for (final under in [night.field, night.deep, arc, glow]) {
+          expect(
+            _contrast(Colors.white, under),
+            greaterThanOrEqualTo(4.5),
+            reason: '$tone dark=$dark',
+          );
+        }
       }
     }
   });

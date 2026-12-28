@@ -167,7 +167,7 @@ class _DotSphereState extends State<DotSphere>
               painter: _DotPainter(
                 this,
                 StageTheme.of(context),
-                SingerLight.of(dark: TC.isDark),
+                SingerLight.of(StageTheme.of(context), dark: TC.isDark),
               ),
             ),
           ),
@@ -342,6 +342,7 @@ class SingerNight extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final day = StageTheme.of(context);
+    final night = SingerLight.of(day, dark: TC.isDark).night;
     return TweenAnimationBuilder<double>(
       tween: Tween(end: on ? 1 : 0),
       duration: ResoniaMotion.reduced(context)
@@ -349,7 +350,7 @@ class SingerNight extends StatelessWidget {
           : const Duration(milliseconds: 500),
       curve: Curves.easeOut,
       builder: (context, t, child) => StageTheme(
-        colors: t == 0 ? day : day.towards(SingerLight.night, 0.74 * t),
+        colors: t == 0 ? day : day.towards(night, 0.74 * t),
         child: child!,
       ),
       child: child,

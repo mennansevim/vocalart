@@ -14,7 +14,42 @@ int? _run(bool claps, List<(int, double)> parts) {
   return null;
 }
 
+/// Whether an answer was heard by the time the learner ends the turn.
+bool _heard(bool claps, List<(int, double)> parts) {
+  final detector = AnswerEndDetector(claps: claps);
+  var at = 0;
+  for (final (ms, db) in parts) {
+    for (final end = at + ms; at < end; at += 20) {
+      detector.add(Duration(milliseconds: at), db);
+    }
+  }
+  return detector.heardAnswer;
+}
+
 void main() {
+  test('an answer counts though the learner ends the turn themselves', () {
+    expect(_heard(false, [(800, -60), (1500, -30)]), isTrue);
+    expect(
+      _heard(true, [
+        (800, -60),
+        for (var i = 0; i < 4; i++) ...[(60, -20), (400, -60)],
+      ]),
+      isTrue,
+    );
+  });
+
+  test('nothing, a knock or a real empty room is no answer', () {
+    for (final claps in [false, true]) {
+      expect(_heard(claps, const []), isFalse);
+      expect(_heard(claps, [(100, -20)]), isFalse);
+      expect(_heard(claps, [(5000, -60)]), isFalse);
+      expect(_heard(claps, [(800, -60), (100, -20), (2000, -60)]), isFalse);
+      for (final room in _emptyRoom) {
+        expect(_heard(claps, room), isFalse);
+      }
+    }
+  });
+
   test('silence alone never ends a turn', () {
     expect(_run(false, [(40000, -60)]), isNull);
     expect(_run(true, [(40000, -60)]), isNull);
