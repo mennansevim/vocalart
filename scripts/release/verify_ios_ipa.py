@@ -74,12 +74,14 @@ EXPECTED_ACCESSED_APIS = [
 ]
 MICROPHONE_DESCRIPTIONS = {
     "en": (
-        "Vocalart uses the microphone only when you start a recording, "
-        "to record your voice on this device and play it back."
+        "Vocalart uses the microphone to hear you in singing, clapping and "
+        "recording exercises. A voice recording leaves your device only if "
+        "you send it."
     ),
     "tr": (
-        "Vocalart, yalnızca kaydı başlattığınızda sesinizi cihazınızda "
-        "kaydedip dinletebilmek için mikrofonu kullanır."
+        "Vocalart; söyleme, alkış ve kayıt çalışmalarında sizi duymak için "
+        "mikrofonu kullanır. Ses kaydınız yalnızca siz gönderirseniz "
+        "cihazınızdan çıkar."
     ),
 }
 

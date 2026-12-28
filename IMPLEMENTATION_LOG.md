@@ -1,5 +1,21 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-28 · 1.0.69 (69) TestFlight'a yüklendi
+
+- Kullanıcı "Derle ve yükle" dedi. Kaynak `main` `03d45ce` + sürüm artışı, ayrı kopyada derlendi. O sırada ana
+  klasörde duran commit'siz `jury_controller` / `jury_ear` değişikliği pakette yok.
+- 1.0.68'den sonra gelenler: DERS-PIYANO-01/02, KARSILAMA-03, KORO-GECIS-01, SINAV-JURI-01, SINAV-RENK-01.
+- Biçim ve analiz temiz. Bütün testler iki ayrı kopyada koştu: 3664 geçti, 16 atlandı, 1 düştü
+  (`works_screens_test`, MIDI yükleme; makine yük altındaydı), dosya tek başına 12/12 geçti.
+- Paylaşılan pub önbelleği boşalmıştı; `flutter pub get --enforce-lockfile` ile aynı sürümler geri yüklendi.
+- `verify_ios_ipa.py` eski mikrofon izin metnini bekliyordu; `7320487`'deki yeni TR/EN metne güncellendi (birebir
+  eşleşme sürüyor), sonra geçti. İki Kanon kaydı kaynakla aynı, **koro kaydı pakette yok**.
+- `flutter build ipa --release`; define'lar 1.0.68'dekilerle aynı kaynaktan, geçici JSON silindi. `Vocalart.ipa`
+  54660133 bayt, SHA-256 `4bb9f77a4b1d8028066b2b1047286ebeadb1e4d562da44f4a83436e9d9df8648`; arşiviyle birlikte
+  `build/ios/ipa-1.0.69+69/`.
+- `xcodebuild -exportArchive` (`destination=upload`) 13:05'te "Upload succeeded"; App Store Connect'te işleniyor.
+  App Store incelemesine gönderilmedi. Fiziksel cihaz denemesi yok.
+
 ## 2026-12-28 — KARSILAMA-03: açılışta Pachelbel'in Kanon'u (cihaz ve kulak kontrolü açık)
 
 - Kullanıcı dört bilinen eserden (Bach, Pachelbel, Satie, Beethoven) Pachelbel'i seçti. `welcome.mp3` (9 sn)

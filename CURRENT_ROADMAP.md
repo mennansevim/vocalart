@@ -88,9 +88,12 @@ Programın dinleme soruları, örnekleri ve ezgi diktesi saf sinüs yerine kayı
 kayıtlar doğru adlarıyla eklendi (Si5–Do7); La5'in kaydı yok, Si5'ten indirilerek çalıyor. Çeyrek ton
 ısınması sinüste. Sorular, süreler ve ölçütler aynı. "Söyle", ezgi yankısı ve ritim diktesi kapsam dışı.
 
+**2026-12-28 — 1.0.69 (69) TestFlight'a yüklendi:** `03d45ce`'den derlendi (kayıtlı piyanolu dersler, Kanon
+açılışı, koro geçişi, jüri önünde sınav ve sınav renkleri). Koro kaydı pakette yok. Telefon denemesi açık.
+
 **2026-12-28 — KARSILAMA-03 (kod tamam; telefon, kulak ve Android kontrolü açık):** Açılışta "A · Sabah"
 yerine Pachelbel'in Kanon'undan kısa bölüm çalar (uzun 9 sn, kısa 3,5 sn). Beste kamu malı; ses sahibinin kendi
-piyano kayıtları. Sahne, ayar ve süreler aynı. Yeni paket üretilmedi.
+piyano kayıtları. Sahne, ayar ve süreler aynı. 1.0.69'da.
 
 **2026-12-25 — KARSILAMA-02 (kod tamam; telefon, kulak ve Android kontrolü açık):** Açılıştaki koro
 kaydı çıktı; yerine özgün piyano ezgisi "A · Sabah" kondu (uzun 9 sn, kısa 3,5 sn). İzin kilidi
