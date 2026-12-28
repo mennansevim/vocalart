@@ -274,7 +274,11 @@ class _TrainerAppState extends State<TrainerApp> with WidgetsBindingObserver {
         if (mounted && _store.loaded) _store.importPackageHistory(entries);
       } catch (_) {}
     });
-    if (!_choir.loaded) _choir.load();
+    if (!_choir.loaded) {
+      _choir.load().then(
+        (_) => _choir.quartets.sweep().catchError((Object _) {}),
+      );
+    }
     _ranking.load();
     void watch() => _research.observe(_store);
     _store.addListener(watch);

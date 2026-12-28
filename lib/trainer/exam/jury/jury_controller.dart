@@ -258,6 +258,11 @@ class JuryController extends ChangeNotifier {
 
   void _onInterruption(AudioLabInterruption event) {
     if (event != AudioLabInterruption.captureFailed) return pause();
+    _captureLost();
+  }
+
+  void _captureLost() {
+    if (_closed) return;
     // The recorder gave up, not the outside world: the turn goes on without.
     if (_captureStartingRun == _run || _micOpen) {
       _captureFailed = true;
@@ -470,11 +475,19 @@ class JuryController extends ChangeNotifier {
     final end = AnswerEndDetector(claps: turn.claps);
     final from = _clock();
     if (open) {
-      levels = ear.levelDb.listen((db) {
-        if (!_live(run) || !_micOpen || _captureFailed) return;
-        level.value = db;
-        if (end.add(_clock() - from, db)) _give(_Cue.tap);
-      }, onError: (Object _) {});
+      void loseLevels() {
+        if (_live(run)) _captureLost();
+      }
+
+      levels = ear.levelDb.listen(
+        (db) {
+          if (!_live(run) || !_micOpen || _captureFailed) return;
+          level.value = db;
+          if (end.add(_clock() - from, db)) _give(_Cue.tap);
+        },
+        onError: (Object _) => loseLevels(),
+        onDone: loseLevels,
+      );
     }
     _set(() {
       _phase = JuryPhase.turn;

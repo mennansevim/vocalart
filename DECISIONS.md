@@ -644,3 +644,26 @@ Tolerans ve rubrik yeni değer uydurmaz: bugünkü tur doğru/eşleşme oranı
 kullanılır, eşik değişikliği ayrı karar ister. Mikrofon onset/pitch doğruluğu
 cihazda doğrulanana kadar eksen etiketi "GÖSTERGE · cihazda doğrulanmadı"
 taşır; eksenler tek sayıda birleşmez.
+
+## ADR-050 — Tek telefonda dört ses ve deneme etiketli nota uyumu
+
+**Tarih:** 2026-12-29 · **Durum:** kabul, yalnız 1. dilim (kullanıcı: "İlk dilime başla"). Kurgu:
+`docs/product/KORO_DORT_SES_KURGU_2026-12-29.md` (KORO-DORTSES-01). 2–5. dilimler onay bekler.
+
+**Karar:** (1) Bir eserin bir bölümünü dört parti aynı telefona sırayla söyler; sesler aç/kapa ile birlikte
+dinlenir, kaydı olmayan partide MIDI çalar. (2) Bu kayıtta nota uyumu **deneme** etiketiyle yüzde olarak
+gösterilir. ADR-035 ve ADR-036'daki "koro kaydı puanlanmaz" kuralı yalnız burada değişir; ödev kayıtları
+puansız kalır. (3) Oturum koro belgesinin, eşitlemenin ve koro paketinin dışındadır; cihazda durur, uygulama
+göndermez. Eser, koro ya da "verilerimi sil" ile birlikte silinir. (4) Her söyleyenden ayrı onay istenir.
+
+**Ölçüm kuralları:** Tolerans ±50 sent, yanlış oktav doğru sayılmaz. Perde algılayıcı hedefi bilmez. Notaların
+%80'inden azı ölçülebildiyse, ses duyulmadıysa, kayıt erken bittiyse ya da sayım tıkları kayıtta bulunduysa
+yüzde yoktur. Puanlı kayıtta kişinin kendi partisi çalmaz; rehberli kayıt puansızdır. Nota pencereleri için tek
+sabit kayma yalnız eslerden sonraki ses başlangıçlarından bulunur, perdeye bakılmaz. Girişler anlaşmıyorsa
+kabloluda kayma 0 alınır, Bluetooth'ta ve bilinmeyen çıkışta puan verilmez. Hizalama ayarı puanı değiştirmez.
+Bölümün kendisi puanlamaya elvermiyorsa (çok kısa ya da bölünmüş nota) bu, söylemeden önce yazılır.
+
+**Sınırlar:** Eşikler (ses kapısı, %80, tık eşiği, kayma aralığı) başlangıç varsayımıdır; yalnız yapay sesle
+sınandı. BENCH-01, VAD-01, CHOIR-01, CAL-02 ve CAL-03b açık. Tını, nefes, giriş zamanı ve birlikte uyum
+puanlanmaz. Bu özellik bir sürümle yayımlanmadan önce sitedeki ve gizlilik metnindeki "kayıtlar otomatik
+puanlanmaz" cümlesi güncellenmelidir.

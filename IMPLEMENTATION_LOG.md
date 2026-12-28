@@ -1,5 +1,38 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-29 — KORO-DORTSES-01 1. dilim: tek telefonda dört ses (ADR-050)
+
+- Kullanıcı "İlk dilime başla" dedi. Eser sayfasına "Dört ses" geldi: bölüm, hız ve oktav denetimi, kişi başı
+  onay, sırayla kayıt, deneme etiketli nota uyumu, hatalı ölçüde "Doğrusu/Seninki", dört ses için aç/kapa, tek
+  parti, ses düzeyi ve hizalama. Kaydı olmayan partide MIDI çalar.
+- Yeni: `midi_check`, `part_score`, `take_pitch_track`, `quartet*`, `stem_mixer`, `take_widgets`. `TakeController`
+  yalın sesi verebiliyor; ödev kaydının davranışı, puansızlığı ve sakladığı dosya değişmedi.
+- Oturumlar `choir_media/quartets` altında; eşitlemeye ve koro paketine girmez, "verilerimi sil" ile silinir.
+- Son gözden geçirmede eklendi: söylerken ve çalarken ekran açık kalır; puanlanamayacak bölüm söylemeden önce yazılır.
+- Test: tam paket iki kopyada koştu, 3711 geçti, 16 atlandı, 3 düştü. `delete_data_coverage_test` yeni oturum
+  belgesini listede bulamadı (silme zaten çalışıyordu; liste güncellendi). `works_screens_test` içinden iki test yük
+  altında düştü (1.0.69'da da aynı dosya düşmüştü). Üç dosya sonra ayrı koşuda geçti; tam paket yeniden koşulmadı.
+  Biçim ve analiz temiz.
+- Simülatör (iPhone 17 Pro, ayrı kimlikli demo, sahte kulaklık ve yapay ses): üç bilinçli hata bulundu (21/24, %88);
+  üç aç/kapa denemesinde yer korundu, geçişte yaklaşık 50 ms ses kesildi.
+- **Kanıtlanmayan:** gerçek ses, gerçek kulaklık, Bluetooth gecikmesi, telefonda hız, eşiklerin doğruluğu. Site ve
+  gizlilik metni bu özellik yayımlanmadan güncellenmeli. Commit, push ve yükleme yapılmadı.
+
+## 2026-12-29 — KORO-DORTSES-01 kurgusu (kod yok)
+
+- Kullanıcı isteğiyle partisyon kaydı, partisyon puanı ve dört sesli aç/kapa çalar kurgulandı:
+  `docs/product/KORO_DORT_SES_KURGU_2026-12-29.md`. `lib/`, sunucu ve site değişmedi; test koşulmadı.
+- Kod okumasında çıkan ana engel: `TakeController` yalın sesi saklamıyor, yalnız MIDI'li karışım kalıyor.
+  Eski kayıtlar puana ve dört sese giremez.
+
+## 2026-12-28 — SINAV-JURI-01 seviye kaynağı kaybı
+
+- Kayıt kesintisi bildirimi gelmese bile seviye akışındaki hata
+  veya beklenmedik kapanış aynı güvenli akışa girer. Mikrofon
+  kapanır, eski seviyeler cevap kanıtı olmaz, soru elle bitirilir.
+- İki yeni sahte akış senaryosu dahil 89 hedefli test, biçim ve
+  statik analiz geçti. Tam paket ve fiziksel cihaz bu koşuda denenmedi.
+
 ## 2026-12-28 · 1.0.69 (69) TestFlight'a yüklendi
 
 - Kullanıcı "Derle ve yükle" dedi. Kaynak `main` `03d45ce` + sürüm artışı, ayrı kopyada derlendi. O sırada ana

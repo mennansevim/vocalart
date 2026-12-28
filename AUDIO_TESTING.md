@@ -2,6 +2,25 @@
 
 **Güncelleme:** 2026-10-11. Bu dosya uygulanmış altyapıyı ve henüz uygulanmamış cihaz işlerini ayırır.
 
+**2026-12-29 — KORO-DORTSES-01 dört ses (hepsi açık, telefonda):**
+Eser → Dört ses. (1) Kablolu kulaklıkla dört partiyi sırayla
+söyle; birlikte çalınca hizalı mı? (2) Aynısı Bluetooth ile:
+puan çıkıyor mu, hizalama önerisi doğru mu? (3) Bir notayı bilerek
+yanlış, birini bir oktav yukarıdan söyle; ikisi de yakalanmalı.
+(4) Susarak kaydet: puan çıkmamalı. (5) Kulaklığı yüksek sesle aç:
+sızıntı bulunuyor mu, temiz kayıt boşuna reddediliyor mu?
+(6) Telefonun otomatik kilit süresinden uzun bir bölüm söyle;
+ekran açık kalmalı, kayıt yarıda kesilmemeli. (7) Çalarken ses
+aç/kapa: yer atlamamalı, kısa kesinti rahatsız ediyor mu?
+(8) İki dakikalık kayıtta puanın çıkma süresi. (9) Bas ve erkek
+partilerinde oktav doğru mu? Simülatörde yer korundu, geçişte
+~50 ms ses kesildi (hata ayıklama derlemesi); ses yapaydı.
+
+**2026-12-28 — SINAV-JURI-01 seviye kaynağı kaybı:** Kayıt kesintisi
+bildirimi olmadan seviye akışı kapanır ya da hata verirse mikrofon
+kapanmalı; soru elle bitirilmeli ve “Yapıldı” sayılmamalı. Sahte
+akışla doğrulandı; fiziksel iOS/Android denemesi açık.
+
 **2026-12-28 — SINAV-JURI-01 gözlem boşluğu:** Seviye akışında
 uzun aralık varsa, sonraki tek sessiz örnek soruyu bitirmemeli.
 Kopuk alkışlar birleşmemeli. Sentetik seviyelerle sınandı;

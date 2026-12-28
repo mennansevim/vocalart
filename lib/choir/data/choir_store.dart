@@ -21,6 +21,7 @@ import '../domain/submission.dart';
 import '../domain/work.dart';
 import 'choir_remote.dart';
 import 'choir_sync.dart';
+import 'quartet_repo.dart';
 import 'work_repo.dart';
 
 abstract interface class ChoirPersistence {
@@ -100,6 +101,9 @@ class ChoirStore extends ChangeNotifier {
   /// The repertoire; read and changed through [workRepo].
   final works = <Work>[];
   late final workRepo = WorkRepo(this);
+
+  /// Four voices sung into this phone; never part of the sync.
+  late final quartets = QuartetRepo(this);
 
   /// Online choirs whose server keeps works (KORO-REF-01 F2).
   final workServers = <String>{};
@@ -1412,6 +1416,7 @@ class ChoirStore extends ChangeNotifier {
     workServers.remove(choir.id);
     sync.forget(choir.id);
     await Future.wait(ids.map(deleteMedia));
+    await quartets.removeChoir(choir.id);
     await save();
   }
 

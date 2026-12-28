@@ -129,6 +129,7 @@ class WorkRepo {
     }
     if (_store.isOnline(w.choirId)) await _store.remote!.deleteWork(w);
     _store.works.removeWhere((x) => x.id == w.id);
+    await _store.quartets.removeWork(w.choirId, w.id);
     await _store.save();
   }
 

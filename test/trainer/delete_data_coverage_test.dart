@@ -12,6 +12,8 @@ const _deletedBy = {
   'ear_trainer': 'TrainerStore.resetAll',
   'ranking': 'RankingController.forget',
   'choir': 'ChoirStore.clearAll',
+  // Four voices (KORO-DORTSES-01), inside the choir's media folder.
+  'session': 'ChoirStore.clearAll (choir_media/quartets)',
   'result_history': 'ResultHistoryRepository.clear',
   'research_log': 'ResearchLog.clear',
   'index': 'KeptTakeStore.deleteAll (kept takes folder)',

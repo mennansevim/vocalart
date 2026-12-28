@@ -15,6 +15,7 @@ class PartMix {
     this.metronomeGain = 0,
     this.tempoFactor = 1,
     this.countInBars = 0,
+    this.cueOwnPart = false,
   }) : assert(tempoFactor > 0);
 
   /// Null plays every part at [othersGain].
@@ -24,6 +25,10 @@ class PartMix {
   final double metronomeGain;
   final double tempoFactor;
   final int countInBars;
+
+  /// Sounds the own part's first note once before the count-in, for a take
+  /// in which that part stays silent.
+  final bool cueOwnPart;
 }
 
 class RenderedPart {
@@ -31,13 +36,17 @@ class RenderedPart {
     required this.samples,
     required this.sampleRateHz,
     required this.countInSamples,
+    this.countInClicks = const [],
   });
 
   final Int16List samples;
   final int sampleRateHz;
 
-  /// Leading clicks; a mixed take starts after them.
+  /// Leading cue and clicks; a mixed take starts after them.
   final int countInSamples;
+
+  /// Where each count-in click starts, and whether it is the bar's first.
+  final List<(int, bool)> countInClicks;
 
   Duration get duration => Duration(
     microseconds:
@@ -53,6 +62,14 @@ class RenderTooLong implements Exception {
 /// Bounds memory on a phone; matches the longest take an assignment allows.
 const maxRenderSeconds = 660.0;
 const choirSampleRateHz = 44100;
+
+/// The cue note and the breath after it.
+const cueNoteSeconds = 1.2;
+const cueSeconds = 1.8;
+
+const accentClickHz = 1800;
+const beatClickHz = 1200;
+const clickSeconds = 0.03;
 
 /// Renders [section] of [file] to mono PCM16 on one sample clock. Pure and
 /// isolate-safe. Uses generated tones only: no sample bank is shipped, so
@@ -76,7 +93,11 @@ RenderedPart renderPart({
   final firstBeat =
       _beatSeconds(file, signature, section.startTick) / mix.tempoFactor;
   final countInBeats = mix.countInBars * signature.numerator;
-  final countIn = countInBeats * firstBeat;
+  final cueKey = mix.cueOwnPart
+      ? _firstKey(file, section, trackParts, mix.ownPart)
+      : null;
+  final cue = cueKey == null ? 0.0 : cueSeconds;
+  final countIn = cue + countInBeats * firstBeat;
   final body = at(section.endTick);
   final total = countIn + body + 0.6;
   if (total > maxRenderSeconds) throw RenderTooLong(total);
@@ -113,14 +134,23 @@ RenderedPart renderPart({
     }
   }
 
-  for (var i = 0; i < countInBeats; i++) {
-    _addClick(
+  if (cueKey != null) {
+    _addNote(
       out,
-      i * firstBeat,
-      i % signature.numerator == 0,
-      1,
-      sampleRateHz,
+      table: _leadTable,
+      key: cueKey,
+      startSeconds: 0,
+      lengthSeconds: cueNoteSeconds,
+      gain: 0.8,
+      sampleRateHz: sampleRateHz,
     );
+  }
+  final clicks = <(int, bool)>[];
+  for (var i = 0; i < countInBeats; i++) {
+    final accent = i % signature.numerator == 0;
+    final at = cue + i * firstBeat;
+    clicks.add(((at * sampleRateHz).round(), accent));
+    _addClick(out, at, accent, 1, sampleRateHz);
   }
   if (mix.metronomeGain > 0) {
     for (final (tick, accent) in _beats(file, section)) {
@@ -148,7 +178,27 @@ RenderedPart renderPart({
     samples: samples,
     sampleRateHz: sampleRateHz,
     countInSamples: (countIn * sampleRateHz).round(),
+    countInClicks: clicks,
   );
+}
+
+int? _firstKey(
+  MidiFile file,
+  MidiSection section,
+  Map<int, ChoirPart> trackParts,
+  ChoirPart? part,
+) {
+  MidiNote? first;
+  for (final track in file.tracks) {
+    if (part == null || trackParts[track.index] != part) continue;
+    for (final n in track.notes) {
+      if (n.startTick < section.startTick || n.startTick >= section.endTick) {
+        continue;
+      }
+      if (first == null || n.startTick < first.startTick) first = n;
+    }
+  }
+  return first?.key;
 }
 
 TimeSignature _signatureAt(MidiFile file, int tick) {
@@ -241,8 +291,8 @@ void _addClick(
   int sampleRateHz,
 ) {
   final start = (seconds * sampleRateHz).round();
-  final length = (0.03 * sampleRateHz).round();
-  final w = 2 * math.pi * (accent ? 1800 : 1200) / sampleRateHz;
+  final length = (clickSeconds * sampleRateHz).round();
+  final w = 2 * math.pi * (accent ? accentClickHz : beatClickHz) / sampleRateHz;
   for (var i = 0; i < length && start + i < out.length; i++) {
     out[start + i] += gain * 1.1 * (1 - i / length) * math.sin(w * i);
   }

@@ -13,6 +13,7 @@ import 'choir_refresh.dart';
 import 'choir_scope.dart';
 import 'choir_text.dart';
 import 'piece_audio.dart';
+import 'take_widgets.dart';
 
 const _reviewBars = ChoirWave.barCount;
 
@@ -295,7 +296,20 @@ class _TakeScreenState extends State<TakeScreen>
     final text = CT.of(context);
     final take = _take;
     final phase = take?.phase ?? TakePhase.idle;
-    if (phase == TakePhase.recording) return _recording(text, take!);
+    if (phase == TakePhase.recording) {
+      final part = ChoirScope.of(
+        context,
+      ).store.meIn(widget.assignment.choirId)?.part;
+      return TakeRecordingView(
+        title: widget.piece.title,
+        subtitle:
+            '${part == null ? '' : '${text.partName(part)} · '}'
+            '${text.sectionText(widget.piece)}',
+        hint: text.singAlong,
+        take: take!,
+        elapsed: _elapsed,
+      );
+    }
     return switch (phase) {
       TakePhase.review => _reviewPage(text, take!),
       TakePhase.preparing => _waiting(text.preparing),
@@ -390,7 +404,7 @@ class _TakeScreenState extends State<TakeScreen>
             ),
           ),
           const SizedBox(height: 20),
-          if (advice != null) _routeBanner(text, advice),
+          if (advice != null) TakeRouteBanner(advice),
           if (advice == RouteAdvice.unknown && !_headphonesConfirmed)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -426,88 +440,6 @@ class _TakeScreenState extends State<TakeScreen>
     );
   }
 
-  /// Figma 66: the wired-headphones banner is soft green with green text.
-  static Color get _readyFill => TC.greenSoft;
-
-  Widget _routeBanner(CT text, RouteAdvice advice) {
-    final (icon, title, body, fill) = switch (advice) {
-      RouteAdvice.ready => (
-        Ic.headphones,
-        text.wiredReady,
-        text.readyToGo,
-        _readyFill,
-      ),
-      RouteAdvice.bluetoothDelay => (
-        Ic.bluetooth,
-        text.btDelay,
-        text.btHint,
-        TC.warnSoft,
-      ),
-      RouteAdvice.speaker => (
-        Ic.volume2,
-        text.speakerLeak,
-        text.plugHeadphones,
-        TC.warnSoft,
-      ),
-      RouteAdvice.unknown => (
-        Ic.headphones,
-        text.unknownRoute,
-        text.unknownHint,
-        TC.primarySoft,
-      ),
-    };
-    return Padding(
-      key: Key('take_route_${advice.name}'),
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: fill,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 28,
-              color: fill == TC.warnSoft
-                  ? TC.warn
-                  : fill == _readyFill
-                  ? TC.green
-                  : TC.ink,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Semantics(
-                liveRegion: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TT.title.copyWith(
-                        color: fill == _readyFill ? TC.green : TC.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      body,
-                      style: TextStyle(
-                        color: fill == _readyFill ? TC.green : TC.ink,
-                        fontSize: 12,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _notice(String message) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: AppCard(
@@ -515,133 +447,6 @@ class _TakeScreenState extends State<TakeScreen>
       child: Semantics(liveRegion: true, child: Text(message, style: TT.body)),
     ),
   );
-
-  /// The one dark screen: nothing competes with singing. The wave is the
-  /// real microphone level, not a decorative loop.
-  Widget _recording(CT text, TakeController take) {
-    final count = take.countIn;
-    final inCount = _elapsed < count;
-    final time = clockText(inCount ? Duration.zero : _elapsed - count);
-    final stage = inCount ? text.countIn : text.recording;
-    final disc = inCount ? TC.navPill : TC.sun;
-    final ink = TC.contrastOn(disc);
-    final part = ChoirScope.of(
-      context,
-    ).store.meIn(widget.assignment.choirId)?.part;
-    final levels = take.recentLevels;
-    return Scaffold(
-      backgroundColor: TC.hero,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 18, 24, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: TC.sun,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    text.caps(text.recordingNow),
-                    style: TextStyle(
-                      color: TC.sunInk,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.5,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Text(
-                widget.piece.title,
-                style: TT.display.copyWith(color: TC.onHero, fontSize: 43),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${part == null ? '' : '${text.partName(part)} · '}'
-                '${text.sectionText(widget.piece)}',
-                style: TextStyle(color: TC.heroMuted, fontSize: 14),
-              ),
-              const Spacer(),
-              Center(
-                child: Container(
-                  width: 242,
-                  height: 242,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: disc,
-                  ),
-                  child: Semantics(
-                    liveRegion: true,
-                    label: '$stage $time',
-                    excludeSemantics: true,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Ic.mic, color: ink, size: 26),
-                        const SizedBox(height: 12),
-                        Text(
-                          time,
-                          style: TT.h1.copyWith(
-                            color: ink,
-                            fontSize: 55,
-                            letterSpacing: -3,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          stage,
-                          style: TextStyle(
-                            color: ink,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const Spacer(),
-              ChoirWave(
-                peaks: [
-                  ...List.filled(
-                    TakeController.levelHistory - levels.length,
-                    0.0,
-                  ),
-                  ...levels,
-                ],
-                progress: 1,
-              ),
-              const SizedBox(height: 14),
-              Text(
-                text.singAlong,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: TC.heroMuted, fontSize: 13.5),
-              ),
-              const Spacer(),
-              BigButton(
-                key: const Key('take_stop'),
-                label: text.stopRecording,
-                icon: Ic.square,
-                color: TC.sun,
-                onPressed: take.finish,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _reviewPage(CT text, TakeController take) {
     final total = take.resultDurationMs ?? 0;

@@ -49,7 +49,7 @@ class OrphanAudioCleaner {
 
   /// Same suffix as `bundleExtension`; storage stays free of the choir layer.
   static const bundleSuffix = '.resonia';
-  static final _mixFile = RegExp(r'^mix-\d+\.wav$');
+  static final _mixFile = RegExp(r'^(mix-\d+|midi-[a-z]+)\.wav$');
 
   static bool _isKnown(String name) =>
       knownFiles.contains(name) ||

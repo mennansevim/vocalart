@@ -200,6 +200,28 @@ void main() {
     );
   }
 
+  for (final closes in [false, true]) {
+    test('level stream loss keeps the question manual (closed=$closes)', () {
+      _inRoom((r) {
+        r.go(JuryTurn.singNote);
+        levels(r, [(800, -60), (1500, -30)]);
+        if (closes) {
+          unawaited(r.ear.levels.close());
+        } else {
+          r.ear.levels.addError(StateError('level stream failed'));
+        }
+        r.time.flushMicrotasks();
+        expect(r.jury.phase, JuryPhase.turn);
+        expect(r.ear.isOpen, isFalse);
+        expect(r.jury.micOpen, isFalse);
+        r.jury.next();
+        r.pass(400);
+        expect(r.jury.gone, contains(JurySection.singleTone));
+        expect(r.jury.answered, isNot(contains(JurySection.singleTone)));
+      });
+    });
+  }
+
   test('an answer stays heard after the microphone reaches its limit', () {
     _inRoom((r) {
       r.go(JuryTurn.singNote);

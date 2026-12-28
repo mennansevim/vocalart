@@ -82,6 +82,15 @@ class TakeController extends ChangeNotifier {
     );
   }
 
+  /// The singer's own sound of a reviewed take over a rendered part, with
+  /// where that part's first sample lies in it. The correction slider is
+  /// left out: it moves what is heard, not what was sung.
+  ({String path, int lagMs, RenderedPart part})? get dryVoice {
+    final part = _part;
+    if (phase != TakePhase.review || part == null) return null;
+    return (path: _vocalPath, lagMs: _lagMs, part: part);
+  }
+
   void _set(TakePhase next) {
     phase = next;
     notifyListeners();
@@ -145,6 +154,9 @@ class TakeController extends ChangeNotifier {
     _interruptions = null;
     _levels = null;
   }
+
+  /// Throws the running take away, as a call or an unplugged cable does.
+  Future<void> interrupt() => _onInterrupted(TakeInterruption.focusLost);
 
   Future<void> _onInterrupted(TakeInterruption reason) async {
     if (phase != TakePhase.recording) return;

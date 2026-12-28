@@ -11,6 +11,8 @@ import 'choir_scope.dart';
 import 'choir_text.dart';
 import 'library_screen.dart';
 import 'practice_screen.dart';
+import 'quartet_screen.dart';
+import 'quartet_text.dart';
 import 'work_suggestions_screen.dart';
 import 'works_text.dart';
 
@@ -147,6 +149,14 @@ class WorkScreen extends StatelessWidget {
                 subtitle: subtitle,
               ),
             ),
+          ),
+        if (midi.any((r) => r.trackParts.isNotEmpty))
+          ChoirRow(
+            key: const Key('work_quartet'),
+            icon: Ic.users,
+            title: text.quartet,
+            subtitle: text.quartetHint,
+            onTap: () => push(QuartetScreen(workId: w.id)),
           ),
         if (conductor &&
             store.midiOf(w.choirId).any((r) => !w.midiIds.contains(r.id)))

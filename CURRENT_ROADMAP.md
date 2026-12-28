@@ -1,5 +1,18 @@
 # Resonia — Current Roadmap
 
+**2026-12-29 — KORO-DORTSES-01 1. dilim (kod hazır, commit yok; ADR-050):** Eser sayfasında "Dört ses":
+dört parti aynı telefona sırayla söyler, her kayıt "deneme" etiketli nota uyumu alır, dört ses çalarken
+aç/kapa yapılır, kaydı olmayan partide MIDI çalar. Sunucusuz; ödev kayıtları puansız kalır. Yalnız yapay
+sesle ve simülatörde sınandı. **Açık:** gerçek telefon, kulaklık, gerçek ses ve kulak denetimi
+(`AUDIO_TESTING.md`). **Yayımdan önce şart:** satırda kapatma anahtarı yok; site ve gizlilik metni hâlâ
+"kayıtlar otomatik puanlanmaz" diyor. 2–5. dilimler onay bekliyor:
+`docs/product/KORO_DORT_SES_KURGU_2026-12-29.md`.
+
+**2026-12-28 — SINAV-JURI-01 seviye akışı kapanışı:** Mikrofon
+seviye akışı hata verir veya kapanırsa mikrofon kapatılır; soru
+elle bitirilir ve “Yapıldı” sayılmaz. 89 hedefli test geçti;
+fiziksel cihaz kabulü açık.
+
 **2026-12-28 — SINAV-JURI-01 seviye akışı boşluğu:** Ölçüm alınmayan
 aralık sessizlik veya cevap olarak sayılmaz. Kopuk nota ve alkış
 parçaları birleşmez. 87 hedefli test geçti; cihaz kabulü açık.
