@@ -1,5 +1,14 @@
 # Resonia — Current Roadmap
 
+**2026-12-28 — SINAV-JURI-01 seviye akışı boşluğu:** Ölçüm alınmayan
+aralık sessizlik veya cevap olarak sayılmaz. Kopuk nota ve alkış
+parçaları birleşmez. 87 hedefli test geçti; cihaz kabulü açık.
+
+**2026-12-28 — SINAV-JURI-01 geçersiz cevap akışı:** Kayıt akışı
+cevap sırasında veya mikrofon kapanırken bozulursa soru yalnız
+“Soruldu” olarak kalır; deneme istasyonuna “Yapıldı” işlemez.
+84 hedefli test geçti; fiziksel cihaz kabulü açık.
+
 **2026-12-28 — SINAV-RENK-01 sınav paleti ve sınava giden yol:**
 Sınav ekranları lacivert, krem ve bal; alıştırmalar kendi renklerinde. Bugün'de
 sınav kartı, "Sınava hazırlan"da sınavda sorulan dört çalışma, özette zorlanılan

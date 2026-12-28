@@ -2,6 +2,16 @@
 
 **Güncelleme:** 2026-10-11. Bu dosya uygulanmış altyapıyı ve henüz uygulanmamış cihaz işlerini ayırır.
 
+**2026-12-28 — SINAV-JURI-01 gözlem boşluğu:** Seviye akışında
+uzun aralık varsa, sonraki tek sessiz örnek soruyu bitirmemeli.
+Kopuk alkışlar birleşmemeli. Sentetik seviyelerle sınandı;
+iOS/Android örnek sürekliliği fiziksel cihazda doğrulanmalı.
+
+**2026-12-28 — SINAV-JURI-01 geçersiz akış:** Seviye algılandıktan
+sonra kayıt akışı bozulursa soru tamamlanabilir fakat “Yapıldı”
+işlenmemeli. Bu davranış sahte kaynakta doğrulandı; ortam
+sesinin cevap sayılmaması gerçek telefonda ayrıca doğrulanmalı.
+
 **2026-12-28 — SINAV-JURI-01 çalışma kısayolu:** Özette bir bölüm
 işaretleyip çalışmaya geç. Eski ses kaynakları kapanmadan egzersiz
 açılmamalı. Gecikme ve hata sahte kaynakta sınandı; gerçek telefon açık.

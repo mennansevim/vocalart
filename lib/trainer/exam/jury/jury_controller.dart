@@ -471,7 +471,7 @@ class JuryController extends ChangeNotifier {
     final from = _clock();
     if (open) {
       levels = ear.levelDb.listen((db) {
-        if (!_live(run) || !_micOpen) return;
+        if (!_live(run) || !_micOpen || _captureFailed) return;
         level.value = db;
         if (end.add(_clock() - from, db)) _give(_Cue.tap);
       }, onError: (Object _) {});
@@ -488,12 +488,18 @@ class JuryController extends ChangeNotifier {
         ? _Cue.time
         : await _wait(open ? micLimit : _limitOf(turn));
     levels?.cancel().ignore();
-    _heardAnswer = turn == JuryTurn.singPiece
-        ? cue == _Cue.time || _clock() - from >= pieceAtLeast
-        : open && end.heardAnswer;
-    if (!open || !_live(run)) return cue;
+    if (!_live(run)) return _Cue.dropped;
+    if (!open) {
+      _heardAnswer =
+          turn == JuryTurn.singPiece &&
+          (cue == _Cue.time || _clock() - from >= pieceAtLeast);
+      return cue;
+    }
     await _shut();
     if (!_live(run)) return _Cue.dropped;
+    // An invalidated stream is not completion evidence, even if it had
+    // already emitted enough levels to look like an answer.
+    _heardAnswer = !_captureFailed && end.heardAnswer;
     // Still singing, or still thinking: the app stopped listening, not they.
     if (cue == _Cue.time) cue = await _wait();
     return cue;

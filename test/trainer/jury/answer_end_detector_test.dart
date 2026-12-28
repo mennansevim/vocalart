@@ -27,6 +27,43 @@ bool _heard(bool claps, List<(int, double)> parts) {
 }
 
 void main() {
+  test('a missing level interval is not quiet and resets answer evidence', () {
+    final detector = AnswerEndDetector(claps: false);
+    for (var ms = 300; ms <= 2100; ms += 100) {
+      expect(
+        detector.add(Duration(milliseconds: ms), ms < 900 ? -60 : -30),
+        isFalse,
+      );
+    }
+    expect(detector.heardAnswer, isTrue);
+    expect(detector.add(const Duration(milliseconds: 2200), -60), isFalse);
+    expect(detector.add(const Duration(milliseconds: 4200), -60), isFalse);
+    expect(detector.heardAnswer, isFalse);
+  });
+
+  test('clap candidates do not carry across separate level segments', () {
+    final detector = AnswerEndDetector(claps: true);
+    for (final base in [300, 1100, 1900]) {
+      detector.add(Duration(milliseconds: base), -60);
+      detector.add(Duration(milliseconds: base + 100), -25);
+      detector.add(Duration(milliseconds: base + 200), -60);
+    }
+    for (var ms = 2200; ms <= 5000; ms += 100) {
+      expect(detector.add(Duration(milliseconds: ms), -60), isFalse);
+    }
+    expect(detector.heardAnswer, isFalse);
+  });
+
+  test('stale level timestamps do not erase existing contiguous evidence', () {
+    final detector = AnswerEndDetector(claps: false);
+    for (var ms = 300; ms <= 2100; ms += 100) {
+      detector.add(Duration(milliseconds: ms), ms < 900 ? -60 : -30);
+    }
+    expect(detector.heardAnswer, isTrue);
+    expect(detector.add(const Duration(milliseconds: 300), -90), isFalse);
+    expect(detector.heardAnswer, isTrue);
+  });
+
   test('an answer counts though the learner ends the turn themselves', () {
     expect(_heard(false, [(800, -60), (1500, -30)]), isTrue);
     expect(

@@ -169,6 +169,37 @@ void main() {
     });
   });
 
+  for (final whileClosing in [false, true]) {
+    test(
+      'capture transport failure leaves a question unconfirmed (closing=$whileClosing)',
+      () {
+        _inRoom((r) {
+          r.go(JuryTurn.singNote);
+          levels(r, [(800, -60), (1500, -30)]);
+          if (whileClosing) {
+            r.ear.closing = Completer<void>();
+            r.jury.next();
+            r.time.flushMicrotasks();
+          }
+          r.ear.events.add(AudioLabInterruption.captureFailed);
+          r.time.flushMicrotasks();
+          if (whileClosing) {
+            r.ear.closing!.complete();
+            r.ear.closing = null;
+            r.time.flushMicrotasks();
+          } else {
+            expect(r.jury.phase, JuryPhase.turn);
+            expect(r.jury.micOpen, isFalse);
+            r.jury.next();
+          }
+          r.pass(400);
+          expect(r.jury.gone, contains(JurySection.singleTone));
+          expect(r.jury.answered, isNot(contains(JurySection.singleTone)));
+        });
+      },
+    );
+  }
+
   test('an answer stays heard after the microphone reaches its limit', () {
     _inRoom((r) {
       r.go(JuryTurn.singNote);

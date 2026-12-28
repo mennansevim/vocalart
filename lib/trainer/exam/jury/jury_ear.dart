@@ -73,6 +73,9 @@ class AnswerEndDetector {
   /// reading of the level, does not cut it.
   static const _sungFor = Duration(milliseconds: 800);
   static const _dip = Duration(milliseconds: 250);
+  // Level callbacks normally arrive every 100 ms or faster. A longer gap
+  // is missing observation, not silence or a sustained sound.
+  static const _maxLevelGap = Duration(milliseconds: 250);
   static const _leastClaps = 3;
 
   Duration get quietNeeded => claps
@@ -93,7 +96,19 @@ class AnswerEndDetector {
   /// the answer is over.
   bool add(Duration at, double db) {
     if (_done || at < _settle || !db.isFinite || db <= _deadDb) return false;
-    final spent = _heard.isEmpty ? 0 : (at - _heard.last.$1).inMicroseconds;
+    var spent = 0;
+    if (_heard.isNotEmpty) {
+      final gap = at - _heard.last.$1;
+      if (gap <= Duration.zero) return false;
+      if (gap > _maxLevelGap) {
+        _heard.clear();
+        _timeAt.fillRange(0, _timeAt.length, 0);
+        _total = 0;
+        _quietSince = null;
+      } else {
+        spent = gap.inMicroseconds;
+      }
+    }
     _heard.add((at, db));
     _timeAt[(db - _deadDb).round().clamp(0, 100)] += spent;
     _total += spent;

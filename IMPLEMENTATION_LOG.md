@@ -16,6 +16,26 @@
 - `xcodebuild -exportArchive` (`destination=upload`) 13:05'te "Upload succeeded"; App Store Connect'te işleniyor.
   App Store incelemesine gönderilmedi. Fiziksel cihaz denemesi yok.
 
+## 2026-12-28 — SINAV-JURI-01 seviye örneklerinde süreklilik
+
+- Seviye örnekleri arasında 250 ms'den uzun boşluk, yeni gözlem
+  bölümü başlatır. Boşluk sessizlik süresine eklenmez; eski
+  nota/alkış adayları yeni bölümle birleşmez. Eski veya yinelenen
+  zaman damgası yok sayılır. Algılama ve başarı eşikleri değişmedi.
+- Üç yeni sentetik seviye dizisi regresyonu dahil 87 hedefli test,
+  biçim ve statik analiz geçti. Tam paket yeniden koşulmadı;
+  fiziksel cihazda örnek sürekliliği ve öğretim kabulü açık.
+
+## 2026-12-28 — SINAV-JURI-01 geçersiz akış tamamlanma sayılmaz
+
+- Kayıt akışı bozulunca önceki seviye örnekleri cevap
+  kanıtı sayılmaz. Cevap durumu ancak mikrofon temizlendikten
+  sonra, akış hatası yoksa işlenir. Normal kayıt süre sınırı
+  ve mikrofonsuz eser süresi kuralı değişmedi.
+- Cevap sırasında ve kapatma beklerken hata iki sahte kaynak
+  testiyle sınandı. 84 hedefli test, biçim ve statik analiz geçti.
+  Tam paket ve fiziksel mikrofon bu koşuda doğrulanmadı.
+
 ## 2026-12-28 — KARSILAMA-03: açılışta Pachelbel'in Kanon'u (cihaz ve kulak kontrolü açık)
 
 - Kullanıcı dört bilinen eserden (Bach, Pachelbel, Satie, Beethoven) Pachelbel'i seçti. `welcome.mp3` (9 sn)
