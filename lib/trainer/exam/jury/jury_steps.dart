@@ -50,15 +50,30 @@ enum JuryTurn {
 
   bool get claps => this == clap;
 
-  /// The microphone only follows the answers to the piano. A name, the
-  /// piece and its lower start are never heard by the app.
-  bool get opensMic => switch (this) {
+  /// The learner's own piece: its notes are unknown and a pause in it is not
+  /// its end.
+  bool get ownPiece => this == singPiece || this == singLower;
+
+  /// What the microphone hears of it is kept until it has been measured.
+  bool get measured => switch (this) {
     singNote || singMelody || clap || singScale => true,
-    _ => false,
+    _ => ownPiece,
   };
 
-  /// The exam goes on by itself after this long. Nobody hears the name, and
-  /// the jury may stop a long piece; everything else waits for a tap.
+  /// A name is said. The microphone only follows how loud it is, to notice
+  /// that it was said; the words are not measured and go when it closes.
+  bool get spoken => this == sayName || this == sayPiece;
+
+  /// The microphone is on whenever the learner has something to say or sing.
+  bool get opensMic => measured || spoken;
+
+  /// With an open microphone and no sound at all for this long, the jury
+  /// asks again instead of waiting on. A piece takes longer to begin.
+  Duration get silence =>
+      ownPiece ? const Duration(seconds: 20) : const Duration(seconds: 9);
+
+  /// The exam goes on by itself after this long. A name is not worth waiting
+  /// for, and the jury may stop a long piece; everything else waits for a tap.
   Duration? get limit => switch (this) {
     sayName => const Duration(seconds: 8),
     sayPiece => const Duration(seconds: 12),
@@ -83,6 +98,7 @@ class JuryStep {
     this.turn,
     this.count,
     this.rhythmId,
+    this.afterPiece = false,
   });
   final JurySection section;
   final List<JuryLine> lines;
@@ -97,6 +113,10 @@ class JuryStep {
 
   /// The rhythm asked here, so the next sitting can ask another one.
   final String? rhythmId;
+
+  /// Left out when the piece just asked for was not heard: there is nothing
+  /// to thank for, and no start to sing again.
+  final bool afterPiece;
 }
 
 /// Seconds a sung note takes in the melody and in the vocal exercise.
@@ -140,7 +160,7 @@ List<RhythmPattern> get juryStraightRhythms => [
 /// The whole sitting for a voice between [range]'s two notes. The notes and
 /// rhythms are drawn anew each time; what is asked stays the same. The
 /// rhythms in [askedBefore] are left out. All of it is a developer draft
-/// waiting for an educator, and none of it is scored.
+/// waiting for an educator.
 List<JuryStep> buildJurySteps(
   (int, int) range,
   math.Random random, {
@@ -174,7 +194,7 @@ List<JuryStep> buildJurySteps(
   return [
     const JuryStep(
       JurySection.greeting,
-      lines: [JuryLine.a01],
+      lines: [JuryLine.a01, JuryLine.a01b],
       turn: JuryTurn.sayName,
     ),
     const JuryStep(
@@ -230,6 +250,15 @@ List<JuryStep> buildJurySteps(
       JurySection.piece,
       lines: [JuryLine.a09],
       linesIfCut: [JuryLine.a08],
+      afterPiece: true,
+    ),
+    // Right after the piece: once the scales have been sung it would come
+    // out of nowhere (user decision, 2026-12-29).
+    const JuryStep(
+      JurySection.piece,
+      lines: [JuryLine.p10],
+      turn: JuryTurn.singLower,
+      afterPiece: true,
     ),
     for (var key = 0; key < _scaleKeys; key++)
       JuryStep(
@@ -243,11 +272,6 @@ List<JuryStep> buildJurySteps(
         turn: JuryTurn.singScale,
         count: (key + 1, _scaleKeys),
       ),
-    const JuryStep(
-      JurySection.range,
-      lines: [JuryLine.p10],
-      turn: JuryTurn.singLower,
-    ),
     const JuryStep(JurySection.closing, lines: [JuryLine.a10]),
   ];
 }

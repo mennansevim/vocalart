@@ -8,6 +8,7 @@ import 'package:resonia/trainer/audio/piano_notes.dart';
 import 'package:resonia/trainer/audio/piano_sampler.dart';
 import 'package:resonia/trainer/domain/music.dart';
 import 'package:resonia/trainer/exam/jury/jury_lines.dart';
+import 'package:resonia/trainer/exam/jury/jury_marks.dart';
 import 'package:resonia/trainer/exam/jury/jury_steps.dart';
 import 'package:resonia/trainer/koro/aksak_patterns.dart';
 import 'package:resonia/trainer/koro/melody_echo_levels.dart';
@@ -22,33 +23,54 @@ class _Files extends CachingAssetBundle {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('the jury says exactly the approved words', () {
+  test('the jury writes exactly what its films speak', () {
     final source = File(
-      'design-exports/juri-sinavi-2026-12-25/metin.js',
+      'design-exports/juri-sinavi-2026-12-25/metin2.js',
     ).readAsStringSync();
     final approved = {
       for (final m in RegExp(
-        r"^  '([AP]\d\d\w?-[\w-]+)': '(.*)',$",
+        r"^  '([APY]\d\d\w?-[\w-]+)': '(.*)',$",
         multiLine: true,
       ).allMatches(source))
         m[1]!: m[2]!,
     };
-    expect(approved, hasLength(25));
+    expect(approved, hasLength(42));
+    // "hadi" was cut out of this one film.
+    expect(
+      approved['P09-yarim-ses'],
+      '${JuryLine.p09.wordsTr.replaceAll('.', '')}, hadi!',
+    );
+    approved['P09-yarim-ses'] = JuryLine.p09.wordsTr;
     for (final line in JuryLine.values) {
       expect(line.wordsTr, approved[line.clip], reason: line.clip);
     }
     expect(
-      approved.keys.toSet().difference({
+      approved.keys.where((k) => !k.startsWith('Y')).toSet().difference({
         for (final l in JuryLine.values) l.clip,
       }),
-      {
-        'A05b-ezgiye-gecis-notr',
-        'A06b-esere-gecis-notr',
-        'P11-iki-ses',
-        'P12-uc-ses',
-        'P13-dort-ses',
-      },
+      {'P11-iki-ses', 'P12-uc-ses', 'P13-dort-ses'},
     );
+  });
+
+  test('every line has its film, and no film is left over', () {
+    final films = {
+      for (final f in Directory('assets/jury').listSync())
+        f.uri.pathSegments.last,
+    };
+    expect(films, {
+      for (final l in JuryLine.values) '${l.clip}.mp4',
+      for (final k in ['A', 'P']) ...[
+        '$k.jpg',
+        '$k-dinliyor.mp4',
+        '$k-onay.mp4',
+      ],
+      'P-caliyor-kisa.mp4',
+      'P-caliyor-orta.mp4',
+      'kapi.mp4',
+      'kapi.jpg',
+    });
+    expect(JuryLine.y07.speaker, Juror.pianist);
+    expect(JuryLine.a01b.speaker, Juror.greeter);
   });
 
   test('the order, and where the microphone may open', () {
@@ -69,16 +91,40 @@ void main() {
     for (final s in steps) {
       final turn = s.turn;
       expect(
-        turn?.opensMic ?? false,
-        s.sound != null,
-        reason: '${s.section}: only answers to the piano are listened to',
+        turn?.measured ?? false,
+        s.sound != null || (turn?.ownPiece ?? false),
+        reason: '${s.section}: only answers to the piano and the piece',
       );
+      expect(
+        turn?.opensMic ?? false,
+        turn != null && turn != JuryTurn.getReady,
+        reason: '$turn: on whenever something is said or sung',
+      );
+      if (turn?.spoken ?? false) expect(JuryTask.of(s), isNull);
     }
     final said = {
       for (final s in steps) ...[...s.lines, ...?s.linesIfCut],
+      // Said in between, when the answer calls for it.
       JuryLine.p04,
+      JuryLine.y07,
+      JuryLine.y14,
+      JuryLine.y15,
     };
     expect(said, JuryLine.values.toSet(), reason: 'every line has its place');
+  });
+
+  test('the lower start comes right after the piece, never without it', () {
+    final steps = buildJurySteps((53, 69), Random(1));
+    final piece = steps.indexWhere((s) => s.turn == JuryTurn.singPiece);
+    final after = steps.sublist(piece + 1, piece + 3);
+    expect(after.first.lines, [JuryLine.a09]);
+    expect(after.first.linesIfCut, [JuryLine.a08]);
+    expect(after.last.lines, [JuryLine.p10]);
+    expect(after.last.turn, JuryTurn.singLower);
+    for (final (i, s) in steps.indexed) {
+      expect(s.afterPiece, i == piece + 1 || i == piece + 2, reason: '$i');
+    }
+    expect(steps[piece + 3].section, JurySection.range);
   });
 
   List<JuryStep> clapsOf(int seed, {Set<String> before = const {}}) => [

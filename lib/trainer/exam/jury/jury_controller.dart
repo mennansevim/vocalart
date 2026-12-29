@@ -8,13 +8,19 @@ import '../../../domain/audio/capture_quality.dart';
 import '../../audio/trainer_audio.dart';
 import '../../domain/trainers.dart';
 import 'jury_ear.dart';
+import 'jury_film.dart';
 import 'jury_lines.dart';
+import 'jury_marks.dart';
+import 'jury_measure.dart' show soundHeard;
 import 'jury_steps.dart';
 
 /// Where the sitting stands.
 enum JuryPhase {
   /// In front of the door: nothing runs.
   door,
+
+  /// The door opens.
+  opening,
 
   /// Someone on the jury speaks.
   speaking,
@@ -28,6 +34,10 @@ enum JuryPhase {
   /// The learner's turn.
   turn,
 
+  /// An answer to the piano is over: the jury takes it in, and nods when all
+  /// of it was right.
+  reaction,
+
   /// The piano could not be heard to its end.
   soundFailed,
 
@@ -40,8 +50,8 @@ enum JuryPhase {
 
 /// The piano, as the exam needs it.
 abstract interface class JuryPiano {
-  /// True only when [spec] was played to its end.
-  Future<bool> play(SoundSpec spec);
+  /// True only when [spec] was played to its end. [onStarted]: it now sounds.
+  Future<bool> play(SoundSpec spec, {VoidCallback? onStarted});
   Future<void> stop();
 }
 
@@ -51,13 +61,14 @@ class TrainerJuryPiano implements JuryPiano {
   final TrainerAudio audio;
 
   @override
-  Future<bool> play(SoundSpec spec) async {
+  Future<bool> play(SoundSpec spec, {VoidCallback? onStarted}) async {
     // The player swallows its errors: only this callback says it was heard.
     var heard = false;
     await audio.play(
       spec,
       recordedPiano: true,
       evenLevels: true,
+      onStarted: onStarted,
       onPresented: () => heard = true,
     );
     return heard;
@@ -67,20 +78,52 @@ class TrainerJuryPiano implements JuryPiano {
   Future<void> stop() => audio.stopAndVerify();
 }
 
-/// Why a wait ended.
-enum _Cue { time, tap, again, dropped }
+/// What helps the learner when the jury asks again.
+enum JuryHint {
+  /// Nothing was heard.
+  closer,
+
+  /// Something was, but no claps.
+  clapClearly,
+
+  /// The claps had nothing to do with the rhythm.
+  listenFirst,
+}
+
+/// The microphone test at the door.
+enum JuryMicTest {
+  waiting,
+
+  /// The system may be asking for the microphone.
+  asking,
+  listening,
+  heard,
+
+  /// It was open and no voice stood out.
+  quiet,
+
+  /// It could not be opened, or stopped by itself.
+  failed,
+  refused;
+
+  bool get running => this == asking || this == listening;
+}
+
+/// Why a wait ended. [silence]: the microphone was open and heard nothing.
+enum _Cue { time, tap, again, silence, dropped }
 
 /// Leads one sitting from the door to the summary. It owns the microphone
 /// and makes sure that it is never open while the jury speaks or the piano
-/// plays. Nothing is measured, scored or stored: what is left at the end is
-/// which parts were gone through and answered, and how often the learner
-/// asked again.
+/// plays. What was heard is read by [measure] after each turn and dropped;
+/// the readings live as long as this sitting and are not stored.
 class JuryController extends ChangeNotifier {
   JuryController({
     required this.steps,
     required this.piano,
     required this.ear,
+    this.film = const NoJuryFilm(),
     this.holdLines = false,
+    this.measure = readJuryAnswerApart,
     Duration Function()? clock,
   }) : _clock = clock ?? _stopwatch() {
     _interruptions = ear.interruptions.listen(
@@ -92,6 +135,9 @@ class JuryController extends ChangeNotifier {
   final List<JuryStep> steps;
   final JuryPiano piano;
   final JuryEar ear;
+  final JuryFilm film;
+
+  final JuryReader measure;
 
   /// With a screen reader the jury's words wait for a tap, so the reader's
   /// voice neither runs late nor reaches the microphone.
@@ -104,16 +150,37 @@ class JuryController extends ChangeNotifier {
   }
 
   /// Silence between the piano and the microphone, and between two people.
-  static const settle = Duration(milliseconds: 500);
+  /// The piano has already died away when [settle] begins.
+  static const settle = Duration(milliseconds: 200);
   static const breath = Duration(milliseconds: 260);
   static const _routeDeadline = Duration(seconds: 2);
 
-  /// The backend's buffer takes about 44 s. A learner who is still quiet by
-  /// then keeps the turn, without the microphone.
+  /// A learner who is still quiet by then keeps the turn, without the
+  /// microphone.
   static const micLimit = Duration(seconds: 36);
 
-  /// The piece is sung without the microphone, so only its length says that
-  /// something was sung. A rule for the status, not a measurement.
+  /// The start of the piece once more is short; nobody is cut off in it.
+  static const lowerLimit = Duration(seconds: 60);
+
+  /// The jury asks again at most this often per question, whatever for, then
+  /// goes on. It never takes the learner's own repeat.
+  static const reasks = 2;
+
+  /// The face stays neutral for this long when there is nothing to nod at.
+  static const calm = Duration(milliseconds: 500);
+
+  /// The microphone test gives up after [testLimit]. Once it hears a voice it
+  /// stays on for [testShown], so the learner sees it move.
+  static const testLimit = Duration(seconds: 10);
+  static const testShown = Duration(milliseconds: 1200);
+
+  /// Nobody waits longer than this for a measurement or a film.
+  static const _readingLimit = Duration(seconds: 3);
+  static const _filmLimit = Duration(seconds: 5);
+  static const _sayingLimit = Duration(seconds: 8);
+
+  /// A shorter piece does not count as sung. Without the microphone only
+  /// this says that something was.
   static const pieceAtLeast = Duration(seconds: 10);
 
   JuryPhase get phase => _phase;
@@ -146,6 +213,16 @@ class JuryController extends ChangeNotifier {
   bool get micAllowed => _micAllowed;
   bool _micAllowed = false;
 
+  /// The microphone was wanted for this turn and could not be had.
+  bool get micFailed => _captureFailed;
+
+  JuryMicTest get micTest => _micTest;
+  JuryMicTest _micTest = JuryMicTest.waiting;
+
+  /// The exam stands still because headphones or a speaker came or went.
+  bool get deviceChanged => _deviceChanged;
+  bool _deviceChanged = false;
+
   /// While the microphone is open, for the light.
   final ValueNotifier<double> level = ValueNotifier(_noLevel);
   static const _noLevel = -160.0;
@@ -175,6 +252,53 @@ class JuryController extends ChangeNotifier {
   final _answered = <JurySection>{};
   bool _heardAnswer = false;
 
+  /// What this turn's microphone gave, and whether it is certain that there
+  /// was no answer in it.
+  JuryHeard? _heard;
+  bool _silent = false;
+  Duration? _touchedAt;
+
+  /// By the step's place in [steps]; the last measured answer counts.
+  Map<int, JuryReading> get readings => Map.unmodifiable(_readings);
+  final _readings = <int, JuryReading>{};
+
+  /// The quietest the room has been in an answer so far.
+  double? _roomDb;
+
+  /// Why the jury is asking again; null when it is not.
+  JuryHint? get hint => _hint;
+  JuryHint? _hint;
+
+  /// How often it asked again because nothing was heard.
+  int get unheard => _unheard;
+  int _unheard = 0;
+
+  /// By step: how often a rhythm was played again when the claps to it could
+  /// not be used.
+  Map<int, int> get replays => {
+    for (final i in _clapsRefused) i: _reasked[i] ?? 0,
+  };
+  final _clapsRefused = <int>{};
+  final _reasked = <int, int>{};
+
+  /// The jury is nodding: every note or beat was right.
+  bool get nodding => _nodding;
+  bool _nodding = false;
+
+  /// Whether the jury ended the piece; null before it was sung.
+  bool? get pieceCut => _cut;
+  bool? _cut;
+
+  /// The answer to this step is in: coming back from a pause goes on with
+  /// the next one.
+  bool _settled = false;
+  bool _pieceUnheard = false;
+
+  /// Answers are still being read.
+  bool get measuring => _unread > 0;
+  int _unread = 0;
+  Future<void> _reading = Future.value();
+
   late final StreamSubscription<AudioLabInterruption> _interruptions;
   Completer<_Cue>? _waiting;
   Timer? _timer;
@@ -182,7 +306,7 @@ class JuryController extends ChangeNotifier {
   Future<bool>? _permission;
   Future<void>? _pianoStopping;
   Future<void>? _shutdown;
-  bool _closed = false, _cut = false, _resuming = false;
+  bool _closed = false, _resuming = false;
 
   /// Grows with every start, pause and exit: whatever still waits for an
   /// older one then does nothing.
@@ -197,31 +321,131 @@ class JuryController extends ChangeNotifier {
 
   // ---- What the learner can do ----
 
-  /// Goes in. The microphone is asked for here, so no system window opens in
-  /// front of the jury.
-  Future<void> enter() async {
-    if (_closed || _entering || _phase != JuryPhase.door) return;
+  /// Tries the microphone in front of the door: asks for it, opens it and
+  /// waits for a voice. Only the level is looked at.
+  ///
+  /// On an iPhone the first opening also changes how the phone plays sound;
+  /// better here than between the first question and its answer.
+  Future<void> testMic() async {
+    if (_closed || _entering || _micTest.running || _phase != JuryPhase.door) {
+      return;
+    }
     final run = ++_run;
-    _set(() => _entering = true);
-    var granted = false;
+    _set(() => _micTest = JuryMicTest.asking);
+    final granted = await _askForMic(run);
+    if (_live(run)) _micAllowed = granted;
+    final result = granted ? await _tryMic(run) : JuryMicTest.refused;
+    if (_live(run)) return _set(() => _micTest = result);
+    // Cut off, and nothing was said about it yet.
+    if (_micTest == JuryMicTest.asking) {
+      _set(() => _micTest = JuryMicTest.waiting);
+    }
+  }
+
+  Future<JuryMicTest> _tryMic(int run) async {
+    // One that was cut off may still be closing.
+    if (_shutting case final closing?) await closing;
+    if (!_live(run)) return JuryMicTest.waiting;
+    _captureFailed = false;
+    _captureStartingRun = run;
     try {
-      if (_live(run)) {
-        granted = await (_permission = Future<bool>.microtask(
-          () => _live(run) ? ear.requestPermission() : false,
-        ));
-      }
+      await (_opening = ear.open(keep: false));
     } catch (_) {
-      // Goes on without a microphone.
+      _captureFailed = true;
+    } finally {
+      _opening = null;
+      if (_captureStartingRun == run) _captureStartingRun = null;
+    }
+    // Whoever cut it off closes the microphone, see [_shut].
+    if (!_live(run)) return JuryMicTest.waiting;
+    var heard = false;
+    if (!_captureFailed) {
+      final voice = AnswerEndDetector(speech: true);
+      final from = _clock();
+      final levels = _followLevel(run, (db) {
+        voice.add(_clock() - from, db);
+        if (!heard && voice.heardAnswer) {
+          heard = true;
+          _give(_Cue.tap);
+        }
+      });
+      _set(() {
+        _micTest = JuryMicTest.listening;
+        _micOpen = true;
+      });
+      if (_live(run)) await _wait(testLimit);
+      if (_live(run) && heard) await _wait(testShown, false);
+      levels.cancel().ignore();
+      if (!_live(run)) return JuryMicTest.waiting;
+    }
+    await _shut();
+    return _captureFailed
+        ? JuryMicTest.failed
+        : heard
+        ? JuryMicTest.heard
+        : JuryMicTest.quiet;
+  }
+
+  /// [onLevel] for every level while the microphone is on in this [run].
+  StreamSubscription<double> _followLevel(
+    int run,
+    void Function(double db) onLevel,
+  ) {
+    void lose() {
+      if (_live(run)) _captureLost();
+    }
+
+    return ear.levelDb.listen(
+      (db) {
+        if (!_live(run) || !_micOpen || _captureFailed) return;
+        level.value = db;
+        onLevel(db);
+      },
+      onError: (Object _) => lose(),
+      onDone: lose,
+    );
+  }
+
+  Future<bool> _askForMic(int run) async {
+    try {
+      return await (_permission = Future<bool>.microtask(
+        () => _live(run) ? ear.requestPermission() : false,
+      ));
+    } catch (_) {
+      return false;
     } finally {
       _permission = null;
     }
+  }
+
+  /// Goes in. Whoever did not try the microphone first is asked for it here,
+  /// so no system window opens in front of the jury.
+  Future<void> enter({bool withMic = true}) async {
+    if (_closed || _entering || _micTest.running || _phase != JuryPhase.door) {
+      return;
+    }
+    final run = ++_run;
+    _set(() => _entering = true);
+    final granted =
+        withMic && _live(run) && (_micAllowed || await _askForMic(run));
     if (_closed) return;
     _set(() {
       _entering = false;
       _micAllowed = granted;
     });
-    if (_live(run)) await _go(run);
+    if (!_live(run)) return;
+    if (film.openDoor() case final door?) {
+      _set(() => _phase = JuryPhase.opening);
+      if (!_live(run)) return;
+      await _waitFor(door, _filmLimit);
+      if (!_live(run)) return;
+    }
+    await _go(run);
   }
+
+  /// A finger goes down on "I am done". What the microphone hears from here
+  /// on is the tap itself.
+  void touch() => _touchedAt = _clock();
 
   /// "Skip", "I am done", "I am ready", "Go on".
   void next() => _give(_Cue.tap);
@@ -242,6 +466,7 @@ class JuryController extends ChangeNotifier {
     }
     _resuming = true;
     if (!withMic) _micAllowed = false;
+    _deviceChanged = false;
     final run = ++_run;
     await Future.wait([_shut(), _pianoStopping ?? Future<void>.value()]);
     _resuming = false;
@@ -250,15 +475,27 @@ class JuryController extends ChangeNotifier {
 
   /// Leaving the app stops the sitting.
   void lifecycle(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) return;
+    if (state == AppLifecycleState.resumed) {
+      // Perhaps from the phone's settings: it is worth asking again.
+      if (_micTest == JuryMicTest.refused) {
+        _set(() => _micTest = JuryMicTest.waiting);
+      }
+      return;
+    }
     // The system's permission window can briefly inactivate the app.
-    if (state == AppLifecycleState.inactive && _entering) return;
+    if (state == AppLifecycleState.inactive &&
+        (_entering || _micTest == JuryMicTest.asking)) {
+      return;
+    }
     pause();
   }
 
   void _onInterruption(AudioLabInterruption event) {
-    if (event != AudioLabInterruption.captureFailed) return pause();
-    _captureLost();
+    if (event == AudioLabInterruption.captureFailed) return _captureLost();
+    final testing = _phase == JuryPhase.door && _micTest.running;
+    pause(newDevice: event == AudioLabInterruption.routeChanged);
+    // Said aloud: a test that silently starts over would look broken.
+    if (testing) _set(() => _micTest = JuryMicTest.failed);
   }
 
   void _captureLost() {
@@ -271,23 +508,33 @@ class JuryController extends ChangeNotifier {
   }
 
   /// Stops everything where it stands.
-  void pause() {
+  void pause({bool newDevice = false}) {
     if (_closed) return;
     switch (_phase) {
       case JuryPhase.door:
         // Whoever left while the door opened knocks again.
-        if (_entering) ++_run;
+        if (_entering || _micTest.running) ++_run;
+        if (_micTest.running) {
+          _give(_Cue.dropped);
+          _shut().ignore();
+        }
+        if (_micTest == JuryMicTest.listening) {
+          _set(() => _micTest = JuryMicTest.waiting);
+        }
       case JuryPhase.paused || JuryPhase.summary:
         // Coming back was cut off too: still paused.
         if (_resuming) ++_run;
       case _:
         ++_run;
         _give(_Cue.dropped);
+        film.hush();
         _stopPiano().ignore();
         _shut().ignore();
         _set(() {
           _phase = JuryPhase.paused;
           _line = null;
+          _nodding = false;
+          _deviceChanged = newDevice;
         });
     }
   }
@@ -297,6 +544,7 @@ class JuryController extends ChangeNotifier {
     _closed = true;
     ++_run;
     _give(_Cue.dropped);
+    film.hush();
     _interruptions.cancel().ignore();
     return _shutdown = Future.wait<void>([
       _stopPiano(),
@@ -307,6 +555,7 @@ class JuryController extends ChangeNotifier {
   @override
   void dispose() {
     shutdown().ignore();
+    film.dispose();
     level.dispose();
     super.dispose();
   }
@@ -330,36 +579,88 @@ class JuryController extends ChangeNotifier {
 
   Future<void> _go(int run) async {
     while (true) {
-      if (!await _take(step, run) || !_live(run)) return;
-      if (_index + 1 == steps.length) break;
-      _index++;
+      if (!_settled && !await _take(step, run)) return;
+      if (!_live(run)) return;
+      var next = _index + 1;
+      while (next < steps.length && steps[next].afterPiece && _pieceUnheard) {
+        next++;
+      }
+      if (next == steps.length) break;
+      _index = next;
+      _settled = false;
     }
+    film.end();
     _set(() {
       _phase = JuryPhase.summary;
       _line = null;
     });
   }
 
+  List<JuryLine> _linesOf(JuryStep step) =>
+      _cut == true ? step.linesIfCut ?? step.lines : step.lines;
+
+  static Duration _lengthOf(SoundSpec sound) =>
+      Duration(milliseconds: (sound.durationSeconds * 1000).round());
+
+  /// Gets ready what follows [said] lines of this step.
+  void _prepare(JuryStep step, List<JuryLine> lines, int said) {
+    if (said < lines.length) return film.prepare(lines: [lines[said]]);
+    if (step.sound case final sound?) {
+      return film.prepare(piano: _lengthOf(sound));
+    }
+    if (step.turn == null) _prepareNext();
+  }
+
+  /// The words that open the next step, whichever they will be.
+  void _prepareNext() {
+    if (_index + 1 >= steps.length) return;
+    final next = steps[_index + 1];
+    film.prepare(
+      lines: [?next.lines.firstOrNull, ?next.linesIfCut?.firstOrNull],
+      piano: switch (next.sound) {
+        final sound? when next.lines.isEmpty => _lengthOf(sound),
+        _ => null,
+      },
+    );
+  }
+
   /// One step; false when it was cut off.
   Future<bool> _take(JuryStep step, int run) async {
-    final cut = step.linesIfCut;
-    for (final line in _cut && cut != null ? cut : step.lines) {
-      if (!await _say(line, run)) return false;
-    }
+    _hint = null;
+    final lines = _linesOf(step);
     final turn = step.turn;
+    for (final (i, line) in lines.indexed) {
+      final said = await _say(
+        line,
+        run,
+        meanwhile: () => _prepare(step, lines, i + 1),
+        // The question is out: their turn begins at once.
+        thenTurn: i == lines.length - 1 && turn != null && step.sound == null,
+      );
+      if (!said) return false;
+    }
     if (turn == null) return true;
     while (true) {
       AudioRouteSnapshot? referenceRoute;
       if (step.sound case final sound?) {
         _set(() => _phase = JuryPhase.playing);
         if (!_live(run)) return false;
+        if (film.toTheKeys(_lengthOf(sound)) case final down?) {
+          await _waitFor(down, _filmLimit);
+          if (!_live(run)) return false;
+        }
         if (turn.opensMic && _micAllowed && ear is AudioRouteProbe) {
           referenceRoute = await _readRoute(ear as AudioRouteProbe);
           if (!_live(run)) return false;
         }
         var heard = false;
         try {
-          heard = await piano.play(sound);
+          heard = await piano.play(
+            sound,
+            onStarted: () {
+              if (_live(run)) film.sounding();
+            },
+          );
         } catch (_) {}
         if (!_live(run)) return false;
         // Natural completion says the reference was heard, not that the
@@ -367,6 +668,7 @@ class JuryController extends ChangeNotifier {
         await _stopPiano();
         if (!_live(run)) return false;
         if (!heard) {
+          film.listen();
           _set(() => _phase = JuryPhase.soundFailed);
           if (!_live(run)) return false;
           final cue = await _wait();
@@ -378,13 +680,19 @@ class JuryController extends ChangeNotifier {
       }
       _set(() => _phase = JuryPhase.handover);
       if (!_live(run)) return false;
-      await _wait(step.sound == null ? breath : settle, false);
-      if (!_live(run)) return false;
+      if (step.sound == null) {
+        film.listen();
+      } else {
+        _lookUp(run);
+        await _wait(settle, false);
+        if (!_live(run)) return false;
+      }
+      _prepareNext();
       if (referenceRoute != null) {
         final answerRoute = await _readRoute(ear as AudioRouteProbe);
         if (!_live(run)) return false;
-        if (answerRoute.signature != referenceRoute.signature) {
-          pause();
+        if (_moved(referenceRoute, answerRoute)) {
+          pause(newDevice: true);
           return false;
         }
       }
@@ -392,14 +700,153 @@ class JuryController extends ChangeNotifier {
       if (!_live(run)) return false;
       if (cue == _Cue.again) {
         _askedAgain.add(_index);
+        _readings.remove(_index);
+        _hint = null;
         if (!await _say(JuryLine.p04, run)) return false;
         continue;
       }
       if (turn == JuryTurn.singPiece) _cut = cue == _Cue.time;
       _gone.add(step.section);
-      if (_heardAnswer) _answered.add(step.section);
-      return true;
+      if (_heardAnswer && turn != JuryTurn.singLower) {
+        _answered.add(step.section);
+      }
+      _settled = true;
+      final (:refused, :right) = await _takeIn(step, run);
+      if (!_live(run)) return false;
+      if (refused == null) {
+        if (right != null) await _react(right);
+        return _live(run);
+      }
+      final asked = _reasked[_index] ?? 0;
+      if (asked == reasks) {
+        if (turn == JuryTurn.singPiece) _pieceUnheard = true;
+        return _say(JuryLine.y14, run);
+      }
+      _reasked[_index] = asked + 1;
+      if (_silent) {
+        _unheard++;
+      } else {
+        _clapsRefused.add(_index);
+      }
+      _settled = false;
+      _hint = refused;
+      final words = refused == JuryHint.listenFirst
+          ? JuryLine.y07
+          : JuryLine.y15;
+      if (!await _say(words, run, thenTurn: step.sound == null)) return false;
     }
+  }
+
+  /// The pianist looks up while the microphone opens: the learner need not
+  /// wait for his head. Both listen once he has.
+  void _lookUp(int run) {
+    final up = film.fromTheKeys();
+    if (up == null) return film.listen();
+    void listen() {
+      if (_live(run) &&
+          (_phase == JuryPhase.handover || _phase == JuryPhase.turn)) {
+        film.listen();
+      }
+    }
+
+    up
+        .timeout(_filmLimit, onTimeout: () {})
+        .then((_) => listen(), onError: (Object _) => listen());
+  }
+
+  /// Whether another device came in between. An iPhone names no input until
+  /// the microphone was opened for the first time; one that only then gets a
+  /// name is the phone that was there all along.
+  static bool _moved(AudioRouteSnapshot before, AudioRouteSnapshot now) =>
+      before.signature != now.signature &&
+      !(before.input == AudioRouteKind.unknown &&
+          before.output != AudioRouteKind.unknown &&
+          before.output == now.output &&
+          before.certainty == now.certainty);
+
+  /// Reads the answer just given. [JuryHint] says that it cannot be used and
+  /// why; `right` whether all of it was, null when nobody waits for that.
+  Future<({JuryHint? refused, bool? right})> _takeIn(
+    JuryStep step,
+    int run,
+  ) async {
+    final heard = _heard;
+    _heard = null;
+    if (heard == null || JuryTask.of(step) == null) {
+      return (refused: null, right: null);
+    }
+    if (_silent) {
+      _keep(_index, JuryMark.none(JuryMarkStatus.unheard, heard.source));
+      return (refused: JuryHint.closer, right: null);
+    }
+    final reading = _read(step, heard);
+    // Nobody knows the notes of the learner's own piece.
+    if (step.sound == null) return (refused: null, right: null);
+    _set(() => _phase = JuryPhase.reaction);
+    if (!_live(run)) return (refused: null, right: null);
+    JuryReading? read;
+    await _waitFor(reading.then((r) => read = r), _readingLimit);
+    // Late: the exam goes on, and the answer still counts in the end.
+    final mark = read;
+    if (mark is! JuryMark) return (refused: null, right: false);
+    return (
+      refused: !step.turn!.claps || mark.status == JuryMarkStatus.failed
+          ? null
+          : mark.status != JuryMarkStatus.measured
+          ? JuryHint.clapClearly
+          : mark.unrelated
+          ? JuryHint.listenFirst
+          : null,
+      right: mark.full,
+    );
+  }
+
+  /// A nod when all of it was right, nothing otherwise: no face says "wrong".
+  Future<void> _react(bool right) async {
+    if (right) _set(() => _nodding = true);
+    if ((right ? film.nod() : null) case final nod?) {
+      await _waitFor(nod, _filmLimit);
+    } else {
+      await _wait(calm, false);
+    }
+    _set(() => _nodding = false);
+  }
+
+  /// Reads an answer while the exam goes on, one at a time.
+  Future<JuryReading?> _read(JuryStep step, JuryHeard heard) {
+    final task = JuryTask.of(step)!;
+    final index = _index;
+    _unread++;
+    final reading = _reading.then<JuryReading?>((_) async {
+      if (_closed) return null;
+      JuryReading reading;
+      try {
+        reading = await measure(task, heard.inRoom(_roomDb));
+      } catch (_) {
+        reading = JuryMark.none(JuryMarkStatus.failed, heard.source);
+      }
+      _set(() {
+        _unread--;
+        _keep(index, reading);
+      });
+      return reading;
+    });
+    _reading = reading;
+    return reading;
+  }
+
+  /// Asked again, an answer that cannot be measured does not take the place
+  /// of one that was.
+  void _keep(int index, JuryReading reading) {
+    bool measured(JuryReading? r) =>
+        r is PieceReading ||
+        (r is JuryMark && r.status == JuryMarkStatus.measured);
+    if (!measured(reading)) {
+      if (measured(_readings[index])) return;
+    } else if (reading.roomDb case final room?) {
+      _roomDb = _roomDb == null || room < _roomDb! ? room : _roomDb;
+    }
+    _readings[index] = reading;
   }
 
   Future<AudioRouteSnapshot> _readRoute(AudioRouteProbe probe) async {
@@ -410,20 +857,54 @@ class JuryController extends ChangeNotifier {
     }
   }
 
-  Future<bool> _say(JuryLine line, int run) async {
+  /// One line; false when it was cut off. [thenTurn]: the learner answers
+  /// right after it, without a pause.
+  Future<bool> _say(
+    JuryLine line,
+    int run, {
+    VoidCallback? meanwhile,
+    bool thenTurn = false,
+  }) async {
     _set(() {
       _phase = JuryPhase.speaking;
       _line = line;
     });
     if (!_live(run)) return false;
+    final from = _clock();
+    final film = this.film.say(line);
+    meanwhile?.call();
     // The second tap of a double tap must not skip what comes next.
     await _wait(breath, false);
     if (!_live(run)) return false;
-    await _wait(holdLines ? null : line.reading);
+    _Cue? cue;
+    if (holdLines) {
+      cue = await _wait();
+    } else {
+      var said = false;
+      if (film != null) {
+        cue = await _waitFor(
+          film.then((whole) => said = whole),
+          line.reading + _sayingLimit,
+          true,
+        );
+        if (!_live(run)) return false;
+      }
+      // Without its film the line is there to be read.
+      final left = film == null
+          ? line.reading
+          : line.reading - (_clock() - from);
+      if (!said && cue != _Cue.tap && left > Duration.zero) {
+        cue = await _wait(left);
+      }
+    }
     if (!_live(run)) return false;
+    // Not back to listening yet: between two lines the head would jump there
+    // and back. The learner's turn makes them listen.
+    this.film.hold();
     _set(() => _line = null);
     if (!_live(run)) return false;
-    await _wait(breath, false);
+    // After a tap there may be a second one.
+    if (!thenTurn || cue == _Cue.tap) await _wait(breath, false);
     return _live(run);
   }
 
@@ -437,12 +918,17 @@ class JuryController extends ChangeNotifier {
     var open = false;
     _captureFailed = false;
     _heardAnswer = false;
-    if (turn.opensMic && _micAllowed) {
+    _heard = null;
+    _silent = false;
+    _touchedAt = null;
+    final piece = turn == JuryTurn.singPiece;
+    // A screen reader's own voice would pass for the name.
+    if (turn.opensMic && _micAllowed && !(turn.spoken && holdLines)) {
       _captureStartingRun = run;
       var routeChanged = false;
       try {
         try {
-          await (_opening = ear.open());
+          await (_opening = ear.open(keep: turn.measured));
         } finally {
           _opening = null;
         }
@@ -452,7 +938,7 @@ class JuryController extends ChangeNotifier {
           // This read must not delay closing the already open microphone.
           final openedRoute = await _readRoute(ear as AudioRouteProbe);
           if (!_live(run)) return _Cue.dropped;
-          routeChanged = openedRoute.signature != referenceRoute.signature;
+          routeChanged = _moved(referenceRoute, openedRoute);
         }
         // A stream can terminate before the native start future settles.
         // Do not publish a live microphone for that failed attempt.
@@ -460,6 +946,7 @@ class JuryController extends ChangeNotifier {
         if (!open && _live(run)) await _shut();
       } catch (_) {
         // This turn goes on without it; the next one tries again.
+        _captureFailed = true;
         if (_live(run)) await _shut();
       } finally {
         if (_captureStartingRun == run) _captureStartingRun = null;
@@ -467,27 +954,21 @@ class JuryController extends ChangeNotifier {
       // Whoever cut it off closes the microphone, see [_shut].
       if (!_live(run)) return _Cue.dropped;
       if (routeChanged) {
-        pause();
+        pause(newDevice: true);
         return _Cue.dropped;
       }
     }
     StreamSubscription<double>? levels;
-    final end = AnswerEndDetector(claps: turn.claps);
+    final end = AnswerEndDetector(claps: turn.claps, speech: turn.spoken);
     final from = _clock();
     if (open) {
-      void loseLevels() {
-        if (_live(run)) _captureLost();
-      }
-
-      levels = ear.levelDb.listen(
-        (db) {
-          if (!_live(run) || !_micOpen || _captureFailed) return;
-          level.value = db;
-          if (end.add(_clock() - from, db)) _give(_Cue.tap);
-        },
-        onError: (Object _) => loseLevels(),
-        onDone: loseLevels,
-      );
+      levels = _followLevel(run, (db) {
+        // A pause inside the piece is not its end.
+        if (end.add(_clock() - from, db) && !turn.ownPiece) {
+          _touchedAt = null;
+          _give(_Cue.tap);
+        }
+      });
     }
     _set(() {
       _phase = JuryPhase.turn;
@@ -497,22 +978,67 @@ class JuryController extends ChangeNotifier {
       levels?.cancel().ignore();
       return _Cue.dropped;
     }
+    Timer? silence;
+    void look() {
+      if (!_live(run) || !_micOpen || _captureFailed) return;
+      final heard = ear.heard();
+      if (heard == null ||
+          soundHeard(heard.samples, heard.sampleRateHz) != false) {
+        return;
+      }
+      if (end.quiet) return _give(_Cue.silence);
+      // Someone may be starting this very moment.
+      silence = Timer(const Duration(seconds: 1), look);
+    }
+
+    // With a screen reader the learner needs their own time.
+    if (open && !holdLines) silence = Timer(turn.silence, look);
     var cue = open && _captureFailed
         ? _Cue.time
-        : await _wait(open ? micLimit : _limitOf(turn));
+        : await _wait(
+            !open || piece || turn.spoken
+                ? _limitOf(turn)
+                : turn.ownPiece
+                ? lowerLimit
+                : micLimit,
+          );
+    silence?.cancel();
     levels?.cancel().ignore();
     if (!_live(run)) return _Cue.dropped;
+    if (piece && open && _captureFailed) {
+      // The recorder gave up, the singer did not: the jury listens on.
+      await _shut();
+      if (!_live(run)) return _Cue.dropped;
+      open = false;
+      final left = turn.limit! - (_clock() - from);
+      cue = await _wait(left.isNegative ? Duration.zero : left);
+      if (!_live(run)) return _Cue.dropped;
+    }
+    final longEnough = cue == _Cue.time || _clock() - from >= pieceAtLeast;
     if (!open) {
-      _heardAnswer =
-          turn == JuryTurn.singPiece &&
-          (cue == _Cue.time || _clock() - from >= pieceAtLeast);
+      _heardAnswer = piece && longEnough;
       return cue;
+    }
+    var heard = ear.heard();
+    if (_touchedAt case final at? when cue == _Cue.tap) {
+      heard = heard?.without(_clock() - at);
     }
     await _shut();
     if (!_live(run)) return _Cue.dropped;
     // An invalidated stream is not completion evidence, even if it had
     // already emitted enough levels to look like an answer.
-    _heardAnswer = !_captureFailed && end.heardAnswer;
+    if (!_captureFailed) {
+      _heard = heard;
+      _silent =
+          heard != null &&
+          soundHeard(heard.samples, heard.sampleRateHz) == false;
+      _heardAnswer =
+          turn.measured &&
+          end.heardAnswer &&
+          !_silent &&
+          (!piece || longEnough);
+    }
+    if (piece || turn.spoken) return cue;
     // Still singing, or still thinking: the app stopped listening, not they.
     if (cue == _Cue.time) cue = await _wait();
     return cue;
@@ -533,6 +1059,7 @@ class JuryController extends ChangeNotifier {
       if (_closed) rethrow;
       ++_run;
       _give(_Cue.dropped);
+      film.hush();
       _set(() {
         _pianoCleanupFailed = true;
         _phase = JuryPhase.paused;
@@ -560,6 +1087,7 @@ class JuryController extends ChangeNotifier {
       if (_closed) rethrow;
       ++_run;
       _give(_Cue.dropped);
+      film.hush();
       _set(() {
         _micCleanupFailed = true;
         _micOpen = false;
@@ -583,6 +1111,22 @@ class JuryController extends ChangeNotifier {
     _timer?.cancel();
     if (limit != null) _timer = Timer(limit, () => _end(_Cue.time));
     return waiting.future;
+  }
+
+  /// Waits for [done], at most [limit]: whatever hangs, the exam goes on.
+  Future<_Cue> _waitFor(
+    Future<void> done,
+    Duration limit, [
+    bool tappable = false,
+  ]) {
+    final cue = _wait(limit, tappable);
+    final mine = _waiting;
+    void end() {
+      if (identical(_waiting, mine)) _end(_Cue.time);
+    }
+
+    done.then((_) => end(), onError: (Object _) => end());
+    return cue;
   }
 
   bool _tappable = false;

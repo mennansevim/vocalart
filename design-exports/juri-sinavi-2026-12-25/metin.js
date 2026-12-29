@@ -2,32 +2,31 @@
 // Dosya adı = klip adı: klipler/A01-karsilama.mp4. Yoksa yer tutucu görünür.
 const SOZ = {
   // A: karşılayan üye
-  'A01-karsilama': 'Merhaba, hoş geldin. Adını alalım.',
-  'A02-siralama': 'Teşekkürler. Önce piyanodan sesler duyacaksın, sonra bir ezgi ve ritim.',
-  'A03-eser-haberi': 'En sonda hazırladığın eseri dinleyeceğiz.',
-  'A04-rahatla': 'Acelemiz yok. Rahat bir duruş al, hazır olunca başlayalım.',
-  'A05-ezgiye-gecis': 'Güzel, devam ediyoruz. Bir nefes al, sırada ezgi var.',
-  'A05b-ezgiye-gecis-notr': 'Bu bölüm bitti. Bir nefes al, sırada ezgi var.',
-  'A06-esere-gecis': 'Güzel, işitme bölümü bitti. Şimdi eserini dinleyelim. Ne söyleyeceksin?',
-  'A06b-esere-gecis-notr': 'İşitme bölümü bitti. Şimdi eserini dinleyelim. Ne söyleyeceksin?',
-  'A07-esere-basla': 'Teşekkürler. Hazır olunca başla.',
-  'A08-eser-yeterli': 'Teşekkürler, bu kadarı yeterli.',
+  'A01-karsilama': 'Merhaba, hoş geldiniz. Sesinizi ve ses sınırlarınızı daha iyi tanımak için kısa bir ses testi yapacağız.',
+  'A01b-adiniz': 'Sizi tanıyabilir miyiz? Adınız nedir?',
+  'A02-siralama': 'Teşekkür ederiz. Önce piyanodan sesler duyacaksınız, ardından bir ezgi ve ritimler gelecek.',
+  'A03-eser-haberi': 'Son olarak hazırladığınız eseri dinleyeceğiz.',
+  'A04-rahatla': 'Acelemiz yok. Rahat bir duruş alın, hazır olduğunuzda başlayalım.',
+  'A05-ezgiye-gecis': 'Teşekkürler. Bir nefes alın lütfen, şimdi ezgiye geçiyoruz.',
+  'A06-esere-gecis': 'Teşekkürler, işitme bölümünü tamamladık. Bize hangi eseri seslendireceksiniz?',
+  'A07-esere-basla': 'Teşekkürler. Hazır olduğunuzda başlayabilirsiniz.',
+  'A08-eser-yeterli': 'Teşekkür ederiz, bu kadarı yeterli.',
   'A09-eser-bitti': 'Teşekkür ederiz.',
-  'A10-kapanis': 'Teşekkür ederiz, sınavın bitti. Geçmiş olsun.',
+  'A10-kapanis': 'Sınavınız tamamlandı. Katıldığınız için teşekkür ederiz, geçmiş olsun.',
   // P: piyanodaki üye
-  'P01-tek-ses': 'Tek seslerle başlıyorum. Ses bitince “na” ile söyle.',
-  'P02-ikincisi': 'İkincisi.',
-  'P03-sonuncusu': 'Ve sonuncusu.',
-  'P04-tekrar': 'Tabii, bir kez daha çalıyorum.',
-  'P05-ezgi': 'Kısa bir ezgi çalacağım. Sonuna kadar dinle, sonra söyle.',
-  'P06-ritim': 'Şimdi ritim. Dinle, sonra alkışla.',
-  'P07-aksak': 'Bu aksak, beş sekizlik. Dinle, sonra alkışla.',
-  'P08-ses-alistirmasi': 'Şimdi kısa bir ses alıştırması. Beş ses çıkıp ineceğiz, benden sonra söyle.',
-  'P09-yarim-ses': 'Yarım ses yukarıdan.',
-  'P10-daha-pesten': 'Eserinin başını bir de daha pesten söyler misin? Rahat ettiğin yerden başla.',
-  'P11-iki-ses': 'Şimdi iki ses birlikte. Önce kalın olanı söyle.',
-  'P12-uc-ses': 'Üç ses. Yine kalından inceye.',
-  'P13-dort-ses': 'Son olarak dört ses.',
+  'P01-tek-ses': 'Tek seslerle başlıyoruz. Ses bitince “na” hecesiyle tekrarlayın lütfen.',
+  'P02-ikincisi': 'Şimdi ikinci ses.',
+  'P03-sonuncusu': 'Ve son ses.',
+  'P04-tekrar': 'Elbette, bir kez daha çalıyorum.',
+  'P05-ezgi': 'Şimdi kısa bir ezgi çalacağım. Sonuna kadar dinleyin, ardından aynısını söyleyin lütfen.',
+  'P06-ritim': 'Şimdi bir ritim. Önce dinleyin, sonra alkışla aynısını yapın.',
+  'P07-aksak': 'Bu ritim aksak, beş sekizlik. Önce dinleyin, sonra alkışla aynısını yapın.',
+  'P08-ses-alistirmasi': 'Şimdi kısa bir ses alıştırması yapacağız. Beş ses çıkıp ineceğiz, benden sonra tekrarlayın lütfen.',
+  'P09-yarim-ses': 'Şimdi yarım ses yukarıdan.',
+  'P10-daha-pesten': 'Eserinizin başını bir de daha pesten söyler misiniz? Rahat ettiğiniz yerden başlayabilirsiniz.',
+  'P11-iki-ses': 'Şimdi iki sesi birlikte çalacağım. Önce kalın olanı, sonra ince olanı söyleyin lütfen.',
+  'P12-uc-ses': 'Şimdi üç ses. Yine kalından inceye doğru söyleyin lütfen.',
+  'P13-dort-ses': 'Son olarak dört ses. Aynı şekilde, kalından inceye doğru ilerleyeceğiz.',
 };
 // Piyano kayıtları gelene kadar provada kullanılmayanlar.
 const SONRA = ['P11-iki-ses', 'P12-uc-ses', 'P13-dort-ses'];
@@ -37,6 +36,7 @@ const DONGU = {
   'A-dinliyor': ['Seni dinliyor'],
   'A-yaziyor': ['Not alıyor'],
   'P-dinliyor': ['Seni dinliyor'],
+  'P-caliyor': ['Tuşlara bakıp çalıyor'],
 };
 
 const KISI = { A: { ad: 'Karşılayan üye' }, P: { ad: 'Piyanodaki üye' } };

@@ -7,6 +7,9 @@ Prova: `design-exports/juri-sinavi-2026-12-25/index.html` (`design-exports` sunu
 istemler aynı klasörde `klipler.html`.
 Eğitimci görmedi.
 
+**29 Aralık 2026:** Videolu gerçekçi jüri uygulamaya taşındı (commit yok). Güncel durum ve kararlar:
+`JURI_SINAVI_DEVIR_2026-12-25.md`. Aşağıdaki metin ilk önerinin kaydıdır; söz, sıra ve puan konusunda geçerli olan devir notudur.
+
 Araştırma notları (kaynak bağlantılarıyla), `docs/research/research_notes/Konservatuvar jüri sınavı simülasyonu/`:
 `resmi_kilavuzlar.md` · `sinav_odasi_video_anlatim.md` · `juri_canlandirma_yollari.md` · `benzer_simulatorler.md`
 
@@ -89,6 +92,8 @@ Metinler özgündür, hiçbir videodan alınmadı. **A:** karşılayan üye. **P
 Uygulama konuşmayı anlamaz: ad ve eser soruları kısa bir süre bekler ya da dokunuşla geçer, söylenen
 kaydedilmez. İki ses satırları kayıtlar gelince (4. adım) açılır.
 
+> (Bu örnek ilk taslaktır. 29 Aralık 2026'dan beri jüri "siz" der; güncel sözler `metin.js` içinde.)
+>
 > **A:** Merhaba, hoş geldin. Adını alalım… Teşekkürler.
 > **A:** Önce piyanodan sesler duyacaksın, sonra bir ezgi ve ritim. En sonda eserini dinleyeceğiz.
 > **A:** Acelemiz yok. Rahat bir duruş al, hazır olunca başlayalım.
@@ -142,9 +147,13 @@ sonucu tahmin eder" denmez.
 
 ## 7. Sınav sonrası
 
-Puan yok. Özet şunları gösterir: yapılan bölümler, kaç kez tekrar istendiği, öğrencinin kendi gözlemi.
-Zorlanılan bölüm için ilgili çalışmaya gidilir. Eser bugünkü gibi kaydedilmez ve ölçülmez; kendi kaydını
-dinleme ayrı bir iş ve ayrı onay konusudur (kullanıcılar 18 yaş altı olabilir).
+**29 Aralık 2026, kullanıcı kararı:** sınavın sonunda yüzdeli sonuç ve hataların dökümü var; jüri sınav sırasında yine yorum
+yapmaz. Özet tek ses, ezgi, ritim ve ses genişliğini ölçer: doğru, yanlış, başka oktav, eksik, fazla. Genel yüzde bu dört bölümün
+ortalamasıdır ve gerçek seslerle doğrulanana kadar "deneme" etiketi taşır. Ölçülemeyen cevap sıfır sayılmaz.
+
+Eser telefonda dinlenir, kaydedilmez. Notaları bilinmediği için yüzde verilmez; duraklar, duraksız en uzun söyleyiş, uzun
+seslerdeki oynama ve aralık gösterilir. Yanlış nota ve oktav için eserin notaları gerekir (karar açık). Kendi kaydını dinleme ayrı
+bir iş ve ayrı onay konusudur (kullanıcılar 18 yaş altı olabilir).
 
 ## 8. Adımlar
 
@@ -164,6 +173,6 @@ dinleme ayrı bir iş ve ayrı onay konusudur (kullanıcılar 18 yaş altı olab
 | K1 | Karakterler yapay zekâ klibi mi, gerçek oyuncu mu? | **Karar (kullanıcı, 25 Aralık): yapay zekâ; klipleri kullanıcı üretecek** |
 | K2 | Hangi sınav temel alınsın? | Konservatuvar ilk aşaması, müzik öğretmenliği ve GSL'nin ortak çekirdeği; opera/şan aşamaları sonra |
 | K3 | Soru tekrarı | Bir kez istenebilir; "tekrar yok" zor ayarı |
-| K4 | "Daha pesten söyle" | **Karar (kullanıcı, 25 Aralık): sözüyle onaylandı**, ses genişliği alıştırmasından sonra. Eğitimci görüşü açık |
+| K4 | "Daha pesten söyle" | **Karar (kullanıcı, 25 Aralık): sözüyle onaylandı.** Yeri 29 Aralık'ta değişti: eser biter bitmez, ses genişliği alıştırmasından önce. Eğitimci görüşü açık |
 | K5 | "Güzel, devam" | **Karar (kullanıcı, 25 Aralık): bölüm aralarında**, yanıttan bağımsız |
 | K6 | Kadraj | **Karar (kullanıcı, 25 Aralık): ikisi yan yana, hep karşında** |

@@ -36,6 +36,7 @@ class PluginAudioLabBackend
   PluginAudioLabBackend({
     this.livePcm = false,
     this.voiceProcessing = false,
+    this.captureSeconds = _maxPcmBytes ~/ (_rateHz * 2),
     AudioSessionPort? session,
   }) : _session = session ?? PlatformAudioSession.instance;
 
@@ -43,10 +44,14 @@ class PluginAudioLabBackend
   final AudioSessionPort _session;
   final bool livePcm;
   final bool voiceProcessing;
+
+  /// The longest [livePcm] capture before it fails. Past the default only
+  /// [liveSamples] can be used: [stopCapture] reads no longer recording.
+  final int captureSeconds;
   static const _rateHz = 48000;
   final _live = StreamController<List<double>>.broadcast();
   StreamSubscription<Uint8List>? _pcmSubscription;
-  final _pcm = LivePcmBuffer(maxBytes: _maxPcmBytes);
+  late final _pcm = LivePcmBuffer(maxBytes: captureSeconds * _rateHz * 2);
   bool _streamFailed = false;
   bool _stoppingStream = false;
 

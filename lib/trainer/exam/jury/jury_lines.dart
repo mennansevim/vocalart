@@ -10,7 +10,8 @@ enum Juror {
 
   const Juror(this.code);
 
-  /// First letter of this juror's clip names.
+  /// First letter of this juror's clip names. What the pianist says between
+  /// the questions starts with a Y.
   final String code;
 
   String get title => switch (this) {
@@ -19,103 +20,123 @@ enum Juror {
   };
 }
 
-/// What the jury says. The Turkish words were approved by the user on
-/// 2026-12-25 and are not to be reworded; their source is
-/// `design-exports/juri-sinavi-2026-12-25/metin.js` (`jury_steps_test`
-/// compares the two). The English ones are drafts. [clip] names the video
-/// that will carry the line one day.
+/// What the jury says, friendly and in "sen". The Turkish words are the ones
+/// spoken in the clips and are not to be reworded; their source is
+/// `design-exports/juri-sinavi-2026-12-25/metin2.js` (`jury_steps_test`
+/// compares the two). The English ones are drafts, shown as subtitles: the
+/// clips speak Turkish. [clip] names the film in `assets/jury`.
 ///
-/// The neutral lines A05b and A06b are not used, and P11–P13 wait for the
-/// two, three and four-note piano recordings.
+/// P11–P13 wait for the two, three and four-note piano recordings.
 enum JuryLine {
   a01(
     'A01-karsilama',
-    'Merhaba, hoş geldin. Adını alalım.',
-    'Hello, welcome. Your name, please.',
+    'Merhaba, hoş geldin! Bugün seninle tanışacağımız için çok mutluyuz. Sesini ve ses sınırlarını tanımak için kısa bir ses testi yapacağız.',
+    'Hello, welcome! We are so happy to meet you today. We will do a short voice test, to get to know your voice and its limits.',
+  ),
+  a01b(
+    'A01b-adiniz',
+    'Önce tanışalım, adın ne?',
+    'Let us get to know each other first: what is your name?',
   ),
   a02(
     'A02-siralama',
-    'Teşekkürler. Önce piyanodan sesler duyacaksın, sonra bir ezgi ve ritim.',
-    'Thank you. First you will hear notes from the piano, then a melody and '
-        'a rhythm.',
+    'Çok memnun olduk! Önce piyanodan sesler duyacaksın, ardından bir ezgi ve ritimler gelecek.',
+    'Very nice to meet you! First you will hear notes from the piano, then a melody and rhythms will follow.',
   ),
   a03(
     'A03-eser-haberi',
-    'En sonda hazırladığın eseri dinleyeceğiz.',
-    'At the end we will listen to the piece you prepared.',
+    'Son olarak da hazırladığın eseri dinleyeceğiz, merakla bekliyoruz.',
+    'At the end we will listen to the piece you have prepared; we are looking forward to it.',
   ),
   a04(
     'A04-rahatla',
-    'Acelemiz yok. Rahat bir duruş al, hazır olunca başlayalım.',
-    'There is no hurry. Stand comfortably; we start when you are ready.',
+    'Hiç acelemiz yok. Omuzlarını bırak, rahatla, hazır olunca başlayalım.',
+    'There is no hurry at all. Let your shoulders go and relax; we will start when you are ready.',
   ),
   a05(
     'A05-ezgiye-gecis',
-    'Güzel, devam ediyoruz. Bir nefes al, sırada ezgi var.',
-    'Good, let us go on. Take a breath; the melody is next.',
+    'Teşekkürler! Rahat bir nefes al, sırada ezgi var.',
+    'Thank you! Take an easy breath, the melody is next.',
   ),
   a06(
     'A06-esere-gecis',
-    'Güzel, işitme bölümü bitti. Şimdi eserini dinleyelim. Ne söyleyeceksin?',
-    'Good, the listening part is over. Now your piece. What will you sing?',
+    'Teşekkürler, işitme bölümü bitti! Şimdi sıra senin eserinde. Bize ne söyleyeceksin?',
+    'Thank you, the listening part is over! Now it is time for your piece. What will you sing for us?',
   ),
   a07(
     'A07-esere-basla',
-    'Teşekkürler. Hazır olunca başla.',
-    'Thank you. Begin when you are ready.',
+    'Teşekkürler! Sahne senin, hazır olunca başla.',
+    'Thank you! The stage is yours, begin when you are ready.',
   ),
   a08(
     'A08-eser-yeterli',
-    'Teşekkürler, bu kadarı yeterli.',
-    'Thank you, that is enough.',
+    'Teşekkür ederiz! Burada durabiliriz, bu kadarı yeterli.',
+    'Thank you! We can stop here, that is enough.',
   ),
-  a09('A09-eser-bitti', 'Teşekkür ederiz.', 'Thank you.'),
+  a09('A09-eser-bitti', 'Çok teşekkür ederiz!', 'Thank you very much!'),
   a10(
     'A10-kapanis',
-    'Teşekkür ederiz, sınavın bitti. Geçmiş olsun.',
-    'Thank you, your exam is over. Well done for getting through it.',
+    'Ve bitti! Bizimle olduğun için çok teşekkürler. Geçmiş olsun, kendine iyi bak!',
+    'And that is it! Thank you so much for being with us. Well done for getting through it, take care!',
   ),
   p01(
     'P01-tek-ses',
-    'Tek seslerle başlıyorum. Ses bitince “na” ile söyle.',
-    'I will start with single notes. When the note ends, sing it on “na”.',
+    'Selam! Tek seslerle başlıyoruz. Ses bitince “na” hecesiyle tekrarlayabilirsin, olur mu?',
+    'Hi! We are starting with single notes. When the note ends you can repeat it on “na”, all right?',
   ),
-  p02('P02-ikincisi', 'İkincisi.', 'The second one.'),
-  p03('P03-sonuncusu', 'Ve sonuncusu.', 'And the last one.'),
+  p02(
+    'P02-ikincisi',
+    'Hadi, ikinci sese geçelim.',
+    'Come on, let us move to the second note.',
+  ),
+  p03('P03-sonuncusu', 'Ve son ses geliyor.', 'And here comes the last note.'),
   p04(
     'P04-tekrar',
-    'Tabii, bir kez daha çalıyorum.',
-    'Of course, I will play it once more.',
+    'Tabii ki, hemen bir daha çalıyorum.',
+    'Of course, I am playing it once more right away.',
   ),
   p05(
     'P05-ezgi',
-    'Kısa bir ezgi çalacağım. Sonuna kadar dinle, sonra söyle.',
-    'I will play a short melody. Listen to the end, then sing it.',
+    'Şimdi kısa bir ezgi çalacağım. Sonuna kadar dinle, ardından aynısını sen söyle.',
+    'Now I will play a short melody. Listen to the end, then sing the same yourself.',
   ),
   p06(
     'P06-ritim',
-    'Şimdi ritim. Dinle, sonra alkışla.',
-    'Now a rhythm. Listen, then clap it.',
+    'Sıra ritimde! Önce dinle, sonra alkışla aynısını yap.',
+    'Rhythm is next! Listen first, then clap the same.',
   ),
   p07(
     'P07-aksak',
-    'Bu aksak, beş sekizlik. Dinle, sonra alkışla.',
-    'This one is uneven, in five-eight. Listen, then clap it.',
+    'Bu seferki aksak bir ritim, beş sekizlik. Yine önce dinle, sonra alkışla aynısını yap.',
+    'This one is an uneven rhythm, in five-eight. Again listen first, then clap the same.',
   ),
   p08(
     'P08-ses-alistirmasi',
-    'Şimdi kısa bir ses alıştırması. Beş ses çıkıp ineceğiz, benden sonra '
-        'söyle.',
-    'Now a short vocal exercise. We go up five notes and back down; sing it '
-        'after me.',
+    'Şimdi birlikte küçük bir ses alıştırması yapalım. Beş ses çıkıp ineceğiz, benden sonra tekrarla.',
+    'Now let us do a little vocal exercise together. We go up five notes and back down; repeat after me.',
   ),
-  p09('P09-yarim-ses', 'Yarım ses yukarıdan.', 'A semitone higher.'),
+  p09('P09-yarim-ses', 'Şimdi yarım ses yukarıdan.', 'Now a semitone higher.'),
   p10(
     'P10-daha-pesten',
-    'Eserinin başını bir de daha pesten söyler misin? Rahat ettiğin yerden '
-        'başla.',
-    'Would you sing the start of your piece again, lower? Begin where it is '
-        'comfortable.',
+    'Eserinin başını bir de daha pesten söyler misin? Sana rahat gelen yerden başlayabilirsin.',
+    'Would you sing the start of your piece once more, lower? You can begin where it is comfortable for you.',
+  ),
+
+  /// Said when the claps had nothing to do with the rhythm.
+  y07(
+    'Y07-pek-olmadi',
+    'Pek olmadı sanki. Bir daha dinleyelim mi?',
+    'That was not quite it. Shall we listen once more?',
+  ),
+
+  /// Said when asking again twice did not help.
+  y14('Y14-olsun-devam', 'Olsun, devam edelim.', 'Never mind, let us go on.'),
+
+  /// Said when no answer was heard.
+  y15(
+    'Y15-duyamadim',
+    'Seni tam duyamadım. Bir daha söyler misin?',
+    'I could not quite hear you. Would you do it once more?',
   );
 
   const JuryLine(this.clip, this.wordsTr, this.wordsEn);
@@ -126,6 +147,6 @@ enum JuryLine {
   Juror get speaker =>
       clip.startsWith(Juror.greeter.code) ? Juror.greeter : Juror.pianist;
 
-  /// How long the words stay up while there is no clip to speak them.
+  /// How long the words stay up when no clip speaks them.
   Duration get reading => Duration(milliseconds: 1100 + words.length * 80);
 }

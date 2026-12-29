@@ -8,490 +8,270 @@ import '../../../app/theme/resonia_theme.dart';
 import '../../../app/ui/jelly.dart' show JellyInk;
 import '../../../app/ui/stage_tone.dart';
 import '../../../domain/lang.dart';
-import '../../ui/audio_reactive_orb.dart' show emaStep, orbAmplitude;
-import '../../ui/kit.dart';
 import 'jury_lines.dart';
+import 'jury_player.dart';
 
-/// What a juror is seen doing. The two silent ones are loops; a spoken
-/// line has a clip of its own.
-enum JurorPose {
-  speaking(''),
-  listening('dinliyor'),
-  writing('yaziyor');
+/// How the picture moves from two jurors to one and back.
+const juryZoom = Duration(milliseconds: 500);
+const juryZoomCurve = Cubic(0.3, 0, 0.1, 1);
 
-  const JurorPose(this._clip);
-  final String _clip;
+const _photo = 'assets/jury';
 
-  /// The name of the clip that belongs here, as in the approved clip list
-  /// (`A-dinliyor`, `P01-tek-ses`).
-  String clipOf(Juror juror, JuryLine? line) =>
-      this == speaking && line != null ? line.clip : '${juror.code}-$_clip';
-}
+/// The exam room. Whoever speaks or plays fills it; on the learner's turn
+/// both jurors look at them side by side. Without films their photos stay.
+class JuryRoom extends StatelessWidget {
+  const JuryRoom({super.key, this.player, this.focus});
+  final JuryPlayer? player;
 
-/// The exam room: both jurors side by side, facing the learner all the time.
-///
-/// They are stand-ins, drawn without faces so nobody takes them for the
-/// final picture. The user makes the real clips; each place is keyed by the
-/// clip's name (`jury_clip_A-dinliyor`), which is where a video goes later.
-class JuryRoom extends StatefulWidget {
-  const JuryRoom({
-    super.key,
-    this.line,
-    this.greeter = JurorPose.listening,
-    this.pianist = JurorPose.listening,
-    this.moving = true,
-  });
-
-  /// What the speaking juror says.
-  final JuryLine? line;
-  final JurorPose greeter, pianist;
-
-  /// False while the exam is paused.
-  final bool moving;
+  /// Null: both, side by side.
+  final Juror? focus;
 
   @override
-  State<JuryRoom> createState() => _JuryRoomState();
-}
-
-class _JuryRoomState extends State<JuryRoom>
-    with SingleTickerProviderStateMixin {
-  late final Ticker _ticker;
-  final _seconds = ValueNotifier<double>(0);
-
-  @override
-  void initState() {
-    super.initState();
-    _ticker = createTicker((t) => _seconds.value = t.inMicroseconds / 1e6);
-  }
-
-  void _sync() {
-    final moves = widget.moving && !ResoniaMotion.reduced(context);
-    if (moves == _ticker.isActive) return;
-    moves ? _ticker.start() : _ticker.stop();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(JuryRoom old) {
-    super.didUpdateWidget(old);
-    _sync();
-  }
-
-  @override
-  void dispose() {
-    _ticker.dispose();
-    _seconds.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final stage = StageTheme.of(context);
-    Widget seat(Juror juror, JurorPose pose) => Expanded(
-      child: CustomPaint(
-        key: Key('jury_clip_${pose.clipOf(juror, widget.line)}'),
-        painter: _JurorPainter(juror, pose, stage, _seconds),
-        size: Size.infinite,
-      ),
-    );
-    return Semantics(
-      label: tr(
-        'Jüriden iki kişi karşında oturuyor',
-        'Two members of the jury sit in front of you',
-      ),
-      child: ExcludeSemantics(
-        child: ClipRect(
-          child: RepaintBoundary(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                seat(Juror.greeter, widget.greeter),
-                seat(Juror.pianist, widget.pianist),
-              ],
-            ),
+  Widget build(BuildContext context) => Semantics(
+    label: tr(
+      'Jüriden iki kişi karşında oturuyor',
+      'Two members of the jury sit in front of you',
+    ),
+    child: ExcludeSemantics(
+      child: LayoutBuilder(
+        builder: (context, box) => TweenAnimationBuilder<double>(
+          tween: Tween(
+            end: switch (focus) {
+              null => 0.5,
+              Juror.greeter => 1.0,
+              Juror.pianist => 0.0,
+            },
+          ),
+          duration: ResoniaMotion.of(context, juryZoom),
+          curve: juryZoomCurve,
+          builder: (context, share, _) => Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: box.maxWidth * share,
+                child: _Seat(Juror.greeter, player),
+              ),
+              Positioned(
+                right: 0,
+                top: 0,
+                bottom: 0,
+                width: box.maxWidth * (1 - share),
+                child: _Seat(Juror.pianist, player),
+              ),
+            ],
           ),
         ),
       ),
-    );
-  }
-}
-
-/// A few flat tones of the stage's own colour. A dark stage (the dark theme,
-/// the learner's turn) is lightened less, or its wall would turn grey.
-class _Ink {
-  factory _Ink(StageColors s) {
-    final light = math.pow(HSLColor.fromColor(s.lift).lightness / 0.66, 2);
-    Color pale(Color c, double t) =>
-        Color.lerp(c, Colors.white, (t * light).clamp(0, 1))!;
-    Color dim(Color c, double t) => Color.lerp(c, Colors.black, t)!;
-    return _Ink._(
-      wall: pale(s.lift, 0.42),
-      skin: pale(s.lift, 0.12),
-      hair: dim(s.deep, 0.34),
-      coat: dim(s.deep, 0.16),
-      knit: Color.lerp(s.field, s.lift, 0.18)!,
-      wood: dim(s.deep, 0.24),
-      piano: dim(s.deep, 0.56),
-      edge: Color.lerp(s.deep, s.lift, 0.3)!,
-      paper: pale(s.lift, 0.86),
-    );
-  }
-  const _Ink._({
-    required this.wall,
-    required this.skin,
-    required this.hair,
-    required this.coat,
-    required this.knit,
-    required this.wood,
-    required this.piano,
-    required this.edge,
-    required this.paper,
-  });
-  final Color wall, skin, hair, coat, knit, wood, piano, edge, paper;
-}
-
-/// One juror, from the waist up behind a table or a piano. Drawn on a square
-/// of 200 that stands on the bottom edge.
-class _JurorPainter extends CustomPainter {
-  _JurorPainter(this.juror, this.pose, this.stage, this.seconds)
-    : super(repaint: seconds);
-  final Juror juror;
-  final JurorPose pose;
-  final StageColors stage;
-  final ValueListenable<double> seconds;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-    final ink = _Ink(stage), t = seconds.value;
-    canvas.drawRect(Offset.zero & size, JellyInk.fill(ink.wall));
-    final unit = math.min(size.width / 118, size.height / 182);
-    canvas
-      ..save()
-      ..translate(size.width / 2, size.height)
-      ..scale(unit)
-      ..translate(0, -200);
-    // How far the wall shows on each side, in the drawing's own units.
-    final side = size.width / 2 / unit;
-    final breath = math.sin(t * 1.37) * 0.9;
-    canvas
-      ..save()
-      ..translate(0, breath);
-    juror == Juror.greeter ? _greeter(canvas, ink) : _pianist(canvas, ink);
-    _head(canvas, ink, t);
-    canvas.restore();
-    juror == Juror.greeter
-        ? _table(canvas, ink, side, t)
-        : _piano(canvas, ink, side);
-    canvas.restore();
-  }
-
-  void _shoulders(Canvas c, Color color) => c.drawPath(
-    Path()
-      ..moveTo(-52, 172)
-      ..cubicTo(-52, 118, -34, 108, -12, 100)
-      ..lineTo(12, 100)
-      ..cubicTo(34, 108, 52, 118, 52, 172)
-      ..close(),
-    JellyInk.fill(color),
-  );
-
-  void _greeter(Canvas c, _Ink ink) {
-    _shoulders(c, ink.coat);
-    c.drawPath(
-      Path()
-        ..moveTo(-12, 100)
-        ..lineTo(0, 132)
-        ..lineTo(12, 100)
-        ..close(),
-      JellyInk.fill(ink.paper),
-    );
-  }
-
-  void _pianist(Canvas c, _Ink ink) {
-    _shoulders(c, ink.knit);
-    c.drawPath(
-      Path()
-        ..moveTo(-12, 100)
-        ..lineTo(0, 113)
-        ..lineTo(12, 100)
-        ..close(),
-      JellyInk.fill(ink.paper),
-    );
-  }
-
-  void _head(Canvas c, _Ink ink, double t) {
-    final down = pose == JurorPose.writing;
-    c
-      ..drawRRect(
-        RRect.fromLTRBR(-9, 78, 9, 106, const Radius.circular(8)),
-        JellyInk.fill(Color.lerp(ink.skin, ink.hair, 0.2)!),
-      )
-      ..save()
-      ..translate(0, down ? 5 : 0);
-    if (pose == JurorPose.speaking) {
-      c
-        ..translate(0, 90)
-        ..rotate(math.sin(t * 4.2) * 0.018)
-        ..translate(0, -90 + math.sin(t * 5.1) * 0.9);
-    }
-    final greeter = juror == Juror.greeter;
-    if (greeter) {
-      // A bob: hair down to the jaw on both sides.
-      c.drawRRect(
-        RRect.fromLTRBAndCorners(
-          -29,
-          28,
-          29,
-          90,
-          topLeft: const Radius.circular(29),
-          topRight: const Radius.circular(29),
-          bottomLeft: const Radius.circular(10),
-          bottomRight: const Radius.circular(10),
-        ),
-        JellyInk.fill(ink.hair),
-      );
-    }
-    c.drawOval(
-      Rect.fromLTRB(-20, down ? 40 : 38, 20, 92),
-      JellyInk.fill(ink.skin),
-    );
-    if (greeter) {
-      c.drawPath(
-        Path()
-          ..moveTo(-21, 62)
-          ..cubicTo(-20, 36, 20, 34, 21, 62)
-          ..cubicTo(12, 58, 6, 52, 3, 46)
-          ..cubicTo(-3, 54, -12, 60, -21, 62)
-          ..close(),
-        JellyInk.fill(ink.hair),
-      );
-      final glasses = JellyInk.line(ink.hair, 2);
-      final y = down ? 70.0 : 66.0;
-      c
-        ..drawCircle(Offset(-9, y), 6.5, glasses)
-        ..drawCircle(Offset(9, y), 6.5, glasses)
-        ..drawLine(Offset(-2.5, y), Offset(2.5, y), glasses);
-    } else {
-      c
-        // Short hair, then a beard.
-        ..drawPath(
-          Path()
-            ..moveTo(-22, 60)
-            ..cubicTo(-26, 26, 26, 26, 22, 60)
-            ..cubicTo(18, 48, 12, 46, 0, 47)
-            ..cubicTo(-12, 46, -18, 48, -22, 60)
-            ..close(),
-          JellyInk.fill(ink.hair),
-        )
-        ..drawPath(
-          Path()
-            ..moveTo(-20, 70)
-            ..cubicTo(-19, 88, -10, 94, 0, 94)
-            ..cubicTo(10, 94, 19, 88, 20, 70)
-            ..cubicTo(14, 80, 8, 80, 0, 80)
-            ..cubicTo(-8, 80, -14, 80, -20, 70)
-            ..close(),
-          JellyInk.fill(ink.hair),
-        );
-    }
-    c.restore();
-  }
-
-  void _table(Canvas c, _Ink ink, double side, double t) {
-    c
-      ..drawRect(Rect.fromLTRB(-side, 164, side, 200), JellyInk.fill(ink.wood))
-      ..drawRect(Rect.fromLTRB(-side, 160, side, 166), JellyInk.fill(ink.edge))
-      ..drawPath(
-        Path()
-          ..moveTo(-24, 160)
-          ..lineTo(16, 160)
-          ..lineTo(20, 165)
-          ..lineTo(-30, 165)
-          ..close(),
-        JellyInk.fill(ink.paper),
-      );
-    // The writing hand, resting beside the paper otherwise.
-    final writes = pose == JurorPose.writing;
-    final x = writes ? 4 + math.sin(t * 7) * 3 : 30.0;
-    c
-      ..drawLine(
-        Offset(46, 158),
-        Offset(x + 6, 159),
-        JellyInk.line(ink.coat, 13),
-      )
-      ..drawCircle(Offset(x, 159), 6, JellyInk.fill(ink.skin));
-    if (writes) {
-      c.drawLine(
-        Offset(x - 5, 163),
-        Offset(x + 3, 146),
-        JellyInk.line(ink.piano, 2.4),
-      );
-    }
-  }
-
-  /// The hands stay behind the music stand: the piano is only heard.
-  void _piano(Canvas c, _Ink ink, double side) {
-    c
-      ..drawPath(
-        Path()
-          ..moveTo(-34, 128)
-          ..lineTo(34, 128)
-          ..lineTo(39, 158)
-          ..lineTo(-39, 158)
-          ..close(),
-        JellyInk.fill(ink.hair),
-      )
-      ..drawRect(
-        const Rect.fromLTRB(-29, 132, -1.5, 154),
-        JellyInk.fill(ink.paper),
-      )
-      ..drawRect(
-        const Rect.fromLTRB(1.5, 132, 29, 154),
-        JellyInk.fill(ink.paper),
-      )
-      ..drawRect(Rect.fromLTRB(-side, 162, side, 200), JellyInk.fill(ink.piano))
-      ..drawRect(Rect.fromLTRB(-side, 156, side, 163), JellyInk.fill(ink.edge));
-  }
-
-  @override
-  bool shouldRepaint(_JurorPainter old) =>
-      old.pose != pose || old.stage != stage || old.juror != juror;
-}
-
-/// The closed door of the exam room.
-class JuryDoor extends StatelessWidget {
-  const JuryDoor({super.key});
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(
-      painter: _DoorPainter(StageTheme.of(context)),
-      size: Size.infinite,
     ),
   );
 }
 
-class _DoorPainter extends CustomPainter {
-  _DoorPainter(this.stage);
-  final StageColors stage;
+/// One juror: the photo, the film before, and the film that fades in over it.
+class _Seat extends StatelessWidget {
+  const _Seat(this.juror, this.player);
+  final Juror juror;
+  final JuryPlayer? player;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-    final ink = _Ink(stage);
-    final floor = size.height - 26;
-    canvas
-      ..drawRect(Offset.zero & size, JellyInk.fill(ink.wall))
-      ..drawRect(
-        Rect.fromLTRB(0, floor, size.width, size.height),
-        JellyInk.fill(ink.edge),
-      );
-    final height = math.min(floor - 12, size.width * 0.9), width = height * 0.5;
-    final door = Rect.fromLTWH(
-      (size.width - width) / 2,
-      floor - height,
-      width,
-      height,
-    );
-    final u = width / 100;
-    canvas
-      ..drawRect(
-        Rect.fromLTRB(
-          door.left - 6 * u,
-          door.top - 6 * u,
-          door.right + 6 * u,
-          floor,
-        ),
-        JellyInk.fill(ink.wood),
-      )
-      ..drawRect(door, JellyInk.fill(ink.knit))
-      ..drawRect(
-        Rect.fromLTWH(
-          door.left + 14 * u,
-          door.top + 14 * u,
-          72 * u,
-          height * 0.4,
-        ),
-        JellyInk.fill(ink.wall),
-      )
-      ..drawRect(
-        Rect.fromLTWH(
-          door.left + 14 * u,
-          door.top + height * 0.58,
-          72 * u,
-          height * 0.34,
-        ),
-        JellyInk.fill(ink.coat),
-      )
-      ..drawCircle(
-        Offset(door.right - 9 * u, door.top + height * 0.53),
-        4 * u,
-        JellyInk.fill(ink.paper),
-      );
+  Widget build(BuildContext context) => ClipRect(
+    child: RepaintBoundary(
+      child: ListenableBuilder(
+        listenable: player ?? const _Still(),
+        builder: (context, _) {
+          final seat = player?.seat(juror);
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                '$_photo/${juror.code}.jpg',
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+              ),
+              for (final film in [?seat?.below, ?seat?.on])
+                _FadeIn(
+                  key: ObjectKey(film),
+                  onShown: () => player?.shown(juror),
+                  child: film.view(),
+                ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+}
+
+/// Never changes: the photos need no player.
+class _Still implements Listenable {
+  const _Still();
+  @override
+  void addListener(VoidCallback listener) {}
+  @override
+  void removeListener(VoidCallback listener) {}
+}
+
+class _FadeIn extends StatefulWidget {
+  const _FadeIn({super.key, required this.child, required this.onShown});
+  final Widget child;
+  final VoidCallback onShown;
+
+  @override
+  State<_FadeIn> createState() => _FadeInState();
+}
+
+class _FadeInState extends State<_FadeIn> with SingleTickerProviderStateMixin {
+  late final _fade =
+      AnimationController(vsync: this, duration: ResoniaMotion.quick)
+        ..addStatusListener((status) {
+          if (status.isCompleted) widget.onShown();
+        })
+        ..forward();
+
+  @override
+  void dispose() {
+    _fade.dispose();
+    super.dispose();
   }
 
   @override
-  bool shouldRepaint(_DoorPainter old) => old.stage != stage;
+  Widget build(BuildContext context) =>
+      FadeTransition(opacity: _fade, child: widget.child);
 }
 
-/// The row of dots under the room. Lit means that the microphone is open;
-/// its swell is the input level. It says nothing about the answer.
-class MicBand extends StatefulWidget {
-  const MicBand({super.key, required this.open, required this.level});
+/// The door of the exam room, over everything else. It opens, the learner
+/// walks towards it, and it fades into the room.
+class JuryDoor extends StatelessWidget {
+  const JuryDoor({super.key, this.player});
+  final JuryPlayer? player;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: ListenableBuilder(
+      listenable: player ?? const _Still(),
+      builder: (context, _) {
+        final stage = player?.door ?? JuryDoorStage.shut;
+        final film = player?.doorFilm;
+        return AnimatedOpacity(
+          opacity: stage == JuryDoorStage.open ? 0 : 1,
+          duration: ResoniaMotion.of(context, JuryPlayer.doorFade),
+          curve: Curves.easeIn,
+          child: AnimatedScale(
+            scale: stage.index >= JuryDoorStage.near.index ? 1.75 : 1,
+            alignment: const Alignment(0, -0.16),
+            duration: ResoniaMotion.of(context, const Duration(seconds: 2)),
+            curve: const Cubic(0.4, 0, 0.6, 1),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  '$_photo/kapi.jpg',
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                ),
+                ?film?.view(),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+/// Whether something clearly louder than this room reaches the microphone.
+/// The same rule as [soundHeard], for the eye: it says nothing about the
+/// answer.
+class VoiceLight {
+  static const _above = 10.0, _quietest = -62.0;
+  double _floor = -60, _time = 0, _last = -1;
+
+  /// 0–1, and whether it is a sound at all.
+  double strength = 0;
+  bool heard = false;
+
+  void add(double db, double dt) {
+    _time += dt;
+    if (db > -100) {
+      _floor = math.min(
+        -42,
+        db < _floor
+            ? _floor + (db - _floor) * math.min(1, dt * 6)
+            : _floor + dt * 0.8,
+      );
+    }
+    if (db > _floor + _above && db > _quietest) _last = _time;
+    heard = _last >= 0 && _time - _last < 0.3;
+    strength = ((db - math.max(_floor, _quietest) - 6) / 30).clamp(0.0, 1.0);
+  }
+}
+
+/// The light under the jury while the microphone is open: thin dots at rest,
+/// a wave from the middle outwards as soon as a voice or a clap arrives.
+class JuryWave extends StatefulWidget {
+  const JuryWave({
+    super.key,
+    required this.open,
+    required this.level,
+    this.onHeard,
+  });
   final bool open;
 
   /// dBFS.
   final ValueListenable<double> level;
+  final ValueChanged<bool>? onHeard;
 
   @override
-  State<MicBand> createState() => _MicBandState();
+  State<JuryWave> createState() => _JuryWaveState();
 }
 
-class _MicBandState extends State<MicBand> with SingleTickerProviderStateMixin {
-  late final Ticker _ticker;
+class _JuryWaveState extends State<JuryWave>
+    with SingleTickerProviderStateMixin {
+  static const _memory = 48;
+  late final Ticker _ticker = createTicker(_tick);
   final _frame = ValueNotifier<int>(0);
+  var _light = VoiceLight();
   Duration _last = Duration.zero;
-  double _time = 0, _amp = 0;
-  bool _reduced = false;
-
-  double get _heard => widget.open ? orbAmplitude(widget.level.value) : 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _ticker = createTicker(_tick);
-    widget.level.addListener(_onLevel);
-  }
+  double _time = 0, _swell = 0, _glow = 0, _owed = 0;
+  final _past = List<double>.filled(_memory, 0, growable: true);
+  bool _heard = false, _reduced = false;
 
   void _tick(Duration now) {
-    final dt = math.min(0.25, (now - _last).inMicroseconds / 1e6);
+    final dt = math.min(0.1, (now - _last).inMicroseconds / 1e6);
     _last = now;
     _time += dt;
-    _amp = emaStep(_amp, _heard, dt, attack: 0.08, release: 0.2);
-    _frame.value++;
-  }
-
-  /// Without motion the level still shows, in three steps.
-  void _onLevel() {
-    final step = (_heard * 3).round() / 3;
-    if (!_reduced || step == _amp) return;
-    _amp = step;
+    _light.add(widget.level.value, dt);
+    final heard = widget.open && _light.heard;
+    final goal = heard ? math.max(0.18, _light.strength) : 0.0;
+    _swell += (goal - _swell) * math.min(1, dt * (goal > _swell ? 24 : 7));
+    _glow += ((heard ? 1 : 0) - _glow) * math.min(1, dt * 9);
+    for (_owed += dt * 60; _owed >= 1; _owed--) {
+      _past
+        ..insert(0, _swell)
+        ..removeLast();
+    }
+    if (heard != _heard) {
+      _heard = heard;
+      widget.onHeard?.call(heard);
+    }
     _frame.value++;
   }
 
   void _sync() {
     _reduced = ResoniaMotion.reduced(context);
-    final moves = widget.open && !_reduced;
-    if (!widget.open) _amp = 0;
-    if (moves == _ticker.isActive) return;
-    _last = Duration.zero;
-    moves ? _ticker.start() : _ticker.stop();
+    if (widget.open == _ticker.isActive) return;
+    if (widget.open) {
+      _light = VoiceLight();
+      _last = Duration.zero;
+      _ticker.start();
+      return;
+    }
+    _ticker.stop();
+    _swell = _glow = _owed = 0;
+    _past.fillRange(0, _memory, 0);
+    _heard = false;
   }
 
   @override
@@ -501,18 +281,13 @@ class _MicBandState extends State<MicBand> with SingleTickerProviderStateMixin {
   }
 
   @override
-  void didUpdateWidget(MicBand old) {
+  void didUpdateWidget(JuryWave old) {
     super.didUpdateWidget(old);
-    if (old.level != widget.level) {
-      old.level.removeListener(_onLevel);
-      widget.level.addListener(_onLevel);
-    }
     _sync();
   }
 
   @override
   void dispose() {
-    widget.level.removeListener(_onLevel);
     _ticker.dispose();
     _frame.dispose();
     super.dispose();
@@ -520,52 +295,87 @@ class _MicBandState extends State<MicBand> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-    child: SizedBox(
-      height: 44,
+    child: RepaintBoundary(
       child: CustomPaint(
         size: Size.infinite,
-        painter: _BandPainter(
+        painter: _WavePainter(
           this,
           widget.open,
-          SingerLight.of(StageTheme.of(context), dark: TC.isDark),
+          SingerLight.of(StageTheme.of(context), dark: true),
         ),
       ),
     ),
   );
 }
 
-class _BandPainter extends CustomPainter {
-  _BandPainter(this.s, this.open, this.light) : super(repaint: s._frame);
-  final _MicBandState s;
+class _WavePainter extends CustomPainter {
+  _WavePainter(this.wave, this.open, this.light) : super(repaint: wave._frame);
+  final _JuryWaveState wave;
   final bool open;
   final SingerLight light;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-    const columns = 28;
-    final amp = s._amp, mid = size.height / 2;
+    if (size.isEmpty || !open) return;
+    final width = size.width, middle = size.height / 2;
+    // The tallest swing stays inside, whatever the height.
+    final scale = math.min(1.0, size.height / 96);
+    if (wave._glow > 0.02) {
+      final radius = width * 0.46;
+      canvas
+        ..save()
+        ..translate(width / 2, middle)
+        ..scale(1, size.height / 2 / radius)
+        ..drawCircle(
+          Offset.zero,
+          radius,
+          Paint()
+            ..shader =
+                RadialGradient(
+                  colors: [
+                    light.glow.withValues(
+                      alpha: 0.34 * wave._glow * (0.45 + wave._swell),
+                    ),
+                    light.glow.withValues(alpha: 0),
+                  ],
+                ).createShader(
+                  Rect.fromCircle(center: Offset.zero, radius: radius),
+                ),
+        )
+        ..restore();
+    }
+    final columns = (width / 8).round();
+    // Without motion the level still shows, in three steps.
+    final steady = (wave._swell * 3).round() / 3;
     for (var i = 0; i < columns; i++) {
-      final u = (i + 0.5) / columns, arch = math.sin(u * math.pi);
-      final rows = open ? 2 : 0;
-      for (var row = -rows; row <= rows; row++) {
-        final wave = math.sin(u * 9 + s._time * 2.4 + row * 0.5) * 6 * amp;
+      final u = (i + 0.5) / columns, out = (u - 0.5).abs() * 2;
+      final arch = math.cos(out * math.pi / 2);
+      final past = (out * 34).round().clamp(0, _JuryWaveState._memory - 1);
+      final h = (wave._reduced ? steady : wave._past[past]) * arch;
+      final phase = wave._reduced ? 0.0 : wave._time * 5;
+      for (var row = -2; row <= 2; row++) {
+        final y =
+            middle +
+            scale *
+                (row * (2.5 + 13 * h) +
+                    math.sin(out * 9 - phase + row * 0.55) * 13 * h);
+        final weight = 1 - row.abs() * 0.16;
+        final alpha = math.min(
+          1.0,
+          (row == 0 ? 0.42 : 0.1) * arch + h * 1.5 * weight,
+        );
         JellyInk.disc(
           canvas,
-          u * size.width,
-          mid + row * (4 + 4 * amp) + wave * arch,
-          1.3 + 1.4 * amp * arch,
-          light.dot.withValues(
-            alpha: open
-                ? (0.35 + 0.65 * amp) * arch * (1 - row.abs() * 0.24)
-                : 0.22,
-          ),
+          u * width,
+          y,
+          1.25 + 2.1 * h * weight,
+          light.dot.withValues(alpha: alpha),
         );
       }
     }
   }
 
   @override
-  bool shouldRepaint(_BandPainter old) =>
+  bool shouldRepaint(_WavePainter old) =>
       old.open != open || old.light != light;
 }

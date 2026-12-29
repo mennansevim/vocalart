@@ -1,12 +1,16 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import '../../../domain/audio/audio_capture.dart';
 import '../../../domain/audio/capture_quality.dart';
+import '../../../domain/models/measurement_provenance.dart';
 import '../../../infrastructure/audio/plugin_audio_lab_backend.dart';
+import 'jury_marks.dart';
+import 'jury_steps.dart';
 
-/// The jury exam's microphone. It gives the input level and nothing else:
-/// for the light that says "it is on", and to notice that the learner has
-/// answered and finished. No pitch, no claps, no recording is read from it.
+/// The jury exam's microphone. It gives the input level, for the light that
+/// says "it is on" and to notice that the learner has answered and finished,
+/// and what it heard in this turn, for the marks. Both stay in memory.
 abstract interface class JuryEar {
   /// Input level in dBFS while open; not calibrated between phones.
   Stream<double> get levelDb;
@@ -15,8 +19,13 @@ abstract interface class JuryEar {
   Stream<AudioLabInterruption> get interruptions;
   Future<bool> requestPermission();
 
-  /// Completes once the microphone is really open.
-  Future<void> open();
+  /// Completes once the microphone is really open. Without [keep] only the
+  /// level is given out: [heard] stays null, and [shut] drops the rest.
+  Future<void> open({bool keep = true});
+
+  /// What was heard since it opened; null when that is nothing. To be read
+  /// before [shut].
+  JuryHeard? heard();
 
   /// Closes it and throws away what it heard. Safe when it is not open.
   Future<void> shut();
@@ -27,7 +36,13 @@ abstract interface class JuryEar {
 class MicJuryEar implements JuryEar, AudioRouteProbe {
   // Live PCM stays in memory and is dropped by discardCapture; the plugin's
   // file recorder would put the learner's voice on disk.
-  final _backend = PluginAudioLabBackend(livePcm: true);
+  final _backend = PluginAudioLabBackend(
+    livePcm: true,
+    // The piece may take a minute and a half.
+    captureSeconds: JuryTurn.singPiece.limit!.inSeconds + 10,
+  );
+  final _chunks = <Int16List>[];
+  StreamSubscription<List<double>>? _samples;
 
   @override
   Stream<double> get levelDb => _backend.inputLevelDb;
@@ -38,11 +53,57 @@ class MicJuryEar implements JuryEar, AudioRouteProbe {
   @override
   Future<bool> requestPermission() => _backend.requestMicrophonePermission();
   @override
-  Future<void> open() => _backend.startCapture();
+  Future<void> open({bool keep = true}) async {
+    await _forget();
+    if (keep) {
+      _samples = _backend.liveSamples.listen(
+        (chunk) => _chunks.add(
+          Int16List.fromList([for (final s in chunk) (s * 32768).round()]),
+        ),
+      );
+    }
+    await _backend.startCapture();
+  }
+
   @override
-  Future<void> shut() => _backend.discardCapture();
+  JuryHeard? heard() {
+    if (_chunks.isEmpty) return null;
+    final all = Int16List(_chunks.fold(0, (n, c) => n + c.length));
+    var at = 0;
+    for (final chunk in _chunks) {
+      all.setAll(at, chunk);
+      at += chunk.length;
+    }
+    return JuryHeard(
+      all,
+      _backend.liveSampleRateHz,
+      MeasurementSource.microphone,
+    );
+  }
+
+  Future<void> _forget() async {
+    await _samples?.cancel();
+    _samples = null;
+    _chunks.clear();
+  }
+
   @override
-  Future<void> dispose() => _backend.close();
+  Future<void> shut() async {
+    try {
+      await _forget();
+    } finally {
+      await _backend.discardCapture();
+    }
+  }
+
+  @override
+  Future<void> dispose() async {
+    try {
+      await _forget();
+    } finally {
+      await _backend.close();
+    }
+  }
 }
 
 /// Notices that the learner has stopped: an answer clearly louder than this
@@ -55,10 +116,13 @@ class MicJuryEar implements JuryEar, AudioRouteProbe {
 /// close together. In doubt it stays silent and the learner's "I am done"
 /// ends the turn. It never judges the answer.
 class AnswerEndDetector {
-  AnswerEndDetector({required this.claps});
+  AnswerEndDetector({this.claps = false, this.speech = false});
 
   /// Claps are short with long gaps; singing holds and breathes.
   final bool claps;
+
+  /// A name or a few words: much shorter than anything sung.
+  final bool speech;
 
   /// This far above the room it may be the learner; below [_nearRoomDb],
   /// silence.
@@ -71,16 +135,20 @@ class AnswerEndDetector {
 
   /// The shortest sung answer, in one go. A dip as short as [_dip], one
   /// reading of the level, does not cut it.
-  static const _sungFor = Duration(milliseconds: 800);
+  Duration get _sungFor => Duration(milliseconds: speech ? 250 : 800);
   static const _dip = Duration(milliseconds: 250);
   // Level callbacks normally arrive every 100 ms or faster. A longer gap
   // is missing observation, not silence or a sustained sound.
   static const _maxLevelGap = Duration(milliseconds: 250);
   static const _leastClaps = 3;
 
-  Duration get quietNeeded => claps
-      ? const Duration(milliseconds: 2600)
-      : const Duration(milliseconds: 1800);
+  Duration get quietNeeded => Duration(
+    milliseconds: claps
+        ? 2600
+        : speech
+        ? 1300
+        : 1800,
+  );
 
   /// Everything heard in this turn. The room is only known once it has been
   /// quiet, so the start of the answer is looked at again then.
@@ -134,6 +202,9 @@ class AnswerEndDetector {
     }
     return null;
   }
+
+  /// Nothing above the room at this moment, as far as is known.
+  bool get quiet => _room == null || _quietSince != null;
 
   /// Whether an answer was heard, also when the learner ended the turn
   /// before the room went quiet. False is no proof of silence: without a

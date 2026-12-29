@@ -90,7 +90,7 @@ class ExerciseHeader extends StatelessWidget {
               ),
             ),
             ?trailing,
-            if (onInfo != null) _InfoButton(onTap: onInfo!),
+            if (onInfo != null) InfoButton(onTap: onInfo!),
           ],
         ),
         if (progress != null) ...[
@@ -173,8 +173,9 @@ class ExerciseChip extends StatelessWidget {
   );
 }
 
-class _InfoButton extends StatelessWidget {
-  const _InfoButton({required this.onTap});
+/// Opens the notes of an exercise.
+class InfoButton extends StatelessWidget {
+  const InfoButton({super.key, required this.onTap});
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => SizedBox.square(

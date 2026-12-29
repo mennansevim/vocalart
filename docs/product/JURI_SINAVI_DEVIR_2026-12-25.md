@@ -9,7 +9,16 @@ sonra `JURI_SINAVI_ONERI_2026-12-25.md` okunmalı.
 - **Uygulamadaki ilk sürüm aynı gün kodlandı** (`lib/trainer/exam/jury/`, testleri `test/trainer/jury/`). Kullanıcı
   "beklet şimdilik" demişti, sonra "yarıda kalan işi bul ve tamamla" dedi. Kod commit edilmedi. Kontrollerin sonucu ve
   sınırları: `IMPLEMENTATION_LOG.md`, SINAV-JURI-01 kaydı. Tasarımdan ayrılan ve kodda verilen kararlar: bölüm 4'ün sonu.
-- Klipler kullanıcıda: jüriyi yapay zekâ araçlarıyla kendisi üretecek. `klipler/` klasöründe henüz klip yok.
+- **29 Aralık 2026:** jüri artık "siz" diyor. Sözleri kullanıcı yeniden onayladı; karşılamadan sonra adı A01b soruyor.
+  Konuşma sesleri ElevenLabs'te üretildi (kadın Perihan, erkek Pehlevan); Flow'un kendi sesi yapay bulundu.
+  Aşağıda alıntılanan eski sözler geçersiz, güncel kaynak `metin.js`.
+- **29 Aralık 2026, akşam:** gerçekçi jüri uygulamada. Çift: Gökçe Deniz (karşılayan) ve sakallı erkek (piyano, ses Pehlevan); sözleri "sen" der,
+  kaynak `metin2.js` ve `jury_lines.dart`. Videolar `assets/jury/`, oynatan `jury_player.dart`, ekran `jury_scene.dart` ve `jury_room.dart`, son ekran
+  `jury_result_view.dart` ve `jury_notes.dart`. Doğru cevapta baş sallarlar; ses duyulmazsa ya da alkış ritimle ilgisizse en çok iki kez yeniden sorarlar.
+  Güncel durum ve açık kontroller: `IMPLEMENTATION_LOG.md`. Aşağıdaki 4. bölüm ilk sürümü anlatır.
+- **29 Aralık 2026, telefon denemesinden sonra:** kapıda mikrofon testi var; iki isim söylenirken mikrofon yalnız ses düzeyi için açılır (söylenen
+  ölçülmez, sıra bitince bellekten silinir); piyanodan 0,2 sn sonra mikrofon açılır, hoca başını o sırada kaldırır; odadaki "Yapay zekâ" etiketi kullanıcı isteğiyle
+  kalktı, bilgi kapıda ve "Bu sınav hakkında"da durur. 4. bölümdeki "mikrofon kapalı" satırları ilk sürüme aittir.
 - **Prova ve notlar yerel `main` dalına commit edildi** (kod hariç); GitHub'a gönderilip gönderilmediğini `git status -sb` gösterir.
   Gönderilmeden başka bir bilgisayar ya da yeni bir `git clone` bunları görmez.
 
@@ -23,11 +32,11 @@ pesten isteyebilir. Arada kısa, sakinleştirici sözler söyler.
 
 | Konu | Durum |
 |---|---|
-| Jüri nasıl yapılacak | **Karar:** yapay zekâ klipleri, kullanıcı üretir; o zamana kadar yer tutucu |
-| Kadraj | **Karar:** ikisi yan yana, hep öğrencinin karşısında |
+| Jüri nasıl yapılacak | **Karar:** yapay zekâ klipleri; üretildi ve uygulamaya bağlandı (29 Aralık 2026) |
+| Kadraj | **Karar (değişti, 29 Aralık 2026):** konuşan ya da çalan tam ekran, sıra öğrencideyken ikisi yan yana |
 | Jürinin sözleri | **Onaylandı**, değiştirilmez. Tek kaynak: `design-exports/juri-sinavi-2026-12-25/metin.js` |
 | "Güzel, devam ediyoruz" | **Karar:** yalnız bölüm aralarında, yanıttan bağımsız |
-| "Daha pesten söyler misin?" | **Karar:** ses genişliğinden sonra, sabit istek; eğitimci görüşü açık |
+| "Daha pesten söyler misin?" | **Karar (değişti, kullanıcı, 29 Aralık 2026):** eser biter bitmez, ses genişliğinden önce; sabit istek. Prova sayfası da uygulama da böyle; eğitimci görüşü açık |
 | Hangi sınav temel | Açık. Öneri: konservatuvar ilk aşaması, müzik öğretmenliği ve GSL'nin ortak bölümü |
 | Tekrar hakkı | Açık. Öneri: her soruda bir kez. 28 Aralık'tan beri tek tek istasyonlar da böyle çalışır |
 
@@ -61,7 +70,7 @@ akışı yöneten denetleyici, mikrofon arayüzü, oda çizimi, ekran.
 | Daha pesten | P10 | Eserin başını söyler (mikrofon kapalı) |
 | Kapanış | A10 | Özet |
 
-Tekrar istenirse P04 söylenir. A05b ve A06b kullanılmayan nötr seçeneklerdir. P11–P13 kayıtları bekler.
+Tekrar istenirse P04 söylenir. A05b ve A06b 29 Aralık'ta kaldırıldı. P11–P13 kayıtları bekler.
 
 **Kurallar**
 - **Hiçbir şey ölçülmez ve saklanmaz:** puan, doğru/yanlış, XP, geçmiş kaydı yok. `readRecording` ve analiz çağrılmaz.

@@ -1,0 +1,38 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jüri sesleri · seçim</title><link rel="stylesheet" href="stil.css">
+<style>
+main{max-width:920px;margin:auto;padding:20px 24px 48px}
+main>p{max-width:62ch;color:#344363;margin:0 0 8px}
+.uye{display:flex;gap:16px;margin-top:28px;align-items:flex-start}
+h1,h2,.ses b{font-family:Manrope,Inter,-apple-system,sans-serif}
+.uye>img{width:clamp(96px,22vw,180px);flex:none;aspect-ratio:9/16;object-fit:cover;border-radius:18px}
+.liste{flex:1;min-width:0;display:grid;gap:10px;margin:0;padding:0}
+.liste h2{margin:0}
+.ses{background:#fff;border-radius:14px;padding:12px 14px}
+.ses b{font:800 16px Manrope,sans-serif}
+.ses p{margin:2px 0 8px;font-size:14px;color:#344363}
+.ses audio{width:100%;height:40px;display:block}
+.ses .yok{color:#9A2F2F;font-weight:600}
+</style>
+<main><h1>Jürinin sesini seç</h1>
+<p>Bunlar ElevenLabs’teki Türkçe seslerin kendi örnek kayıtları; dinlemek kredi harcamaz. Söyledikleri metin bizim cümlemiz değil, yalnız sesin rengine, aksanına ve doğallığına bak.</p>
+<div id="uyeler"></div></main>
+<script>
+const G='https://storage.googleapis.com/eleven-public-prod/database/workspace/';
+const UYE=[
+ {ad:'Karşılayan üye',foto:'klipler/A.png',sesler:[
+  ['Perihan','Olgun, sıcak, sakin. İstanbul Türkçesi.',G+'59adb7b20fd44bce8aaec64a0163abb9/voices/EVZ9Mv5NEajeG0B2GSD5/77fMQ6S2KdXVAWzoK1Ko.mp3'],
+  ['Elara','Sıcak ve net; diksiyonu düzgün, eğitim anlatımına uygun.',G+'a99da2ac5649456c9718c526c5adafcc/voices/LqfPcVyzHjabG8gyw09v/A8TWmSOkp1Iy1Im2F09L.mp3'],
+  ['Güler','Ciddi ve kontrollü. En resmî aday.',G+'0702b62c64074b23bffadbed988636da/voices/b47l5WS1bJzXvX7liOcZ/88a6549d-7d0e-407d-9d77-f68a0a6d6f16.mp3'],
+  ['Leal','Sıcak, doğal, berrak. İstanbul Türkçesi.',G+'2b3cff2d4e0749cd8b530e39ca1ed46b/voices/ziMAY4m8ZekRpg0ZskkJ/2fe8072c-941f-4046-ad52-911aefda30b6.mp3'],
+  ['Deniz','Yumuşak, karşılayan, günlük konuşmaya yakın.',G+'1da06ea679a54975ad96a2221fe6530d/voices/DOeQSfH26xEHKDVw9sJ9/d91d36fe-4081-4379-bb4d-4d5f7a5ee96d.mp3']]},
+ {ad:'Piyanodaki üye',foto:'klipler/P.png',sesler:[
+  ['Pehlevan','Sakin, net, güven veren. Eğitim için tarif edilmiş.',G+'bba8fa21492c4c989a6d17793e4b9e59/voices/xaNcOz6XT53bvKHuJadT/4ce31234-c9dd-4ded-a7c4-e94c1e1de0cb.mp3'],
+  ['Can voice','Doğal ve sakin, sohbet temposunda. Genç.',G+'c493efb949394f3b975f3ea1352a2029/voices/YOHTabH6yOAMGPK6xUNM/99517187-0984-40a2-a88c-f1694ea1451a.mp3'],
+  ['Onur – Calm & Expressive','Sakin ve net, orta yaş.',G+'45ce92ac9ff2492ba5325f720c237594/voices/RC5ow8KCwoLo14qyzOG5/b8fdc861-159e-4c02-b349-9ed66c6dacf7.mp3'],
+  ['Burçin','Derin, tok, olgun. İstanbul Türkçesi.',G+'d8ed17bed2a14b28b33af4b48b57e563/voices/8T4BqJu0aDdLHigQ7Lcb/033b76db-7f84-405d-b636-ab3d51260c9a.mp3']]}];
+document.getElementById('uyeler').innerHTML=UYE.map(u=>`<section class="uye"><img src="${u.foto}" alt="${u.ad}"><div class="liste"><h2>${u.ad}</h2>${u.sesler.map(([ad,not,url])=>`<div class="ses"><b>${ad}</b><p>${not}</p><audio controls preload="metadata" src="${url}" aria-label="${ad} örneği"></audio></div>`).join('')}</div></section>`).join('');
+const hepsi=[...document.querySelectorAll('audio')];
+hepsi.forEach(a=>{a.onplay=()=>hepsi.forEach(b=>b!==a&&b.pause());
+ a.onerror=()=>{const p=document.createElement('p');p.className='yok';p.textContent='Örnek açılamadı.';a.replaceWith(p)}});
+</script></html>

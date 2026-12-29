@@ -1,30 +1,55 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:resonia/domain/audio/audio_capture.dart';
 import 'package:resonia/domain/audio/capture_quality.dart';
+import 'package:resonia/domain/models/measurement_provenance.dart';
 import 'package:resonia/trainer/audio/trainer_audio.dart';
 import 'package:resonia/trainer/exam/jury/jury_controller.dart';
+import 'package:resonia/trainer/exam/jury/jury_film.dart';
 import 'package:resonia/trainer/exam/jury/jury_lines.dart';
+import 'package:resonia/trainer/exam/jury/jury_marks.dart';
 import 'package:resonia/trainer/exam/jury/jury_steps.dart';
 
 import '../../support/fake_clip_player.dart';
 import 'jury_fakes.dart';
 
+final _heard = JuryHeard(Int16List(4), 48000, MeasurementSource.microphone);
+
 class _Room {
-  _Room(this.time) {
+  _Room(this.time, {bool films = false}) {
+    if (films) film = FakeFilm(log);
     jury = JuryController(
+      film: film ?? const NoJuryFilm(),
       steps: buildJurySteps((53, 69), Random(2)),
       piano: piano,
       ear: ear,
       clock: () => time.elapsed,
+      measure: (task, heard) async {
+        reads.add(task);
+        rooms.add(heard.roomDb);
+        lengths.add(heard.samples.length);
+        await reading?.future;
+        return reads.length <= marks.length
+            ? marks[reads.length - 1]
+            : JuryMark(source: heard.source, right: 1, expected: 1);
+      },
     )..addListener(_watch);
   }
   final FakeAsync time;
   final log = <String>[];
+  final reads = <JuryTask>[];
+  final rooms = <double?>[];
+  final lengths = <int>[];
+
+  /// What the reader says, in this order; then everything is right.
+  final marks = <JuryReading>[];
+  FakeFilm? film;
+  Completer<void>? reading;
   late final piano = FakePiano(log);
   late final ear = FakeEar(log);
   late final JuryController jury;
@@ -79,11 +104,12 @@ class _Room {
   }
 }
 
-void _inRoom(void Function(_Room room) body) => fakeAsync((time) {
-  final room = _Room(time);
-  body(room);
-  room.end();
-});
+void _inRoom(void Function(_Room room) body, {bool films = false}) =>
+    fakeAsync((time) {
+      final room = _Room(time, films: films);
+      body(room);
+      room.end();
+    });
 
 void main() {
   test('from the door to the summary', () {
@@ -112,8 +138,10 @@ void main() {
       expect(r.said, isNot(contains(JuryLine.a08)));
       expect(r.said.last, JuryLine.a10);
       expect(r.piano.plays, 9);
-      expect(r.log.where((e) => e == 'open'), hasLength(9));
-      expect(r.log.where((e) => e == 'shut'), hasLength(9));
+      expect(r.log.where((e) => e == 'open'), hasLength(11));
+      // The two names.
+      expect(r.log.where((e) => e == 'open for the level'), hasLength(2));
+      expect(r.log.where((e) => e == 'shut'), hasLength(13));
       expect(r.log.where((e) => e == 'permission'), hasLength(1));
     });
   });
@@ -238,9 +266,108 @@ void main() {
     });
   });
 
-  test('a piece counts from ten seconds on', () {
+  test('a silent piece is not sung; pauses do not end one', () {
+    _inRoom((r) {
+      r.go(JuryTurn.singPiece);
+      r.pass(20000);
+      r.jury.next();
+      r.pass(400);
+      expect(r.jury.gone, contains(JurySection.piece));
+      expect(r.jury.answered, isNot(contains(JurySection.piece)));
+    });
+    _inRoom((r) {
+      r.go(JuryTurn.singPiece);
+      levels(r, [(500, -60), (6000, -30), (4000, -60), (3000, -30)]);
+      expect(r.jury.phase, JuryPhase.turn);
+      expect(r.jury.micOpen, isTrue);
+      r.jury.next();
+      r.pass(400);
+      expect(r.jury.answered, contains(JurySection.piece));
+    });
+  });
+
+  test('a recorder that fails does not cut the piece short', () {
+    for (final toTheEnd in [false, true]) {
+      _inRoom((r) {
+        r.go(JuryTurn.singPiece);
+        r.ear.hears = _heard;
+        levels(r, [(500, -60), (8000, -30)]);
+        r.ear.events.add(AudioLabInterruption.captureFailed);
+        r.pass(1000);
+        expect(r.jury.phase, JuryPhase.turn);
+        expect(r.jury.micOpen, isFalse);
+        expect(r.ear.isOpen, isFalse);
+        r.pass(toTheEnd ? 79000 : 5000);
+        expect(r.jury.phase, JuryPhase.turn);
+        if (toTheEnd) {
+          r.pass(3000);
+        } else {
+          r.jury.next();
+        }
+        r.until(() => r.said.contains(JuryLine.p10));
+        expect(r.said, contains(toTheEnd ? JuryLine.a08 : JuryLine.a09));
+        expect(r.jury.pieceCut, toTheEnd);
+        expect(r.jury.answered, contains(JurySection.piece));
+        expect(r.jury.readings, isEmpty);
+      });
+    }
+  });
+
+  test('each answer is read once, after the microphone has closed', () {
+    _inRoom((r) {
+      final read = r.reads;
+      r.go(JuryTurn.singNote);
+      r.ear.hears = _heard;
+      r.jury.next();
+      r.pass(400);
+      expect(read, hasLength(1));
+      expect(read.single.turn, JuryTurn.singNote);
+      expect(r.jury.readings, hasLength(1));
+      expect(r.jury.measuring, isFalse);
+
+      // Asked again: only what is sung after that counts.
+      r.go(JuryTurn.singMelody);
+      final before = read.length;
+      r.jury.again();
+      r.pass(400);
+      expect(read, hasLength(before));
+      r.untilTurn(JuryTurn.singMelody);
+      r.jury.next();
+      r.pass(400);
+      expect(read, hasLength(before + 1));
+
+      // A lost recording is not read.
+      r.go(JuryTurn.clap);
+      final claps = read.length;
+      r.ear.events.add(AudioLabInterruption.captureFailed);
+      r.pass(100);
+      r.jury.next();
+      r.pass(400);
+      expect(read, hasLength(claps));
+    });
+  });
+
+  test('the exam does not wait for a reading, and survives a bad one', () {
+    _inRoom((r) {
+      final slow = r.reading = Completer<void>();
+      r.ear.hears = _heard;
+      r.go(JuryTurn.clap);
+      expect(r.jury.measuring, isTrue);
+      expect(r.jury.readings, isEmpty);
+      slow.completeError(StateError('reader'));
+      r.time.flushMicrotasks();
+      expect(r.jury.measuring, isFalse);
+      expect(
+        r.jury.readings.values.map((m) => (m as JuryMark).status).toSet(),
+        {JuryMarkStatus.failed},
+      );
+    });
+  });
+
+  test('without the microphone a piece counts from ten seconds on', () {
     for (final (seconds, counts) in [(9, false), (10, true), (95, true)]) {
       _inRoom((r) {
+        r.ear.grants = false;
         r.go(JuryTurn.singPiece);
         r.pass(seconds * 1000);
         if (seconds < 90) r.jury.next();
@@ -361,7 +488,7 @@ void main() {
       r.piano.stopping = null;
       r.time.flushMicrotasks();
       expect(r.jury.phase, JuryPhase.handover);
-      r.pass(499);
+      r.pass(199);
       expect(r.log, isNot(contains('open')));
       r.pass(1);
       expect(r.jury.micOpen, isTrue);
@@ -384,21 +511,256 @@ void main() {
     },
   );
 
-  test('the microphone opens half a second after the piano', () {
+  test('the microphone opens a fifth of a second after the piano', () {
+    for (final films in [false, true]) {
+      _inRoom(films: films, (r) {
+        r.go(JuryTurn.getReady);
+        expect(r.jury.micOpen, isFalse);
+        r.jury.next();
+        r.until(() => r.jury.phase == JuryPhase.playing);
+        while (!r.log.contains('played')) {
+          r.pass(10);
+        }
+        r.pass(180);
+        expect(r.log, isNot(contains('open')));
+        r.pass(30);
+        // Not kept waiting by the pianist, who is still looking up.
+        expect(r.jury.phase, JuryPhase.turn);
+        expect(r.jury.micOpen, isTrue);
+        if (!films) return;
+        expect(r.film!.faces.last, 'keys');
+        r.pass(1000);
+        expect(r.film!.faces.last, 'listen');
+      });
+    }
+  });
+
+  test('a slow look up does not come after the learner', () {
+    _inRoom(films: true, (r) {
+      r.go(JuryTurn.singNote);
+      r.jury.next();
+      r.until(() => r.jury.phase == JuryPhase.speaking);
+      final faces = r.film!.faces.length;
+      r.pass(1000);
+      expect(r.film!.faces.skip(faces), isNot(contains('listen')));
+    });
+  });
+
+  test('a question without the piano hands over at once', () {
+    _inRoom(films: true, (r) {
+      unawaited(r.jury.enter());
+      r.until(() => r.jury.line == JuryLine.a01b);
+      while (r.jury.phase == JuryPhase.speaking) {
+        r.pass(10);
+      }
+      r.pass(10);
+      expect(r.jury.phase, JuryPhase.turn);
+      expect(r.jury.step.turn, JuryTurn.sayName);
+      expect(r.jury.micOpen, isTrue);
+    });
+  });
+
+  test('a name is only listened for, and moves on by itself', () {
+    _inRoom((r) {
+      r.ear.hears = _heard;
+      unawaited(r.jury.enter());
+      r.untilTurn(JuryTurn.sayName);
+      expect(r.jury.micOpen, isTrue);
+      expect(r.ear.keeps, isFalse);
+      levels(r, [(900, -60), (500, -30), (1200, -60)]);
+      expect(r.jury.step.turn, JuryTurn.sayName);
+      levels(r, [(400, -60)]);
+      expect(r.jury.micOpen, isFalse);
+      r.until(() => r.jury.line == JuryLine.a02);
+      expect(r.reads, isEmpty);
+      expect(r.jury.answered, isEmpty);
+    });
+  });
+
+  test('a name nobody says does not hold the exam up', () {
     _inRoom((r) {
       unawaited(r.jury.enter());
       r.untilTurn(JuryTurn.sayName);
-      expect(r.jury.micOpen, isFalse);
+      r.pass(8500);
+      expect(r.jury.line, JuryLine.a02);
+      expect(r.jury.unheard, 0);
+    });
+  });
+
+  test('the name of the piece is not the piece', () {
+    _inRoom((r) {
+      r.go(JuryTurn.sayPiece);
+      levels(r, [(900, -60), (1500, -30), (1500, -60)]);
+      r.until(() => r.jury.line == JuryLine.a07);
+      expect(r.jury.answered, isNot(contains(JurySection.piece)));
+    });
+  });
+
+  test('the phone gets a name for its input only once it has recorded', () {
+    // An iPhone reports no input before; that is not a new device.
+    _inRoom((r) {
+      const before = AudioRouteSnapshot(
+        input: AudioRouteKind.unknown,
+        output: AudioRouteKind.builtIn,
+      );
+      const after = AudioRouteSnapshot(
+        input: AudioRouteKind.builtIn,
+        output: AudioRouteKind.builtIn,
+      );
+      r.go(JuryTurn.getReady);
+      r.ear.route = before;
+      final opening = r.ear.opening = Completer<void>();
       r.jury.next();
-      r.untilTurn(JuryTurn.getReady);
-      r.jury.next();
-      r.until(() => r.log.contains('played'));
-      expect(r.log, isNot(contains('open')));
-      expect(r.jury.phase, JuryPhase.handover);
-      r.pass(300);
-      expect(r.log, isNot(contains('open')));
-      r.pass(300);
+      r.until(() => r.log.contains('open'));
+      r.ear.route = after;
+      opening.complete();
+      r.ear.opening = null;
+      r.pass(10);
+      expect(r.jury.phase, JuryPhase.turn);
       expect(r.jury.micOpen, isTrue);
+      expect(r.jury.deviceChanged, isFalse);
+    });
+    // Headphones that come at the same moment are one.
+    _inRoom((r) {
+      r.go(JuryTurn.getReady);
+      r.ear.route = const AudioRouteSnapshot(
+        input: AudioRouteKind.unknown,
+        output: AudioRouteKind.builtIn,
+      );
+      final opening = r.ear.opening = Completer<void>();
+      r.jury.next();
+      r.until(() => r.log.contains('open'));
+      r.ear.route = const AudioRouteSnapshot(
+        input: AudioRouteKind.bluetooth,
+        output: AudioRouteKind.bluetooth,
+      );
+      opening.complete();
+      r.ear.opening = null;
+      r.pass(10);
+      expect(r.jury.phase, JuryPhase.paused);
+      expect(r.jury.deviceChanged, isTrue);
+      unawaited(r.jury.resume());
+      r.pass(10);
+      expect(r.jury.deviceChanged, isFalse);
+    });
+  });
+
+  group('the microphone test at the door', () {
+    void listening(_Room r) {
+      unawaited(r.jury.testMic());
+      r.pass(10);
+      expect(r.jury.micTest, JuryMicTest.listening);
+      expect(r.jury.micOpen, isTrue);
+      expect(r.ear.keeps, isFalse);
+    }
+
+    test('hears a voice, closes, and asks for nothing again', () {
+      _inRoom((r) {
+        listening(r);
+        levels(r, [(900, -60), (500, -30)]);
+        // Still on for a moment, so the learner sees it.
+        expect(r.jury.micTest, JuryMicTest.listening);
+        levels(r, [(1500, -60)]);
+        expect(r.jury.micTest, JuryMicTest.heard);
+        expect(r.ear.isOpen, isFalse);
+        expect(r.jury.phase, JuryPhase.door);
+        unawaited(r.jury.enter());
+        r.untilTurn(JuryTurn.sayName);
+        expect(r.jury.micOpen, isTrue);
+        expect(r.log.where((e) => e == 'permission'), hasLength(1));
+      });
+    });
+
+    test('a room without a voice, or a dead microphone, is said', () {
+      for (final db in [-60.0, -160.0]) {
+        _inRoom((r) {
+          listening(r);
+          levels(r, [(9900, db)]);
+          expect(r.jury.micTest, JuryMicTest.listening);
+          r.pass(200);
+          expect(r.jury.micTest, JuryMicTest.quiet);
+          expect(r.ear.isOpen, isFalse);
+          listening(r);
+        });
+      }
+    });
+
+    test('refused: in without it, or again after the settings', () {
+      _inRoom((r) {
+        r.ear.grants = false;
+        unawaited(r.jury.testMic());
+        r.pass(10);
+        expect(r.jury.micTest, JuryMicTest.refused);
+        expect(r.log, ['permission']);
+        r.jury.lifecycle(AppLifecycleState.paused);
+        r.jury.lifecycle(AppLifecycleState.resumed);
+        expect(r.jury.micTest, JuryMicTest.waiting);
+        unawaited(r.jury.testMic());
+        r.pass(10);
+        unawaited(r.jury.enter(withMic: false));
+        r.untilTurn(JuryTurn.sayName);
+        expect(r.jury.micAllowed, isFalse);
+        expect(r.log.where((e) => e == 'permission'), hasLength(2));
+        expect(r.log, isNot(contains('open for the level')));
+      });
+    });
+
+    test('one that fails says so and can be tried again', () {
+      _inRoom((r) {
+        r.ear.openFails = true;
+        unawaited(r.jury.testMic());
+        r.pass(10);
+        expect(r.jury.micTest, JuryMicTest.failed);
+        r.ear.openFails = false;
+        listening(r);
+        r.ear.events.add(AudioLabInterruption.captureFailed);
+        r.pass(10);
+        expect(r.jury.micTest, JuryMicTest.failed);
+        expect(r.ear.isOpen, isFalse);
+        listening(r);
+        r.ear.events.add(AudioLabInterruption.routeChanged);
+        r.pass(10);
+        expect(r.jury.micTest, JuryMicTest.failed);
+        expect(r.jury.phase, JuryPhase.door);
+        expect(r.ear.isOpen, isFalse);
+      });
+    });
+
+    test('leaving the app stops it, the permission window does not', () {
+      _inRoom((r) {
+        r.ear.permission = Completer();
+        unawaited(r.jury.testMic());
+        r.jury.lifecycle(AppLifecycleState.inactive);
+        r.ear.permission!.complete();
+        r.ear.permission = null;
+        r.pass(10);
+        expect(r.jury.micTest, JuryMicTest.listening);
+        r.jury.lifecycle(AppLifecycleState.paused);
+        r.pass(10);
+        expect(r.jury.micTest, JuryMicTest.waiting);
+        expect(r.ear.isOpen, isFalse);
+
+        final opening = r.ear.opening = Completer<void>();
+        unawaited(r.jury.testMic());
+        r.pass(10);
+        r.jury.lifecycle(AppLifecycleState.paused);
+        opening.complete();
+        r.ear.opening = null;
+        r.pass(10);
+        expect(r.jury.micTest, JuryMicTest.waiting);
+        expect(r.ear.isOpen, isFalse);
+        listening(r);
+      });
+    });
+
+    test('nobody walks in while it runs', () {
+      _inRoom((r) {
+        listening(r);
+        unawaited(r.jury.enter());
+        r.pass(100);
+        expect(r.jury.phase, JuryPhase.door);
+        expect(r.jury.micOpen, isTrue);
+      });
     });
   });
 
@@ -532,8 +894,11 @@ void main() {
       r.ear.grants = false;
       r.go(JuryTurn.singLower);
       expect(r.log, isNot(contains('open')));
-      r.jury.next();
-      r.until(() => r.jury.phase == JuryPhase.summary);
+      while (r.jury.phase != JuryPhase.summary) {
+        r.jury.next();
+        r.pass(300);
+      }
+      expect(r.log, isNot(contains('open')));
     });
   });
 
@@ -618,11 +983,10 @@ void main() {
     ]) {
       _inRoom((r) {
         r.go(JuryTurn.singPiece);
-        expect(r.log.last, isNot('open'));
-        expect(r.ear.isOpen, isFalse);
+        expect(r.jury.micOpen, isTrue);
         r.pass(wait);
         r.jury.next();
-        r.until(() => r.said.contains(JuryLine.p08));
+        r.until(() => r.said.contains(JuryLine.p10));
         expect(r.said, contains(thanks), reason: '$wait');
         expect(
           r.said,
@@ -630,6 +994,447 @@ void main() {
         );
       });
     }
+  });
+
+  // One second of an empty room, and of a voice in it.
+  final quiet = JuryHeard(
+    Int16List.fromList([for (var i = 0; i < 48000; i++) i.isEven ? 9 : -9]),
+    48000,
+    MeasurementSource.microphone,
+  );
+  JuryHeard voice([int seconds = 2]) => JuryHeard(
+    Int16List.fromList([
+      for (var i = 0; i < 48000 * seconds; i++)
+        i < 24000 || i > 48000 * seconds - 12000
+            ? (i.isEven ? 9 : -9)
+            : (6000 * sin(i * 2 * pi * 220 / 48000)).round(),
+    ]),
+    48000,
+    MeasurementSource.microphone,
+  );
+  const mic = MeasurementSource.microphone;
+
+  group('asking again', () {
+    test('silence: twice, then the exam goes on', () {
+      _inRoom((r) {
+        r.go(JuryTurn.singNote);
+        r.ear.hears = quiet;
+        for (var time = 1; time <= 2; time++) {
+          r.jury.next();
+          r.until(() => r.jury.line == JuryLine.y15);
+          expect(r.jury.hint, JuryHint.closer);
+          expect(r.jury.unheard, time);
+          r.untilTurn(JuryTurn.singNote);
+          expect(r.jury.step.count, (1, 3));
+          expect(r.piano.plays, 1 + time, reason: 'the question sounds again');
+        }
+        r.jury.next();
+        r.until(() => r.jury.line == JuryLine.y14);
+        r.untilTurn(JuryTurn.singNote);
+        expect(r.jury.step.count, (2, 3));
+        expect(r.jury.hint, isNull);
+        expect(r.jury.unheard, 2);
+        expect(r.jury.repeats, 0, reason: "the learner's own is not used");
+        expect(r.jury.canRepeat, isTrue);
+        expect(r.jury.answered, isEmpty);
+        expect(r.jury.gone, contains(JurySection.singleTone));
+        expect(r.reads, isEmpty, reason: 'nothing to measure');
+        expect(
+          (r.jury.readings.values.single as JuryMark).status,
+          JuryMarkStatus.unheard,
+        );
+      });
+    });
+
+    test('nobody has to tap: a silent microphone asks by itself', () {
+      _inRoom((r) {
+        r.go(JuryTurn.singNote);
+        r.ear.hears = quiet;
+        r.pass(8900);
+        expect(r.jury.phase, JuryPhase.turn);
+        r.pass(200);
+        expect(r.jury.line, JuryLine.y15);
+        expect(r.ear.isOpen, isFalse);
+      });
+    });
+
+    test('someone who is just starting is not cut off', () {
+      _inRoom((r) {
+        r.go(JuryTurn.singNote);
+        r.ear.hears = quiet;
+        levels(r, [(8800, -60), (400, -30)]);
+        expect(r.jury.phase, JuryPhase.turn);
+        r.ear.hears = voice();
+        levels(r, [(1200, -30)]);
+        expect(r.jury.micOpen, isTrue);
+        r.jury.next();
+        r.pass(100);
+        expect(r.said, isNot(contains(JuryLine.y15)));
+      });
+    });
+
+    test('with a screen reader the learner has all the time they need', () {
+      _inRoom((r) {
+        r.go(JuryTurn.singNote);
+        r.jury.holdLines = true;
+        r.jury.next();
+        r.until(() => r.jury.phase == JuryPhase.speaking);
+        r.pass(300);
+        r.jury.next();
+        r.ear.hears = quiet;
+        r.untilTurn(JuryTurn.singNote);
+        r.pass(60000);
+        expect(r.jury.phase, JuryPhase.turn);
+        r.jury.next();
+        r.pass(100);
+        expect(r.jury.line, JuryLine.y15);
+      });
+    });
+
+    test('never without a microphone that is known to have worked', () {
+      _inRoom((r) {
+        r.ear
+          ..grants = false
+          ..hears = quiet;
+        r.go(JuryTurn.singLower);
+        expect(r.said, isNot(contains(JuryLine.y15)));
+        r.jury.next();
+        r.pass(400);
+      });
+      _inRoom((r) {
+        r.go(JuryTurn.singNote);
+        r.ear.hears = quiet;
+        r.ear.events.add(AudioLabInterruption.captureFailed);
+        r.pass(100);
+        r.jury.next();
+        r.pass(400);
+        expect(r.said, isNot(contains(JuryLine.y15)));
+      });
+    });
+
+    test('claps that have nothing to do with the rhythm', () {
+      _inRoom((r) {
+        r.go(JuryTurn.clap);
+        r.ear.hears = voice();
+        r.marks.addAll(const [
+          JuryMark(source: mic, right: 1, expected: 6, unrelated: true),
+          JuryMark.none(JuryMarkStatus.unheard, mic),
+          JuryMark(source: mic, right: 2, expected: 6, unrelated: true),
+        ]);
+        r.jury.next();
+        r.until(() => r.jury.line == JuryLine.y07);
+        expect(r.jury.hint, JuryHint.listenFirst);
+        r.untilTurn(JuryTurn.clap);
+        r.jury.next();
+        r.until(() => r.jury.line == JuryLine.y15);
+        expect(r.jury.hint, JuryHint.clapClearly);
+        r.untilTurn(JuryTurn.clap);
+        final asked = r.jury.steps.indexOf(r.jury.step);
+        expect(
+          (r.jury.readings[asked]! as JuryMark).right,
+          1,
+          reason: 'what could not be measured does not replace what was',
+        );
+        r.jury.next();
+        r.until(() => r.jury.line == JuryLine.y14);
+        r.untilTurn(JuryTurn.clap);
+        expect(r.jury.step.count, (2, 2));
+        expect((r.jury.readings[asked]! as JuryMark).right, 2);
+        expect(r.jury.replays, {asked: 2});
+        expect(r.jury.unheard, 0);
+      });
+    });
+
+    test('a slip or two is no reason', () {
+      _inRoom((r) {
+        r.go(JuryTurn.clap);
+        r.ear.hears = voice();
+        r.marks.add(
+          const JuryMark(source: mic, right: 4, expected: 6, missed: 2),
+        );
+        r.jury.next();
+        r.pass(100);
+        r.untilTurn(JuryTurn.clap);
+        expect(r.jury.step.count, (2, 2));
+        expect(r.jury.replays, isEmpty);
+      });
+    });
+
+    test('a measurement that broke down is not the learner\'s to repeat', () {
+      _inRoom((r) {
+        r.go(JuryTurn.clap);
+        r.ear.hears = voice();
+        r.reading = Completer()..completeError(StateError('reader'));
+        r.reading!.future.ignore();
+        r.jury.next();
+        r.pass(100);
+        r.untilTurn(JuryTurn.clap);
+        expect(r.jury.step.count, (2, 2));
+      });
+    });
+
+    test('an unheard piece is not thanked for, nor asked for lower', () {
+      _inRoom((r) {
+        r.go(JuryTurn.singPiece);
+        r.ear.hears = quiet;
+        final before = r.said.length;
+        for (var time = 0; time < 2; time++) {
+          r.pass(19000);
+          expect(r.jury.phase, JuryPhase.turn);
+          r.until(() => r.jury.line == JuryLine.y15);
+          r.untilTurn(JuryTurn.singPiece);
+        }
+        r.until(() => r.jury.line == JuryLine.p08);
+        expect(r.said.sublist(before), [
+          JuryLine.y15,
+          JuryLine.y15,
+          JuryLine.y14,
+          JuryLine.p08,
+        ]);
+        expect(r.jury.answered, isNot(contains(JurySection.piece)));
+      });
+    });
+
+    test("the learner's repeat drops the answer before it", () {
+      _inRoom((r) {
+        r.go(JuryTurn.clap);
+        r.ear.hears = voice();
+        r.marks.add(
+          const JuryMark(source: mic, right: 1, expected: 6, unrelated: true),
+        );
+        r.jury.next();
+        r.until(() => r.jury.line == JuryLine.y07);
+        final asked = r.jury.steps.indexOf(r.jury.step);
+        r.untilTurn(JuryTurn.clap);
+        expect(r.jury.readings, contains(asked));
+        r.jury.again();
+        r.pass(400);
+        expect(r.jury.repeats, 1);
+        expect(r.jury.readings, isNot(contains(asked)));
+      });
+    });
+  });
+
+  test('the tap itself is cut out of what was heard', () {
+    _inRoom((r) {
+      r.go(JuryTurn.singNote);
+      r.ear.hears = voice(3);
+      r.pass(1000);
+      r.jury.touch();
+      r.pass(200);
+      r.jury.next();
+      r.pass(100);
+      expect(r.lengths, [48000 * 3 - 48000 * 200 ~/ 1000]);
+      // Ending by itself takes nothing away.
+      r.untilTurn(JuryTurn.singNote);
+      levels(r, [(500, -60), (1500, -30), (2600, -60)]);
+      expect(r.lengths.last, 48000 * 3);
+    });
+  });
+
+  test('the quietest room so far is known to the next answers', () {
+    _inRoom((r) {
+      r.go(JuryTurn.singNote);
+      r.ear.hears = voice();
+      r.marks.addAll(const [
+        JuryMark(source: mic, right: 1, expected: 1, roomDb: -61),
+        JuryMark(source: mic, right: 1, expected: 1, roomDb: -48),
+        JuryMark.none(JuryMarkStatus.noisy, mic, roomDb: -90),
+      ]);
+      r.go(JuryTurn.clap);
+      expect(r.rooms, [null, -61, -61, -61]);
+    });
+  });
+
+  test('the lower start is heard, and does not count as the piece', () {
+    _inRoom((r) {
+      r.go(JuryTurn.singLower);
+      r.ear.hears = voice();
+      expect(r.jury.micOpen, isTrue);
+      levels(r, [(500, -60), (3000, -30), (4000, -60)]);
+      expect(r.jury.phase, JuryPhase.turn, reason: 'a pause is not its end');
+      r.pass(60000);
+      expect(r.jury.micOpen, isFalse);
+      expect(r.jury.phase, JuryPhase.turn);
+      r.jury.next();
+      r.pass(400);
+      expect(r.reads.single.turn, JuryTurn.singLower);
+      expect(r.jury.answered, isEmpty);
+      r.until(() => r.jury.line == JuryLine.p08);
+    });
+  });
+
+  group('films', () {
+    test('the door, then every line to its end', () {
+      _inRoom(films: true, (r) {
+        r.film!.line = const Duration(seconds: 20);
+        unawaited(r.jury.enter());
+        r.pass(3900);
+        expect(r.jury.phase, JuryPhase.opening);
+        r.pass(200);
+        expect(r.jury.line, JuryLine.a01);
+        expect(r.film!.ready, contains(JuryLine.a01b.clip));
+        // Longer than it takes to read.
+        r.pass(19500);
+        expect(r.jury.line, JuryLine.a01);
+        r.pass(1000);
+        expect(r.jury.line, JuryLine.a01b);
+      });
+    });
+
+    test('leaving while the door opens comes back into the room', () {
+      _inRoom(films: true, (r) {
+        unawaited(r.jury.enter());
+        r.pass(1000);
+        r.jury.pause();
+        r.pass(10000);
+        expect(r.jury.phase, JuryPhase.paused);
+        expect(r.log, contains('film hush'));
+        unawaited(r.jury.resume());
+        r.pass(300);
+        expect(r.jury.line, JuryLine.a01);
+      });
+    });
+
+    test('a film that cannot be played leaves the words to be read', () {
+      _inRoom(films: true, (r) {
+        r.film!.broken = true;
+        unawaited(r.jury.enter());
+        r.until(() => r.jury.line == JuryLine.a01);
+        r.pass(JuryLine.a01.reading.inMilliseconds - 300);
+        expect(r.jury.line, JuryLine.a01);
+        r.pass(1000);
+        expect(r.jury.line, JuryLine.a01b);
+      });
+    });
+
+    test('films that never end hold nobody up', () {
+      _inRoom(films: true, (r) {
+        r.film!.stuck = true;
+        r.ear.hears = voice();
+        r.go(JuryTurn.singScale);
+        expect(r.jury.micOpen, isTrue);
+      });
+    });
+
+    test('eyes down before the piano, up again before the microphone', () {
+      _inRoom(films: true, (r) {
+        r.go(JuryTurn.getReady);
+        r.log.clear();
+        r.jury.next();
+        r.untilTurn(JuryTurn.singNote);
+        expect(r.log.where((e) => !e.startsWith('film P')), [
+          'film down',
+          'play',
+          'film sounding',
+          'played',
+          'stop',
+          'film up',
+          'open',
+        ]);
+      });
+    });
+
+    test('nobody goes back to listening between two lines', () {
+      _inRoom(films: true, (r) {
+        r.go(JuryTurn.getReady);
+        final faces = r.film!.faces;
+        expect(faces, [
+          for (final l in [JuryLine.a01, JuryLine.a01b]) ...[l.clip, 'hold'],
+          'listen',
+          for (final l in [JuryLine.a02, JuryLine.a03, JuryLine.a04]) ...[
+            l.clip,
+            'hold',
+          ],
+          'listen',
+        ]);
+        faces.clear();
+        r.jury.next();
+        r.untilTurn(JuryTurn.singNote);
+        r.pass(1000);
+        expect(faces, [JuryLine.p01.clip, 'hold', 'keys', 'listen']);
+      });
+    });
+
+    test('a nod only when all of it was right', () {
+      for (final (mark, nods) in [
+        (const JuryMark(source: mic, right: 5, expected: 5), true),
+        (const JuryMark(source: mic, right: 5, expected: 5, extra: 1), false),
+        (const JuryMark(source: mic, right: 4, expected: 5, missed: 1), false),
+        (const JuryMark.none(JuryMarkStatus.noisy, mic), false),
+      ]) {
+        _inRoom(films: true, (r) {
+          r.go(JuryTurn.singMelody);
+          r.ear.hears = voice();
+          r.marks.add(mark);
+          r.log.clear();
+          r.jury.next();
+          r.pass(300);
+          expect(r.jury.phase, JuryPhase.reaction);
+          expect(r.jury.nodding, nods);
+          expect(r.log.contains('film nod'), nods);
+          r.pass(400);
+          expect(r.jury.phase == JuryPhase.reaction, nods);
+          r.pass(2000);
+          expect(r.jury.phase, isNot(JuryPhase.reaction));
+        });
+      }
+    });
+
+    test('a slow measurement does not hold the exam, and gets no nod', () {
+      _inRoom(films: true, (r) {
+        r.go(JuryTurn.singMelody);
+        r.ear.hears = voice();
+        final slow = r.reading = Completer<void>();
+        r.jury.next();
+        r.pass(2900);
+        expect(r.jury.phase, JuryPhase.reaction);
+        r.until(() => r.jury.line == JuryLine.p06);
+        expect(r.log, isNot(contains('film nod')));
+        slow.complete();
+        r.pass(10);
+        expect(r.jury.readings, hasLength(1));
+      });
+    });
+
+    test('a call during the nod does not ask the question again', () {
+      _inRoom(films: true, (r) {
+        r.go(JuryTurn.singMelody);
+        r.ear.hears = voice();
+        r.jury.next();
+        r.pass(300);
+        expect(r.jury.nodding, isTrue);
+        r.jury.pause();
+        expect(r.jury.nodding, isFalse);
+        unawaited(r.jury.resume());
+        r.until(() => r.jury.phase == JuryPhase.speaking);
+        expect(r.jury.line, JuryLine.p06);
+        expect(r.jury.readings, hasLength(1));
+      });
+    });
+
+    test('nothing nods at the piece', () {
+      _inRoom(films: true, (r) {
+        r.go(JuryTurn.singPiece);
+        r.ear.hears = voice();
+        r.log.clear();
+        r.pass(12000);
+        r.jury.next();
+        r.until(() => r.jury.line == JuryLine.a09);
+        expect(r.log, isNot(contains('film nod')));
+      });
+    });
+
+    test('the films are let go at the end', () {
+      _inRoom(films: true, (r) {
+        r.go(JuryTurn.singScale);
+        while (r.jury.phase != JuryPhase.summary) {
+          r.jury.next();
+          r.pass(300);
+        }
+        expect(r.log, contains('film end'));
+      });
+    });
   });
 
   group('cut off', () {
@@ -762,7 +1567,7 @@ void main() {
         unawaited(r.jury.resume());
         r.pass(400);
         expect(r.jury.line, JuryLine.a09);
-        r.until(() => r.jury.line == JuryLine.p08);
+        r.until(() => r.jury.line == JuryLine.p10);
       });
     });
 
@@ -842,6 +1647,9 @@ void main() {
       unawaited(r.jury.enter());
       r.pass(60000);
       expect(r.jury.line, JuryLine.a01);
+      r.jury.next();
+      r.pass(60000);
+      expect(r.jury.line, JuryLine.a01b);
       r.jury.next();
       r.untilTurn(JuryTurn.sayName);
       r.pass(60000);

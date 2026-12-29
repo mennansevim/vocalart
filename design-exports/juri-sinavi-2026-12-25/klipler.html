@@ -35,8 +35,8 @@ const $ = (s) => document.querySelector(s), kopya = [];
 // Kopyalanacak metni saklar, düğmesini döndürür.
 const dugme = (ad, metin) => `<button data-n="${kopya.push(metin) - 1}">${ad}</button>`;
 const klip = (ad, govde, dugmeler) => `<div class="klip"><div><b>${ad}</b>${govde}</div><div class="dugmeler">${dugmeler}</div></div>`;
-const uret = GRUP.flatMap(g => g[1]).filter(i => !SONRA.includes(i) && !KISI[i] && !/notr$/.test(i)), soz = uret.filter(i => SOZ[i]);
-$('#ozet').textContent = `İki görüntü ve ${uret.length} klip: ${soz.length} konuşma, ${uret.length - soz.length} sessiz klip. Övgüsüz iki seçenek ile 2, 3 ve 4 ses soruları bu sayıya dahil değil.`;
+const uret = GRUP.flatMap(g => g[1]).filter(i => !SONRA.includes(i) && !KISI[i]), soz = uret.filter(i => SOZ[i]);
+$('#ozet').textContent = `İki görüntü ve ${uret.length} klip: ${soz.length} konuşma, ${uret.length - soz.length} sessiz klip. 2, 3 ve 4 ses soruları bu sayıya dahil değil.`;
 $('#parca').innerHTML = `<b>SORU:</b> ${PARCA.SORU}.<br><b>CEVAP:</b> ${PARCA.CEVAP}.`;
 $('#akis tbody').innerHTML = AKIS.map(r => `<tr>${r.map(h => `<td>${h}</td>`).join('')}</tr>`).join('');
 $('#karakter').innerHTML = ['A', 'P'].map(k => klip(k === 'A' ? 'Kadın' : 'Erkek', `<p>${KARAKTER[k].kim}</p>`, dugme('Ses tarifini kopyala', KARAKTER[k].sesTasarim))).join('') + klip('Olumsuz istem', '<p>Bunun için ayrı kutusu olan araçlarda her klipte aynı metni kullan.</p>', dugme('Kopyala', OLUMSUZ));

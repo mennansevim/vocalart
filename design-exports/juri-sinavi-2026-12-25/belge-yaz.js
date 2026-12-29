@@ -42,6 +42,13 @@ Hiçbir tepki cevabın doğru ya da yanlış olduğuna bağlı değildir.
 **Olumsuz istem (ayrı kutusu olan araçlar için)**
 
 ${kod(g.OLUMSUZ)}
+**Seçilen sesler (ElevenLabs, 29 Aralık 2026)**
+
+- Kadın: Perihan, \`EVZ9Mv5NEajeG0B2GSD5\`
+- Erkek: Pehlevan, \`xaNcOz6XT53bvKHuJadT\`
+
+Bütün cümlelerde bu iki ses kullanılır. Aşağıdaki tarifler yalnız ses yeniden tasarlanırsa gerekir.
+
 **Kadının ses tarifi (ses tasarlama aracı için)**
 
 ${kod(g.KARAKTER.A.sesTasarim)}

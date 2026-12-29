@@ -5,20 +5,23 @@
 <title>Vocalart, jüri önünde sınav provası</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap">
-<link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="stil.css?v=8">
 </head>
 <body>
 <div class="sayfa">
   <div class="cerceve" id="cerceve"><div class="tel" id="tel"></div></div>
   <div class="yan">
     <h1>Jüri önünde sınav</h1>
-    <p>Kapıdan gir, jüriyi dinle, sıra sende olunca gerçekten söyle. Bu sayfa seni dinlemez ve kaydetmez; süreler örnektir. Çizim kişiler yer tutucudur; altlarında gelecek klibin adı yazar.</p>
+    <p>Kapıdan gir, jüriyi dinle, sıra sende olunca gerçekten söyle. Mikrofon yalnız sıra sendeyken açılır. Cevabın bu sayfada ölçülür ve hemen silinir; kaydedilmez, bilgisayarından çıkmaz. Sonunda her bölüm için jüri notu alırsın. Süreler örnektir. Çizim kişiler yer tutucudur; altlarında gelecek klibin adı yazar.</p>
+    <p class="mikyok" id="mikyok" role="status" hidden></p>
     <section aria-labelledby="hb"><h2 id="hb">Bölümler</h2><ol class="bolumler" id="bolumler"></ol></section>
     <section aria-labelledby="ha"><h2 id="ha">Denemek için</h2><div class="ayar" id="ayar"></div></section>
+    <p><button class="yazi-dugme" id="ornek">Son ekranın örneğini göster</button></p>
+    <p class="juri" id="juriSec"></p>
     <p class="son"><a href="klipler.html">Klip listesi ve hazır istemler</a><span id="klipSay"></span></p>
   </div>
 </div>
-<script src="../koro-jole-2026-12-24/kayitlar.js"></script><script src="../koro-jole-2026-12-24/ses.js"></script>
-<script src="metin.js"></script><script src="oda.js"></script><script src="klip.js"></script><script src="akis.js"></script>
+<script src="../koro-jole-2026-12-24/kayitlar.js"></script><script src="ses.js?v=1"></script>
+<script src="metin.js?v=3"></script><script src="metin2.js?v=4"></script><script src="oda.js?v=3"></script><script src="klip.js?v=10"></script><script src="mik.js?v=9"></script><script src="olcum.js?v=3"></script><script src="yorum.js?v=4"></script><script src="sonuc.js?v=4"></script><script src="ornek.js?v=1"></script><script src="adaylar.js?v=1"></script><script src="akis.js?v=16"></script>
 </body>
 </html>

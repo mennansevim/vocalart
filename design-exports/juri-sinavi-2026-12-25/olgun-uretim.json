@@ -1,0 +1,95 @@
+{
+ "akis": "rWQESASKXUvPDban22pt",
+ "portre": {
+  "dosya": "klipler/P.png",
+  "dugum": "3NAIJMjZeUZsMcvHU9Gh"
+ },
+ "ses": {
+  "ad": "Pehlevan",
+  "voice_id": "xaNcOz6XT53bvKHuJadT",
+  "model": "eleven_v4"
+ },
+ "videolar": {
+  "P01": {
+   "id": "1BVOX7QfWkTpNoP4VlQo",
+   "sn": 5.99,
+   "kredi": 909
+  },
+  "P02": {
+   "id": "J0P14YYiCvFuyrK1TUQk",
+   "sn": 1.99,
+   "kredi": 606
+  },
+  "P03": {
+   "id": "hjr8knerrM4oJOZsdA5K",
+   "sn": 1.9,
+   "kredi": 606
+  },
+  "P04": {
+   "id": "LzaVitFIK427WzmRqupg",
+   "sn": 2.55,
+   "kredi": 909
+  },
+  "P05": {
+   "id": "E6PW1kkdBVKFc73zBqmY",
+   "sn": 5.83,
+   "kredi": 909
+  },
+  "P06": {
+   "id": "8YLwbQZuViVCcxZQXCXS",
+   "sn": 4.67,
+   "kredi": 757
+  },
+  "P07": {
+   "id": "4i3F2avNqoyR6JBmAbxV",
+   "sn": 6.83,
+   "kredi": 1060
+  },
+  "P08": {
+   "id": "fDUDdjZJFxZbibDlYqvT",
+   "sn": 6.31,
+   "kredi": 1060
+  },
+  "P09": {
+   "id": "btb4cPXaFGKcRTDqb3xW",
+   "sn": 2.84,
+   "kredi": 909
+  },
+  "P10": {
+   "id": "yCfLWBKwTlgVQaGx1VpI",
+   "sn": 5.61,
+   "kredi": 909
+  },
+  "P11": {
+   "id": "YzIV8SDrKNwGKYZl3dxa",
+   "sn": 5.49,
+   "kredi": 909
+  },
+  "P12": {
+   "id": "i0bke6LoWPTU3ECd7Ast",
+   "sn": 3.99,
+   "kredi": 1212
+  },
+  "P13": {
+   "id": "ACuehHBzUNLokrfhtMa5",
+   "sn": 5.8,
+   "kredi": 909
+  },
+  "P-caliyor-uzun": {
+   "id": "UzQ4ptMZxZcjNveQLOz7",
+   "sn": 8,
+   "kredi": 1248
+  },
+  "P-caliyor-orta": {
+   "id": "hJVCkenJIz6AriATVegv",
+   "sn": 6,
+   "kredi": 936
+  },
+  "P-caliyor-kisa": {
+   "id": "NQUIuAB2qpxKyNKJnlC4",
+   "sn": 4,
+   "kredi": 1248
+  }
+ },
+ "toplam_video_kredisi": 15096
+}

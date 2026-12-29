@@ -1,0 +1,38 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Genç jüri · okuyuş seçimi</title><link rel="stylesheet" href="stil.css">
+<style>
+main{max-width:860px;margin:auto;padding:20px 20px 120px}
+main>p{max-width:62ch;color:#344363;margin:0 0 8px}
+h1,h2{font-family:Manrope,Inter,sans-serif}
+h2{margin:32px 0 10px}
+.cumle{background:#fff;border-radius:14px;padding:14px 16px;margin:0 0 10px}
+.cumle p{margin:0 0 10px;font-size:17px;line-height:1.4}
+.cumle small{color:#55627e;display:block;margin-bottom:2px}
+.okuma{display:grid;grid-template-columns:1fr 116px;gap:10px;align-items:center;margin-top:8px}
+.okuma audio{width:100%;height:40px;display:block}
+.okuma span{color:#9A2F2F;font-weight:600;font-size:14px}
+button.oy{min-height:44px;border:2px solid #24345c;border-radius:12px;background:#fff;color:#24345c;font:600 14px Inter,sans-serif;cursor:pointer;text-align:center;padding:0 8px;display:block}
+button.oy[aria-pressed=true]{background:#24345c;color:#fff}
+.yeni{margin-top:10px;width:100%}
+.alt{position:fixed;inset:auto 0 0;background:#24345c;color:#fff;padding:12px 20px;display:flex;gap:16px;align-items:center;justify-content:center}
+.alt button{min-height:44px;padding:0 18px;border:0;border-radius:12px;background:#fff;color:#24345c;font:700 15px Inter,sans-serif;cursor:pointer}
+textarea{width:100%;height:120px;margin-top:12px}
+</style>
+<main><h1>Her cümle için bir okuyuş seç</h1>
+<p>Karşılama ve sorular: 24 cümle, her biri iki kez okundu. Dinle, daha doğal geleni seç. İkisi de olmadıysa “İkisi de olmadı” de; o cümleyi yeniden üretiriz.</p>
+<p>Seçimlerin bu tarayıcıda saklanır. Bitince alttan kopyalayıp sohbete yapıştır.</p>
+<div id="liste"></div><div id="elle"></div></main>
+<div class="alt"><span id="sayi" aria-live="polite"></span><button id="kopya">Seçimleri kopyala</button></div>
+<script src="metin2.js"></script>
+<script>
+const $=s=>document.querySelector(s),AD='juri2-okuyus-secimi',KIM={A:'Karşılayan üye · Gökçe Deniz',P:'Piyanodaki üye · Kaya'},YAZI={1:'1',2:'2',0:'yeniden'};
+let secim={};try{secim=JSON.parse(localStorage.getItem(AD))||{}}catch{}
+const SOZ=SOZ2,ids=Object.keys(SOZ2).filter(i=>i[0]!=='Y'),dug=(id,v,y,ek='')=>`<button class="oy ${ek}" data-id="${id}" data-v="${v}">${y}</button>`;
+$('#liste').innerHTML=['A','P'].map(k=>`<h2>${KIM[k]}</h2>`+ids.filter(i=>i[0]===k).map(id=>`<section class="cumle"><small>${id}</small><p>${SOZ[id]}</p>${[1,2].map(n=>`<div class="okuma"><audio controls preload="metadata" src="okuyuslar2/${id}-${n}.mp3" aria-label="${id}, ${n}. okuyuş"></audio>${dug(id,n,n+'. okuyuş')}</div>`).join('')}${dug(id,0,'İkisi de olmadı','yeni')}</section>`).join('')).join('');
+const yenile=()=>{document.querySelectorAll('.oy').forEach(b=>b.setAttribute('aria-pressed',String(secim[b.dataset.id])===b.dataset.v));$('#sayi').textContent=`${ids.filter(i=>i in secim).length} / ${ids.length} seçildi`};
+$('#liste').onclick=e=>{const b=e.target.closest('.oy');if(!b)return;const v=+b.dataset.v;secim[b.dataset.id]===v?delete secim[b.dataset.id]:secim[b.dataset.id]=v;try{localStorage.setItem(AD,JSON.stringify(secim))}catch{}yenile()};
+const sesler=[...document.querySelectorAll('audio')];
+sesler.forEach(a=>{a.onplay=()=>sesler.forEach(b=>b!==a&&b.pause());a.onerror=()=>{const s=document.createElement('span');s.textContent='Kayıt henüz yok';a.replaceWith(s)}});
+$('#kopya').onclick=async()=>{const t=ids.map(i=>`${i.split('-')[0]}: ${i in secim?YAZI[secim[i]]:'seçilmedi'}`).join('\n');try{await navigator.clipboard.writeText(t);$('#kopya').textContent='Kopyalandı';setTimeout(()=>$('#kopya').textContent='Seçimleri kopyala',1600)}catch{$('#elle').innerHTML='<textarea readonly></textarea>';$('#elle textarea').value=t;$('#elle textarea').select()}};
+yenile();
+</script></html>
