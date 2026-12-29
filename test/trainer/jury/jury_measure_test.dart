@@ -122,7 +122,10 @@ void main() {
       ]);
       if (claps) {
         expect(got.unrelated, want['alakasiz']);
-        expect(got.tempo, near(want['oran'], .005));
+        // With a clap too few or too many the prototype gave no speed.
+        if (got.given.length == got.expected) {
+          expect(got.tempo, near(want['oran'], .005));
+        }
         final long = want['boy'] as Map?;
         expect(got.lengths?.asked, near(long?['olmali'], .01));
         expect(got.lengths?.given, near(long?['oldu'], .01));

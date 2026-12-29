@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -195,7 +196,7 @@ void main() {
         expect(key('jury_draft_label'), findsOneWidget);
       },
     );
-    expect(open, 13);
+    expect(open, 16);
     expect(ear.isOpen, isFalse);
     expect(find.text('Sınavın bitti'), findsOneWidget);
     expect(key('jury_percent_note'), findsNothing);
@@ -281,19 +282,26 @@ void main() {
         ),
         JuryTurn.singMelody => JuryMark(
           source: mic,
-          right: 2,
-          expected: 5,
+          right: switch (task.notes.length) {
+            4 => 1,
+            6 => 3,
+            _ => 4,
+          },
+          expected: task.notes.length,
           wrong: 1,
           octave: 1,
-          missed: 1,
+          missed: task.notes.length == 8 ? 2 : 1,
           asked: [for (final n in task.notes) n.toDouble()],
           given: [for (final n in task.notes) n - 1.7],
-          tallies: const [
-            JuryTally(JuryHit.right, asked: 0, given: 0, off: -4),
-            JuryTally(JuryHit.wrong, asked: 1, given: 1, off: -170),
-            JuryTally(JuryHit.octave, asked: 2, given: 2, off: -1200),
-            JuryTally(JuryHit.missed, asked: 3),
-            JuryTally(JuryHit.right, asked: 4, given: 3, off: 30),
+          tallies: [
+            const JuryTally(JuryHit.right, asked: 0, given: 0, off: -4),
+            const JuryTally(JuryHit.wrong, asked: 1, given: 1, off: -170),
+            const JuryTally(JuryHit.octave, asked: 2, given: 2, off: -1200),
+            const JuryTally(JuryHit.missed, asked: 3),
+            for (var i = 4; i < task.notes.length; i++)
+              i == 7
+                  ? JuryTally(JuryHit.missed, asked: i)
+                  : JuryTally(JuryHit.right, asked: i, given: i - 1, off: 30),
           ],
         ),
         JuryTurn.clap => JuryMark(
@@ -343,13 +351,13 @@ void main() {
     await show(tester, measure: slips, hears: heard);
     await sitThrough(tester);
     await tester.pump(const Duration(milliseconds: 100));
-    // (100 + 40 + 50 + 100) / 4 = 72.5
-    expect(find.text('%73'), findsOneWidget);
-    expect(tester.getSemantics(key('jury_summary')).label, 'Başarı yüzde 73');
+    // (100 + 44.4 + 50 + 100) / 4 = 73.6
+    expect(find.text('%74'), findsOneWidget);
+    expect(tester.getSemantics(key('jury_summary')).label, 'Başarı yüzde 74');
     for (final words in [
       '3/3 ses',
-      '%40',
-      '2/5 nota',
+      '%44',
+      '8/18 nota',
       '%50',
       '27/27 nota',
       '41 saniye',
@@ -357,14 +365,14 @@ void main() {
       expect(find.text(words), findsOneWidget, reason: words);
     }
     for (final words in [
-      'En güçlü bölümün tek ses (%100). Önce ezgi üzerinde çalış (%40).',
+      'En güçlü bölümün tek ses (%100). Önce ezgi üzerinde çalış (%44).',
       'aşağıdaki oktavdan geldi; adı doğru, yeri değil.',
       'Duraksız en uzun söyleyişin 7,4 saniye; 3 durak var',
       'Söylediğin aralık yaklaşık Do4–Sol4.',
       'Eserinin notaları bilinmediği için yanlış nota ya da oktav söylenmez',
       'gerçek seslerle ve bir eğitimciyle henüz denetlenmedi',
     ]) {
-      expect(find.textContaining(words), findsOneWidget, reason: words);
+      expect(find.textContaining(words), findsWidgets, reason: words);
     }
     expect(find.text('Deneme ölçümü'), findsOneWidget);
     expect(key('jury_percent_piece'), findsNothing);
@@ -373,11 +381,11 @@ void main() {
     // The drawings are read out in words.
     expect(
       find.bySemanticsLabel(RegExp('duyulmadı; .* doğru, [+]30 sent')),
-      findsOneWidget,
+      findsNWidgets(2),
     );
     expect(
       find.bySemanticsLabel(RegExp('vuruş yerinde, [0-9]+ fazla')),
-      findsNWidgets(2),
+      findsNWidgets(3),
     );
     // The details unfold.
     for (final (label, inside) in [
@@ -432,7 +440,7 @@ void main() {
     gate.complete();
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('%73'), findsOneWidget);
+    expect(find.text('%74'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -586,34 +594,33 @@ void main() {
     }
   }
 
-  testWidgets('who speaks fills the phone, who listens makes room', (
-    tester,
-  ) async {
+  testWidgets('the picture stands still when the turn changes', (tester) async {
     for (final size in const [Size(390, 844), Size(320, 568)]) {
       await show(tester, size: size);
       Rect room() => tester.getRect(find.byType(JuryRoom));
-      Juror? focus() => tester.widget<JuryRoom>(find.byType(JuryRoom)).focus;
-      final places = <Rect>{};
+      Juror focus() => tester.widget<JuryRoom>(find.byType(JuryRoom)).focus;
+      final listening = <Juror>[];
       await goIn(tester);
       await until(tester, () => key('jury_skip').evaluate().isNotEmpty);
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(focus(), Juror.greeter);
-      expect(room(), Offset.zero & size);
+      var last = focus();
+      expect(last, Juror.greeter);
       while (key('jury_summary').evaluate().isEmpty) {
-        await until(
-          tester,
-          () =>
-              press(tester, 'jury_skip') ||
-              [
-                'jury_done',
-                'jury_summary',
-              ].any((k) => key(k).evaluate().isNotEmpty),
-        );
-        await tester.pump(const Duration(milliseconds: 300));
-        if (key('jury_done').evaluate().isEmpty) continue;
-        await tester.pump(const Duration(milliseconds: 600));
-        expect(focus(), isNull);
-        places.add(room());
+        await until(tester, () {
+          if (key('jury_done').evaluate().isNotEmpty ||
+              key('jury_summary').evaluate().isNotEmpty) {
+            return true;
+          }
+          // Whoever spoke or played last.
+          last = focus();
+          expect(room(), Offset.zero & size);
+          press(tester, 'jury_skip');
+          return false;
+        });
+        if (key('jury_done').evaluate().isEmpty) break;
+        expect(focus(), last, reason: 'nobody changes places for the turn');
+        expect(room(), Offset.zero & size);
+        listening.add(last);
+        await tester.pump(const Duration(milliseconds: 900));
         expect(
           tester.getRect(find.byType(JuryWave)).bottom,
           lessThanOrEqualTo(tester.getRect(key('jury_done')).top),
@@ -621,9 +628,118 @@ void main() {
         press(tester, 'jury_done');
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(places, hasLength(1), reason: '$size');
-      // The words need their room, but faces do as well.
-      expect(places.single.height, greaterThan(size.height * .4));
+      const a = Juror.greeter, p = Juror.pianist;
+      expect(listening, [
+        a, a, // the name, getting ready
+        for (var i = 0; i < 9; i++) p,
+        a, a, // the piece and its name
+        p, // its start, lower
+        for (var i = 0; i < 3; i++) p,
+      ], reason: '$size');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('every mark can be checked by ear', (tester) async {
+    await show(tester, measure: slips, hears: heard);
+    final audio = TrainerScope.read(
+      tester.element(find.byType(JuryExamScreen)),
+    ).audio;
+    await sitThrough(tester);
+    await tester.pump(const Duration(milliseconds: 100));
+    for (final s in ['singleTone', 'melody', 'rhythm', 'range']) {
+      expect(key('jury_listen_$s'), findsOneWidget, reason: s);
+    }
+    expect(key('jury_listen_piece'), findsNothing);
+    final fold = find.descendant(
+      of: key('jury_listen_melody'),
+      matching: find.text('Dinle ve karşılaştır'),
+    );
+    await tester.ensureVisible(fold);
+    await tester.tap(fold);
+    await tester.pump(const Duration(milliseconds: 300));
+    final shown = find.descendant(
+      of: key('jury_listen_melody'),
+      matching: find.byType(TextButton),
+    );
+    // The fold itself, and the piano and the learner for three melodies.
+    expect(shown, findsNWidgets(7));
+    expect(find.textContaining('Piyano: '), findsNWidgets(3));
+    expect(audio.playing.value, isFalse);
+    Future<void> hear(int i) async {
+      await tester.ensureVisible(shown.at(i));
+      await tester.tap(shown.at(i));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    bool on(String title) => find
+        .bySemanticsLabel(title)
+        .evaluate()
+        .map((e) => tester.getSemantics(find.byWidget(e.widget)))
+        .any((n) => n.flagsCollection.isToggled == Tristate.isTrue);
+    for (final who in ['Piyano', 'Sen']) {
+      final button = tester.getSemantics(
+        find.bySemanticsLabel('1. ezgi, $who, dinle'),
+      );
+      expect(button.flagsCollection.isEnabled, Tristate.isTrue, reason: who);
+    }
+    await hear(1);
+    expect(audio.playing.value, isTrue);
+    expect(on('1. ezgi, Piyano, dinle'), isTrue);
+    await hear(2);
+    expect(on('1. ezgi, Sen, dinle'), isTrue);
+    expect(on('1. ezgi, Piyano, dinle'), isFalse, reason: 'one at a time');
+    await tester.pump(const Duration(seconds: 2));
+    expect(audio.playing.value, isFalse);
+    expect(on('1. ezgi, Sen, dinle'), isFalse);
+    await hear(1);
+    await hear(1);
+    expect(audio.playing.value, isFalse, reason: 'the same again stops it');
+    // Leaving for practice or another exam ends it as well.
+    await hear(3);
+    await tap(tester, 'jury_over');
+    expect(audio.playing.value, isFalse);
+    await until(tester, () => key('jury_mic_test').evaluate().isNotEmpty);
+    await tester.pumpWidget(const SizedBox());
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the answers to hear fit a small screen in large type', (
+    tester,
+  ) async {
+    for (final dark in [false, true]) {
+      TC.use(dark ? TrainerBrightness.dark : TrainerBrightness.light);
+      await show(
+        tester,
+        size: const Size(320, 568),
+        scale: 2,
+        measure: slips,
+        hears: heard,
+      );
+      await sitThrough(tester);
+      await tester.pump(const Duration(milliseconds: 100));
+      for (final s in ['singleTone', 'melody', 'rhythm', 'range']) {
+        final fold = find.descendant(
+          of: key('jury_listen_$s'),
+          matching: find.text('Dinle ve karşılaştır'),
+        );
+        await tester.ensureVisible(fold);
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(fold);
+        await tester.pump(const Duration(milliseconds: 300));
+        final buttons = find.descendant(
+          of: key('jury_listen_$s'),
+          matching: find.byType(TextButton),
+        );
+        for (var i = 0; i < buttons.evaluate().length; i++) {
+          final box = tester.getRect(buttons.at(i));
+          expect(box.left, greaterThanOrEqualTo(0), reason: '$s $i');
+          expect(box.right, lessThanOrEqualTo(320), reason: '$s $i');
+          expect(box.height, greaterThanOrEqualTo(48), reason: '$s $i');
+        }
+        expect(buttons, findsAtLeastNWidgets(3), reason: s);
+      }
+      expect(tester.takeException(), isNull, reason: 'dark: $dark');
       await tester.pumpWidget(const SizedBox());
     }
   });

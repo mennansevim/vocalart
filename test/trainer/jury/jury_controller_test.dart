@@ -13,6 +13,8 @@ import 'package:resonia/trainer/exam/jury/jury_controller.dart';
 import 'package:resonia/trainer/exam/jury/jury_film.dart';
 import 'package:resonia/trainer/exam/jury/jury_lines.dart';
 import 'package:resonia/trainer/exam/jury/jury_marks.dart';
+import 'package:resonia/trainer/exam/jury/jury_measure.dart'
+    show JuryHit, JuryTally;
 import 'package:resonia/trainer/exam/jury/jury_steps.dart';
 
 import '../../support/fake_clip_player.dart';
@@ -25,6 +27,7 @@ class _Room {
     if (films) film = FakeFilm(log);
     jury = JuryController(
       film: film ?? const NoJuryFilm(),
+      music: music,
       steps: buildJurySteps((53, 69), Random(2)),
       piano: piano,
       ear: ear,
@@ -52,6 +55,7 @@ class _Room {
   Completer<void>? reading;
   late final piano = FakePiano(log);
   late final ear = FakeEar(log);
+  late final music = FakeMusic([]);
   late final JuryController jury;
   final said = <JuryLine>[];
   JuryLine? _last;
@@ -66,6 +70,9 @@ class _Room {
             jury.phase == JuryPhase.speaking ||
             jury.phase == JuryPhase.playing)) {
       broken.add('open during ${jury.phase}');
+    }
+    if (music.sounding && (ear.isOpen || piano.sounding || jury.line != null)) {
+      broken.add('music during ${jury.phase}');
     }
     if (jury.line != null && jury.line != _last) said.add(jury.line!);
     _last = jury.line;
@@ -137,11 +144,11 @@ void main() {
       expect(r.jury.gone, isNot(contains(JurySection.chords)));
       expect(r.said, isNot(contains(JuryLine.a08)));
       expect(r.said.last, JuryLine.a10);
-      expect(r.piano.plays, 9);
-      expect(r.log.where((e) => e == 'open'), hasLength(11));
+      expect(r.piano.plays, 12);
+      expect(r.log.where((e) => e == 'open'), hasLength(14));
       // The two names.
       expect(r.log.where((e) => e == 'open for the level'), hasLength(2));
-      expect(r.log.where((e) => e == 'shut'), hasLength(13));
+      expect(r.log.where((e) => e == 'shut'), hasLength(16));
       expect(r.log.where((e) => e == 'permission'), hasLength(1));
     });
   });
@@ -648,7 +655,7 @@ void main() {
   group('the microphone test at the door', () {
     void listening(_Room r) {
       unawaited(r.jury.testMic());
-      r.pass(10);
+      r.pass(300);
       expect(r.jury.micTest, JuryMicTest.listening);
       expect(r.jury.micOpen, isTrue);
       expect(r.ear.keeps, isFalse);
@@ -689,14 +696,14 @@ void main() {
       _inRoom((r) {
         r.ear.grants = false;
         unawaited(r.jury.testMic());
-        r.pass(10);
+        r.pass(300);
         expect(r.jury.micTest, JuryMicTest.refused);
         expect(r.log, ['permission']);
         r.jury.lifecycle(AppLifecycleState.paused);
         r.jury.lifecycle(AppLifecycleState.resumed);
         expect(r.jury.micTest, JuryMicTest.waiting);
         unawaited(r.jury.testMic());
-        r.pass(10);
+        r.pass(300);
         unawaited(r.jury.enter(withMic: false));
         r.untilTurn(JuryTurn.sayName);
         expect(r.jury.micAllowed, isFalse);
@@ -709,17 +716,17 @@ void main() {
       _inRoom((r) {
         r.ear.openFails = true;
         unawaited(r.jury.testMic());
-        r.pass(10);
+        r.pass(300);
         expect(r.jury.micTest, JuryMicTest.failed);
         r.ear.openFails = false;
         listening(r);
         r.ear.events.add(AudioLabInterruption.captureFailed);
-        r.pass(10);
+        r.pass(300);
         expect(r.jury.micTest, JuryMicTest.failed);
         expect(r.ear.isOpen, isFalse);
         listening(r);
         r.ear.events.add(AudioLabInterruption.routeChanged);
-        r.pass(10);
+        r.pass(300);
         expect(r.jury.micTest, JuryMicTest.failed);
         expect(r.jury.phase, JuryPhase.door);
         expect(r.ear.isOpen, isFalse);
@@ -733,20 +740,20 @@ void main() {
         r.jury.lifecycle(AppLifecycleState.inactive);
         r.ear.permission!.complete();
         r.ear.permission = null;
-        r.pass(10);
+        r.pass(300);
         expect(r.jury.micTest, JuryMicTest.listening);
         r.jury.lifecycle(AppLifecycleState.paused);
-        r.pass(10);
+        r.pass(300);
         expect(r.jury.micTest, JuryMicTest.waiting);
         expect(r.ear.isOpen, isFalse);
 
         final opening = r.ear.opening = Completer<void>();
         unawaited(r.jury.testMic());
-        r.pass(10);
+        r.pass(300);
         r.jury.lifecycle(AppLifecycleState.paused);
         opening.complete();
         r.ear.opening = null;
-        r.pass(10);
+        r.pass(300);
         expect(r.jury.micTest, JuryMicTest.waiting);
         expect(r.ear.isOpen, isFalse);
         listening(r);
@@ -761,6 +768,179 @@ void main() {
         expect(r.jury.phase, JuryPhase.door);
         expect(r.jury.micOpen, isTrue);
       });
+    });
+  });
+
+  group('the music at the door', () {
+    test('until they are inside, and silent for the microphone', () {
+      _inRoom(films: true, (r) {
+        expect(r.music.sounding, isTrue);
+        unawaited(r.jury.testMic());
+        r.pass(200);
+        expect(r.ear.isOpen, isFalse, reason: 'it still fades');
+        r.pass(100);
+        expect(r.music.sounding, isFalse);
+        expect(r.ear.isOpen, isTrue);
+        r.pass(11000);
+        expect(r.jury.micTest, JuryMicTest.quiet);
+        expect(r.music.sounding, isTrue, reason: 'on again after the test');
+        unawaited(r.jury.enter());
+        r.pass(1000);
+        expect(r.jury.phase, JuryPhase.opening);
+        expect(r.music.sounding, isTrue, reason: 'fades while it opens');
+        r.until(() => r.jury.phase == JuryPhase.speaking);
+        expect(r.music.log, ['music', 'music off', 'music', 'music off']);
+        r.go(JuryTurn.singLower);
+        expect(r.music.log, hasLength(4));
+      });
+    });
+
+    test('leaving the app silences it, coming back starts it again', () {
+      _inRoom((r) {
+        r.jury.lifecycle(AppLifecycleState.paused);
+        r.pass(10);
+        expect(r.music.sounding, isFalse);
+        r.jury.lifecycle(AppLifecycleState.resumed);
+        expect(r.music.sounding, isTrue);
+        // Inside it never comes back.
+        r.go(JuryTurn.singNote);
+        r.jury.lifecycle(AppLifecycleState.paused);
+        r.jury.lifecycle(AppLifecycleState.resumed);
+        r.pass(1000);
+        expect(r.music.sounding, isFalse);
+      });
+    });
+
+    test('leaving while it fades does not start the exam behind the back', () {
+      _inRoom((r) {
+        unawaited(r.jury.enter());
+        r.pass(200);
+        expect(r.jury.phase, JuryPhase.door);
+        r.jury.lifecycle(AppLifecycleState.paused);
+        r.pass(5000);
+        expect(r.jury.phase, JuryPhase.door);
+        expect(r.jury.entering, isFalse);
+        expect(r.said, isEmpty);
+        r.jury.lifecycle(AppLifecycleState.resumed);
+        unawaited(r.jury.enter());
+        r.until(() => r.jury.phase == JuryPhase.speaking);
+      });
+    });
+
+    test('one that does not end holds nobody up', () {
+      fakeAsync((time) {
+        final r = _Room(time)..music.stuck = true;
+        unawaited(r.jury.testMic());
+        r.pass(2100);
+        expect(r.jury.micTest, JuryMicTest.listening);
+        r.pass(11000);
+        unawaited(r.jury.enter());
+        r.pass(5100);
+        expect(r.jury.phase, JuryPhase.speaking);
+        r.jury.dispose();
+        time.flushTimers();
+        expect(r.music.disposed, isTrue);
+      });
+    });
+  });
+
+  group('the octave they sing in', () {
+    const mic = MeasurementSource.microphone;
+    JuryMark lower(int octaves) => JuryMark(
+      source: mic,
+      right: 0,
+      expected: 1,
+      octave: 1,
+      tallies: [
+        JuryTally(JuryHit.octave, asked: 0, given: 0, off: -1200.0 * octaves),
+      ],
+    );
+    const right = JuryMark(source: mic, right: 1, expected: 1);
+    List<int> keys(_Room r) => [
+      for (final s in r.jury.steps)
+        // Claps have no octave.
+        if (s.turn != JuryTurn.clap)
+          for (final e in s.sound?.events ?? const []) ...e.midiNotes,
+    ];
+
+    test('the piano follows, asks once more, and the new answer counts', () {
+      _inRoom((r) {
+        final before = keys(r);
+        r.go(JuryTurn.singNote);
+        r.ear.hears = _heard;
+        r.marks.addAll([lower(1), right]);
+        r.jury.next();
+        r.until(() => r.piano.plays == 2);
+        expect(r.jury.octave, -1);
+        expect(r.jury.newOctave, isTrue);
+        expect(keys(r), [for (final k in before) k - 12]);
+        expect(r.said, isNot(contains(JuryLine.y15)), reason: 'no reproach');
+        r.untilTurn(JuryTurn.singNote);
+        expect(r.jury.step.count, (1, 3));
+        expect(r.jury.canRepeat, isTrue);
+        r.jury.next();
+        r.pass(400);
+        expect((r.jury.readings.values.single as JuryMark).right, 1);
+        expect(r.jury.answers, hasLength(1));
+        r.untilTurn(JuryTurn.singNote);
+        expect(r.jury.step.count, (2, 3));
+        expect(r.jury.newOctave, isFalse);
+      });
+    });
+
+    test('a misread note finds its way back, and then it stays', () {
+      _inRoom((r) {
+        final before = keys(r);
+        r.go(JuryTurn.singNote);
+        r.ear.hears = _heard;
+        r.marks.addAll([lower(1), lower(-1), lower(1)]);
+        r.jury.next();
+        r.pass(400);
+        r.untilTurn(JuryTurn.singNote);
+        r.jury.next();
+        r.pass(400);
+        r.untilTurn(JuryTurn.singNote);
+        expect(r.jury.octave, 0);
+        expect(keys(r), before);
+        r.jury.next();
+        r.pass(600);
+        expect(r.jury.octave, 0);
+        expect(r.jury.step.count, (2, 3));
+        final first = r.jury.readings.values.single as JuryMark;
+        expect((first.right, first.octave), (0, 1), reason: 'never a success');
+      });
+    });
+
+    test('nowhere the piano or a voice cannot follow', () {
+      _inRoom((r) {
+        r.go(JuryTurn.singNote);
+        r.ear.hears = _heard;
+        r.marks.add(lower(3));
+        r.jury.next();
+        r.pass(600);
+        expect(r.jury.octave, 0);
+        expect(r.jury.step.count, (2, 3));
+      });
+    });
+  });
+
+  test('answers to the piano can be heard until the exam is left', () {
+    fakeAsync((time) {
+      final r = _Room(time);
+      r.ear.hears = _heard;
+      r.go(JuryTurn.singScale);
+      final kept = r.jury.answers;
+      expect(kept, hasLength(9));
+      for (final i in kept.keys) {
+        expect(r.jury.steps[i].sound, isNotNull, reason: 'never the piece');
+      }
+      final asked = r.jury.steps.indexOf(r.jury.step);
+      r.jury.next();
+      r.pass(400);
+      expect(r.jury.answers, contains(asked));
+      r.jury.dispose();
+      time.flushTimers();
+      expect(r.jury.answers, isEmpty);
     });
   });
 
@@ -865,9 +1045,9 @@ void main() {
       level(600, -58);
       expect(r.jury.level.value, -58);
       level(1500, -30);
-      level(1500, -58);
+      level(900, -58);
       expect(r.jury.step.count, (1, 3));
-      level(1000, -58);
+      level(600, -58);
       expect(r.jury.step.count, (2, 3));
       expect(r.ear.isOpen, isFalse);
     });
@@ -1138,7 +1318,7 @@ void main() {
         r.jury.next();
         r.until(() => r.jury.line == JuryLine.y14);
         r.untilTurn(JuryTurn.clap);
-        expect(r.jury.step.count, (2, 2));
+        expect(r.jury.step.level, 2);
         expect((r.jury.readings[asked]! as JuryMark).right, 2);
         expect(r.jury.replays, {asked: 2});
         expect(r.jury.unheard, 0);
@@ -1155,7 +1335,7 @@ void main() {
         r.jury.next();
         r.pass(100);
         r.untilTurn(JuryTurn.clap);
-        expect(r.jury.step.count, (2, 2));
+        expect(r.jury.step.level, 2);
         expect(r.jury.replays, isEmpty);
       });
     });
@@ -1169,7 +1349,7 @@ void main() {
         r.jury.next();
         r.pass(100);
         r.untilTurn(JuryTurn.clap);
-        expect(r.jury.step.count, (2, 2));
+        expect(r.jury.step.level, 2);
       });
     });
 
@@ -1242,7 +1422,7 @@ void main() {
         JuryMark.none(JuryMarkStatus.noisy, mic, roomDb: -90),
       ]);
       r.go(JuryTurn.clap);
-      expect(r.rooms, [null, -61, -61, -61]);
+      expect(r.rooms, [null, for (var i = 0; i < 5; i++) -61]);
     });
   });
 
@@ -1356,8 +1536,8 @@ void main() {
       });
     });
 
-    test('a nod only when all of it was right', () {
-      for (final (mark, nods) in [
+    test('praise only when all of it was right, and at once', () {
+      for (final (mark, praised) in [
         (const JuryMark(source: mic, right: 5, expected: 5), true),
         (const JuryMark(source: mic, right: 5, expected: 5, extra: 1), false),
         (const JuryMark(source: mic, right: 4, expected: 5, missed: 1), false),
@@ -1365,23 +1545,48 @@ void main() {
       ]) {
         _inRoom(films: true, (r) {
           r.go(JuryTurn.singMelody);
+          expect(
+            r.film!.ready.intersection({
+              for (final l in JuryLine.praises) l.clip,
+            }),
+            hasLength(1),
+            reason: 'its film is loaded before it is needed',
+          );
           r.ear.hears = voice();
           r.marks.add(mark);
-          r.log.clear();
+          final before = r.said.length;
           r.jury.next();
           r.pass(300);
-          expect(r.jury.phase, JuryPhase.reaction);
-          expect(r.jury.nodding, nods);
-          expect(r.log.contains('film nod'), nods);
-          r.pass(400);
-          expect(r.jury.phase == JuryPhase.reaction, nods);
-          r.pass(2000);
-          expect(r.jury.phase, isNot(JuryPhase.reaction));
+          expect(r.ear.isOpen, isFalse);
+          if (praised) {
+            expect(JuryLine.praises, contains(r.jury.line));
+            r.until(() => r.jury.line == JuryLine.s08);
+          } else {
+            expect(r.jury.phase, JuryPhase.reaction);
+            expect(r.jury.line, isNull);
+            r.pass(700);
+            expect(r.jury.line, JuryLine.s08);
+          }
+          expect(r.said.length, before + (praised ? 2 : 1));
         });
       }
     });
 
-    test('a slow measurement does not hold the exam, and gets no nod', () {
+    test('the praise changes until all of it was said', () {
+      _inRoom((r) {
+        r.ear.hears = voice();
+        r.go(JuryTurn.sayPiece);
+        final praise = [
+          for (final l in r.said)
+            if (JuryLine.praises.contains(l)) l,
+        ];
+        expect(praise, hasLength(9));
+        expect(praise.take(6).toSet(), JuryLine.praises.toSet());
+        expect(praise.skip(6), praise.take(3));
+      });
+    });
+
+    test('a slow measurement does not hold the exam, and gets no praise', () {
       _inRoom(films: true, (r) {
         r.go(JuryTurn.singMelody);
         r.ear.hears = voice();
@@ -1389,39 +1594,45 @@ void main() {
         r.jury.next();
         r.pass(2900);
         expect(r.jury.phase, JuryPhase.reaction);
-        r.until(() => r.jury.line == JuryLine.p06);
-        expect(r.log, isNot(contains('film nod')));
+        r.until(() => r.jury.phase == JuryPhase.speaking);
+        expect(r.jury.line, JuryLine.s08);
         slow.complete();
         r.pass(10);
         expect(r.jury.readings, hasLength(1));
       });
     });
 
-    test('a call during the nod does not ask the question again', () {
+    test('a call during the praise does not ask the question again', () {
       _inRoom(films: true, (r) {
         r.go(JuryTurn.singMelody);
         r.ear.hears = voice();
         r.jury.next();
         r.pass(300);
-        expect(r.jury.nodding, isTrue);
+        expect(JuryLine.praises, contains(r.jury.line));
         r.jury.pause();
-        expect(r.jury.nodding, isFalse);
         unawaited(r.jury.resume());
         r.until(() => r.jury.phase == JuryPhase.speaking);
-        expect(r.jury.line, JuryLine.p06);
+        expect(r.jury.line, JuryLine.s08);
         expect(r.jury.readings, hasLength(1));
       });
     });
 
-    test('nothing nods at the piece', () {
+    test('nobody judges the piece; every singer is thanked', () {
       _inRoom(films: true, (r) {
         r.go(JuryTurn.singPiece);
         r.ear.hears = voice();
-        r.log.clear();
+        final before = r.said.length;
         r.pass(12000);
         r.jury.next();
-        r.until(() => r.jury.line == JuryLine.a09);
-        expect(r.log, isNot(contains('film nod')));
+        r.untilTurn(JuryTurn.singLower);
+        r.jury.next();
+        r.until(() => r.jury.line == JuryLine.p08);
+        expect(r.said.sublist(before), [
+          JuryLine.a09,
+          JuryLine.p10,
+          JuryLine.s07,
+          JuryLine.p08,
+        ]);
       });
     });
 
@@ -1577,7 +1788,7 @@ void main() {
         unawaited(r.jury.enter());
         r.jury.lifecycle(AppLifecycleState.inactive);
         r.ear.permission!.complete();
-        r.pass(100);
+        r.pass(600);
         expect(r.jury.phase, JuryPhase.speaking);
       });
       _inRoom((r) {
@@ -1585,11 +1796,11 @@ void main() {
         unawaited(r.jury.enter());
         r.jury.lifecycle(AppLifecycleState.paused);
         r.ear.permission!.complete();
-        r.pass(100);
+        r.pass(600);
         expect(r.jury.phase, JuryPhase.door);
         expect(r.jury.entering, isFalse);
         unawaited(r.jury.enter());
-        r.pass(100);
+        r.pass(600);
         expect(r.jury.phase, JuryPhase.speaking);
       });
     });

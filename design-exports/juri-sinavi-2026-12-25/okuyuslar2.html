@@ -27,7 +27,7 @@ textarea{width:100%;height:120px;margin-top:12px}
 <script>
 const $=s=>document.querySelector(s),AD='juri2-okuyus-secimi',KIM={A:'Karşılayan üye · Gökçe Deniz',P:'Piyanodaki üye · Kaya'},YAZI={1:'1',2:'2',0:'yeniden'};
 let secim={};try{secim=JSON.parse(localStorage.getItem(AD))||{}}catch{}
-const SOZ=SOZ2,ids=Object.keys(SOZ2).filter(i=>i[0]!=='Y'),dug=(id,v,y,ek='')=>`<button class="oy ${ek}" data-id="${id}" data-v="${v}">${y}</button>`;
+const SOZ=SOZ2,ids=Object.keys(SOZ2).filter(i=>'AP'.includes(i[0])),dug=(id,v,y,ek='')=>`<button class="oy ${ek}" data-id="${id}" data-v="${v}">${y}</button>`;
 $('#liste').innerHTML=['A','P'].map(k=>`<h2>${KIM[k]}</h2>`+ids.filter(i=>i[0]===k).map(id=>`<section class="cumle"><small>${id}</small><p>${SOZ[id]}</p>${[1,2].map(n=>`<div class="okuma"><audio controls preload="metadata" src="okuyuslar2/${id}-${n}.mp3" aria-label="${id}, ${n}. okuyuş"></audio>${dug(id,n,n+'. okuyuş')}</div>`).join('')}${dug(id,0,'İkisi de olmadı','yeni')}</section>`).join('')).join('');
 const yenile=()=>{document.querySelectorAll('.oy').forEach(b=>b.setAttribute('aria-pressed',String(secim[b.dataset.id])===b.dataset.v));$('#sayi').textContent=`${ids.filter(i=>i in secim).length} / ${ids.length} seçildi`};
 $('#liste').onclick=e=>{const b=e.target.closest('.oy');if(!b)return;const v=+b.dataset.v;secim[b.dataset.id]===v?delete secim[b.dataset.id]:secim[b.dataset.id]=v;try{localStorage.setItem(AD,JSON.stringify(secim))}catch{}yenile()};

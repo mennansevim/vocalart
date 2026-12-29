@@ -11,20 +11,18 @@ import '../../../domain/lang.dart';
 import 'jury_lines.dart';
 import 'jury_player.dart';
 
-/// How the picture moves from two jurors to one and back.
-const juryZoom = Duration(milliseconds: 500);
-const juryZoomCurve = Cubic(0.3, 0, 0.1, 1);
+/// How long one juror takes to give way to the other.
+const juryFade = Duration(milliseconds: 320);
 
 const _photo = 'assets/jury';
 
-/// The exam room. Whoever speaks or plays fills it; on the learner's turn
-/// both jurors look at them side by side. Without films their photos stay.
+/// The exam room. One juror fills it: whoever speaks or plays, and then the
+/// same one listens. Nothing moves when the word goes to the learner; only
+/// another juror fades in. Without films their photos stay.
 class JuryRoom extends StatelessWidget {
-  const JuryRoom({super.key, this.player, this.focus});
+  const JuryRoom({super.key, this.player, this.focus = Juror.greeter});
   final JuryPlayer? player;
-
-  /// Null: both, side by side.
-  final Juror? focus;
+  final Juror focus;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -33,37 +31,17 @@ class JuryRoom extends StatelessWidget {
       'Two members of the jury sit in front of you',
     ),
     child: ExcludeSemantics(
-      child: LayoutBuilder(
-        builder: (context, box) => TweenAnimationBuilder<double>(
-          tween: Tween(
-            end: switch (focus) {
-              null => 0.5,
-              Juror.greeter => 1.0,
-              Juror.pianist => 0.0,
-            },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          _Seat(Juror.greeter, player),
+          AnimatedOpacity(
+            opacity: focus == Juror.pianist ? 1 : 0,
+            duration: ResoniaMotion.of(context, juryFade),
+            curve: Curves.easeInOut,
+            child: _Seat(Juror.pianist, player),
           ),
-          duration: ResoniaMotion.of(context, juryZoom),
-          curve: juryZoomCurve,
-          builder: (context, share, _) => Stack(
-            fit: StackFit.expand,
-            children: [
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: box.maxWidth * share,
-                child: _Seat(Juror.greeter, player),
-              ),
-              Positioned(
-                right: 0,
-                top: 0,
-                bottom: 0,
-                width: box.maxWidth * (1 - share),
-                child: _Seat(Juror.pianist, player),
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     ),
   );

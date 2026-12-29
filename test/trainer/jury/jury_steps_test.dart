@@ -29,12 +29,12 @@ void main() {
     ).readAsStringSync();
     final approved = {
       for (final m in RegExp(
-        r"^  '([APY]\d\d\w?-[\w-]+)': '(.*)',$",
+        r"^  '([APSY]\d\d\w?-[\w-]+)': '(.*)',$",
         multiLine: true,
       ).allMatches(source))
         m[1]!: m[2]!,
     };
-    expect(approved, hasLength(42));
+    expect(approved, hasLength(51));
     // "hadi" was cut out of this one film.
     expect(
       approved['P09-yarim-ses'],
@@ -59,11 +59,7 @@ void main() {
     };
     expect(films, {
       for (final l in JuryLine.values) '${l.clip}.mp4',
-      for (final k in ['A', 'P']) ...[
-        '$k.jpg',
-        '$k-dinliyor.mp4',
-        '$k-onay.mp4',
-      ],
+      for (final k in ['A', 'P']) ...['$k.jpg', '$k-dinliyor.mp4'],
       'P-caliyor-kisa.mp4',
       'P-caliyor-orta.mp4',
       'kapi.mp4',
@@ -71,6 +67,12 @@ void main() {
     });
     expect(JuryLine.y07.speaker, Juror.pianist);
     expect(JuryLine.a01b.speaker, Juror.greeter);
+    // Her voice, while he nods: only then the two are not the same.
+    for (final l in JuryLine.values) {
+      final beside = l.clip.startsWith('S');
+      expect(l.seen, beside ? Juror.pianist : l.speaker, reason: l.clip);
+      if (beside) expect(l.speaker, Juror.greeter);
+    }
   });
 
   test('the order, and where the microphone may open', () {
@@ -105,6 +107,7 @@ void main() {
     final said = {
       for (final s in steps) ...[...s.lines, ...?s.linesIfCut],
       // Said in between, when the answer calls for it.
+      ...JuryLine.praises,
       JuryLine.p04,
       JuryLine.y07,
       JuryLine.y14,
@@ -113,18 +116,51 @@ void main() {
     expect(said, JuryLine.values.toSet(), reason: 'every line has its place');
   });
 
-  test('the lower start comes right after the piece, never without it', () {
+  test('the lower start and the thanks follow the piece, never without it', () {
     final steps = buildJurySteps((53, 69), Random(1));
     final piece = steps.indexWhere((s) => s.turn == JuryTurn.singPiece);
-    final after = steps.sublist(piece + 1, piece + 3);
+    final after = steps.sublist(piece + 1, piece + 4);
     expect(after.first.lines, [JuryLine.a09]);
     expect(after.first.linesIfCut, [JuryLine.a08]);
-    expect(after.last.lines, [JuryLine.p10]);
-    expect(after.last.turn, JuryTurn.singLower);
+    expect(after[1].lines, [JuryLine.p10]);
+    expect(after[1].turn, JuryTurn.singLower);
+    expect(after.last.lines, [JuryLine.s07]);
+    expect(after.last.turn, isNull);
     for (final (i, s) in steps.indexed) {
-      expect(s.afterPiece, i == piece + 1 || i == piece + 2, reason: '$i');
+      expect(s.afterPiece, i > piece && i <= piece + 3, reason: '$i');
     }
-    expect(steps[piece + 3].section, JurySection.range);
+    expect(steps[piece + 4].section, JurySection.range);
+  });
+
+  test('melody and rhythm come in three levels, each longer', () {
+    for (var seed = 0; seed < 60; seed++) {
+      final steps = buildJurySteps((53, 69), Random(seed));
+      for (final section in [JurySection.melody, JurySection.rhythm]) {
+        final asked = [
+          for (final s in steps)
+            if (s.section == section) s,
+        ];
+        expect([for (final s in asked) s.level], [1, 2, 3]);
+        final sizes = [for (final s in asked) s.sound!.events.length];
+        if (section == JurySection.melody) {
+          expect(sizes, [4, 6, 8]);
+        } else {
+          expect(sizes[0], inInclusiveRange(5, 7));
+          expect(sizes[1], inInclusiveRange(8, 10));
+        }
+      }
+      for (final s in steps) {
+        if (s.level == null) continue;
+        expect(s.count, isNull, reason: 'one number at a time');
+      }
+    }
+    final [first, second, third] = [
+      for (final s in buildJurySteps((53, 69), Random(1)))
+        if (s.section == JurySection.melody) s.lines,
+    ];
+    expect(first, [JuryLine.a05, JuryLine.p05]);
+    expect(second, [JuryLine.s08]);
+    expect(third, [JuryLine.s09]);
   });
 
   List<JuryStep> clapsOf(int seed, {Set<String> before = const {}}) => [
@@ -133,8 +169,12 @@ void main() {
   ];
 
   test('the rhythms change and keep their own time', () {
-    final pools = [juryStraightRhythms, draftFiveEightPatterns];
-    final asked = [<String>{}, <String>{}];
+    final pools = [
+      juryStraightRhythms(longer: false),
+      juryStraightRhythms(longer: true),
+      draftFiveEightPatterns,
+    ];
+    final asked = [for (final _ in pools) <String>{}];
     for (var seed = 0; seed < 60; seed++) {
       for (final (i, step) in clapsOf(seed).indexed) {
         asked[i].add(step.rhythmId!);
@@ -152,7 +192,7 @@ void main() {
       }
     }
     for (final (i, pool) in pools.indexed) {
-      expect(pool.length, greaterThan(3));
+      expect(pool.length, greaterThanOrEqualTo(3));
       expect(asked[i], {for (final p in pool) p.exercise.exercise.id});
     }
   });

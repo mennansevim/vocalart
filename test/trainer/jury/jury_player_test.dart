@@ -330,25 +330,25 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('both nod, not as one, and then listen again', (tester) async {
-    make(tester);
+  testWidgets('praise: her voice, while he is the one who nods', (
+    tester,
+  ) async {
+    final silence = <String, bool>{};
+    make(tester, silence: silence);
     await show(tester);
     player.listen();
     await pass(tester, 300);
-    var calm = false;
-    player.nod()!.then((_) => calm = true);
-    await pass(tester, 300);
-    expect(playing(), unorderedEquals(['A-onay', 'P-dinliyor']));
+    bool? whole;
+    player.say(JuryLine.s01)!.then((v) => whole = v);
     await pass(tester, 500);
-    expect(playing(), unorderedEquals(['A-onay', 'P-onay']));
+    expect(playing(), unorderedEquals(['A-dinliyor', 'S01-evet-guzel']));
+    expect(player.seat(Juror.pianist).name, 'S01-evet-guzel');
+    expect(silence['S01-evet-guzel'], isFalse);
     await pass(tester, 2700);
-    expect(calm, isTrue);
-    // The same again: the film was let go and starts from its beginning.
+    expect(whole, isTrue);
     player.listen();
-    await pass(tester, 400);
-    player.nod()!.ignore();
-    await pass(tester, 700);
-    expect(playing(), unorderedEquals(['A-onay', 'P-onay']));
+    await pass(tester, 500);
+    expect(playing(), unorderedEquals(['A-dinliyor', 'P-dinliyor']));
     await close(tester);
   });
 
@@ -430,7 +430,6 @@ void main() {
       for (final j in Juror.values) ...[
         '${j.code}.jpg',
         '${j.code}-dinliyor.mp4',
-        '${j.code}-onay.mp4',
       ],
       'P-caliyor-kisa.mp4',
       'P-caliyor-orta.mp4',

@@ -7,13 +7,15 @@ import '../../../domain/audio/clap_onset_detector.dart';
 import '../../../domain/audio/event_rhythm_analyzer.dart';
 import '../../../domain/audio/rhythm_analyzer.dart';
 import '../../../domain/models/measurement_provenance.dart';
+import '../../../infrastructure/audio/pcm16_wav.dart';
 import '../../koro/clap_ladder.dart';
 import '../../ui/round_streak.dart' show roundRatio;
 import 'jury_measure.dart';
 import 'jury_steps.dart';
 
-/// What the microphone heard in one turn. In memory only: it is read once
-/// and dropped, never written to disk or sent anywhere.
+/// What the microphone heard in one turn. In memory only, for as long as the
+/// sitting lasts, and never sent anywhere. Listening to it writes one file
+/// for the phone's player, removed with the summary.
 class JuryHeard {
   const JuryHeard(this.samples, this.sampleRateHz, this.source, {this.roomDb});
   final Int16List samples;
@@ -38,6 +40,28 @@ class JuryHeard {
       roomDb: roomDb,
     );
   }
+}
+
+/// What the learner hears of their own answer in the summary: without the
+/// silence around it, and loud enough next to the piano. The pitch and the
+/// time stay as they were. [from]: where the answer began, in seconds.
+Pcm16Wav juryPlayback(JuryHeard heard, {double? from}) {
+  const before = 0.3, after = 0.5, quiet = 0.04, loudest = 0.85, most = 8.0;
+  final all = heard.samples, rate = heard.sampleRateHz;
+  final start = math.max(0, (((from ?? 0) - before) * rate).round());
+  var peak = 1, end = all.length;
+  for (var i = math.min(start, end); i < all.length; i++) {
+    peak = math.max(peak, all[i].abs());
+  }
+  while (end > start && all[end - 1].abs() < peak * quiet) {
+    end--;
+  }
+  end = math.min(all.length, end + (after * rate).round());
+  final gain = math.min(most, loudest * 32768 / peak) / 32768;
+  return Pcm16Wav(
+    sampleRateHz: rate,
+    samples: [for (var i = math.min(start, end); i < end; i++) all[i] * gain],
+  );
 }
 
 /// What an answer is compared with.
@@ -255,7 +279,7 @@ Future<JuryReading> _readPair((JuryTask, JuryHeard) r) =>
     readJuryAnswer(r.$1, r.$2);
 
 /// Deterministic: the same samples always give the same reading. Every
-/// question keeps the rule of its own exercise: ±50 cents and the exact
+/// question keeps the bounds of its own exercise: ±50 cents and the exact
 /// order for notes, the clap exercise's window for claps.
 Future<JuryReading> readJuryAnswer(JuryTask task, JuryHeard heard) async {
   final x = Float64List(heard.samples.length);
@@ -404,9 +428,15 @@ Future<JuryMark> _claps(JuryTask task, Float64List x, JuryHeard heard) async {
     );
   }
   final beats = task.onsetsMs;
-  final given = normalizeClapTempo(beats, claps.take(256).toList());
+  final (:given, :tempo) = _onTheClock(beats, claps.take(256).toList());
+  // A clap before the rhythm began lies left of its start; the analyzer
+  // counts from zero.
+  final early = math.max(0, -given.first);
   final result = await EventRhythmAnalyzer().analyze(
-    RhythmAnalysisRequest(expectedOnsetsMs: beats, userOnsetsMs: given),
+    RhythmAnalysisRequest(
+      expectedOnsetsMs: [for (final b in beats) b + early],
+      userOnsetsMs: [for (final g in given) g + early],
+    ),
   );
   return JuryMark(
     source: heard.source,
@@ -431,9 +461,37 @@ Future<JuryMark> _claps(JuryTask task, Float64List x, JuryHeard heard) async {
     ],
     asked: [for (final b in beats) b.toDouble()],
     given: [for (final g in given) g.toDouble()],
-    tempo: clapSpanRatio(beats, claps),
+    tempo: tempo,
     lengths: _longToShort(beats, claps),
     unrelated: unrelatedClaps(beats, [for (final g in given) g.toDouble()]),
+  );
+}
+
+/// The claps on the rhythm's own clock, and how much slower they were.
+///
+/// As many claps as beats: first and last one give the speed, as in the clap
+/// exercise. Otherwise that exercise compares them as they came, because it
+/// only asks whether all of it was right. Here every beat counts, and one
+/// clap too many must not cost the right ones: speed and start are those at
+/// which most claps lie on a beat. The window stays, and what was missed or
+/// too much still counts against the answer. Claps that have nothing to do
+/// with the rhythm are not helped.
+({List<int> given, double? tempo}) _onTheClock(
+  List<int> beats,
+  List<int> claps,
+) {
+  final raw = [for (final c in claps) c.toDouble()];
+  if (claps.length != beats.length && !unrelatedClaps(beats, raw)) {
+    if (fitClaps(beats, raw) case final fit?) {
+      return (
+        given: [for (final c in raw) (fit.speed * c + fit.start).round()],
+        tempo: 1 / fit.speed,
+      );
+    }
+  }
+  return (
+    given: normalizeClapTempo(beats, claps),
+    tempo: clapSpanRatio(beats, claps),
   );
 }
 

@@ -28,9 +28,6 @@ abstract interface class JuryFilm {
   /// Completes once he looks up again.
   Future<void>? fromTheKeys();
 
-  /// Whoever has a film for it nods, once.
-  Future<void>? nod();
-
   /// Both listen, silently, for as long as nothing else is asked.
   void listen();
 
@@ -60,8 +57,6 @@ class NoJuryFilm implements JuryFilm {
   void sounding() {}
   @override
   Future<void>? fromTheKeys() => null;
-  @override
-  Future<void>? nod() => null;
   @override
   void listen() {}
   @override

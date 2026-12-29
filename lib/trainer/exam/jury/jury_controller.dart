@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
@@ -12,6 +13,7 @@ import 'jury_film.dart';
 import 'jury_lines.dart';
 import 'jury_marks.dart';
 import 'jury_measure.dart' show soundHeard;
+import 'jury_music.dart';
 import 'jury_steps.dart';
 
 /// Where the sitting stands.
@@ -34,7 +36,7 @@ enum JuryPhase {
   /// The learner's turn.
   turn,
 
-  /// An answer to the piano is over: the jury takes it in, and nods when all
+  /// An answer to the piano is over: the jury takes it in, and says so when all
   /// of it was right.
   reaction,
 
@@ -114,28 +116,43 @@ enum _Cue { time, tap, again, silence, dropped }
 
 /// Leads one sitting from the door to the summary. It owns the microphone
 /// and makes sure that it is never open while the jury speaks or the piano
-/// plays. What was heard is read by [measure] after each turn and dropped;
-/// the readings live as long as this sitting and are not stored.
+/// plays. What was heard is read by [measure] after each turn. Answers to the
+/// piano stay in memory, so the learner can listen to them in the summary;
+/// they and the readings go with this sitting and are never stored.
 class JuryController extends ChangeNotifier {
   JuryController({
-    required this.steps,
+    required List<JuryStep> steps,
     required this.piano,
     required this.ear,
     this.film = const NoJuryFilm(),
     this.holdLines = false,
     this.measure = readJuryAnswerApart,
+    this.music = const NoJuryMusic(),
+    this.octave = 0,
+    this.firstPraise = 0,
     Duration Function()? clock,
-  }) : _clock = clock ?? _stopwatch() {
+  }) : _steps = [...steps],
+       _clock = clock ?? _stopwatch() {
     _interruptions = ear.interruptions.listen(
       _onInterruption,
       onError: (Object _) => pause(),
     );
+    music.play();
   }
 
-  final List<JuryStep> steps;
+  /// What is asked, in order; see [octave] for the one thing that changes.
+  late final List<JuryStep> steps = UnmodifiableListView(_steps);
+  final List<JuryStep> _steps;
   final JuryPiano piano;
   final JuryEar ear;
   final JuryFilm film;
+
+  /// Sounds in front of the door until the learner walks in, and never while
+  /// the microphone is open.
+  final JuryMusic music;
+
+  /// Where in [JuryLine.praises] this sitting begins.
+  final int firstPraise;
 
   final JuryReader measure;
 
@@ -179,6 +196,10 @@ class JuryController extends ChangeNotifier {
   static const _filmLimit = Duration(seconds: 5);
   static const _sayingLimit = Duration(seconds: 8);
 
+  /// The music goes while the door opens, or quickly when it just is open.
+  static const openingFade = Duration(milliseconds: 2800);
+  static const doorFade = Duration(milliseconds: 500);
+
   /// A shorter piece does not count as sung. Without the microphone only
   /// this says that something was.
   static const pieceAtLeast = Duration(seconds: 10);
@@ -187,7 +208,24 @@ class JuryController extends ChangeNotifier {
   JuryPhase _phase = JuryPhase.door;
 
   int _index = 0;
-  JuryStep get step => steps[_index];
+  JuryStep get step => _steps[_index];
+
+  /// How many octaves the piano has moved to where this voice sings. A
+  /// learner who finds the note but an octave away was asked in the wrong
+  /// place: like a juror at a real piano, the exam asks once more in the
+  /// octave they sang in and stays there. The answer that counts is the one
+  /// to the question as it was then asked, in its exact octave. The second
+  /// move is the way back when the first one came from a misread note.
+  int octave;
+  int _movesLeft = 2;
+
+  /// The question is being asked again because the piano has just moved.
+  bool get newOctave => _newOctave;
+  bool _newOctave = false;
+
+  /// The lowest and highest key a question may move to: what the recorded
+  /// piano has and a voice can sing.
+  static const _lowestKey = 36, _highestKey = 84;
 
   /// 0–1 through the sitting.
   double get progress =>
@@ -262,6 +300,11 @@ class JuryController extends ChangeNotifier {
   Map<int, JuryReading> get readings => Map.unmodifiable(_readings);
   final _readings = <int, JuryReading>{};
 
+  /// What was heard of the answers to the piano that [readings] speaks of,
+  /// for the learner to listen to. In memory only, until [dispose].
+  Map<int, JuryHeard> get answers => Map.unmodifiable(_answers);
+  final _answers = <int, JuryHeard>{};
+
   /// The quietest the room has been in an answer so far.
   double? _roomDb;
 
@@ -280,10 +323,6 @@ class JuryController extends ChangeNotifier {
   };
   final _clapsRefused = <int>{};
   final _reasked = <int, int>{};
-
-  /// The jury is nodding: every note or beat was right.
-  bool get nodding => _nodding;
-  bool _nodding = false;
 
   /// Whether the jury ended the piece; null before it was sung.
   bool? get pieceCut => _cut;
@@ -331,14 +370,28 @@ class JuryController extends ChangeNotifier {
       return;
     }
     final run = ++_run;
+    final quiet = music.stop();
     _set(() => _micTest = JuryMicTest.asking);
     final granted = await _askForMic(run);
     if (_live(run)) _micAllowed = granted;
+    await quiet.timeout(_routeDeadline, onTimeout: () {});
     final result = granted ? await _tryMic(run) : JuryMicTest.refused;
-    if (_live(run)) return _set(() => _micTest = result);
+    if (_live(run)) {
+      _set(() => _micTest = result);
+      return _playAtDoor();
+    }
     // Cut off, and nothing was said about it yet.
     if (_micTest == JuryMicTest.asking) {
       _set(() => _micTest = JuryMicTest.waiting);
+    }
+  }
+
+  void _playAtDoor() {
+    if (!_closed &&
+        _phase == JuryPhase.door &&
+        !_micTest.running &&
+        !_entering) {
+      music.play();
     }
   }
 
@@ -429,17 +482,23 @@ class JuryController extends ChangeNotifier {
     final granted =
         withMic && _live(run) && (_micAllowed || await _askForMic(run));
     if (_closed) return;
-    _set(() {
-      _entering = false;
-      _micAllowed = granted;
-    });
-    if (!_live(run)) return;
-    if (film.openDoor() case final door?) {
-      _set(() => _phase = JuryPhase.opening);
+    _set(() => _micAllowed = granted);
+    if (!_live(run)) return _set(() => _entering = false);
+    final door = film.openDoor();
+    final quiet = music.stop(fade: door == null ? doorFade : openingFade);
+    if (door != null) {
+      _set(() {
+        _entering = false;
+        _phase = JuryPhase.opening;
+      });
       if (!_live(run)) return;
       await _waitFor(door, _filmLimit);
       if (!_live(run)) return;
     }
+    // Nobody on the jury speaks into the music.
+    await _waitFor(quiet, _filmLimit);
+    if (_entering) _set(() => _entering = false);
+    if (!_live(run)) return;
     await _go(run);
   }
 
@@ -480,7 +539,7 @@ class JuryController extends ChangeNotifier {
       if (_micTest == JuryMicTest.refused) {
         _set(() => _micTest = JuryMicTest.waiting);
       }
-      return;
+      return _playAtDoor();
     }
     // The system's permission window can briefly inactivate the app.
     if (state == AppLifecycleState.inactive &&
@@ -496,6 +555,7 @@ class JuryController extends ChangeNotifier {
     pause(newDevice: event == AudioLabInterruption.routeChanged);
     // Said aloud: a test that silently starts over would look broken.
     if (testing) _set(() => _micTest = JuryMicTest.failed);
+    _playAtDoor();
   }
 
   void _captureLost() {
@@ -512,6 +572,7 @@ class JuryController extends ChangeNotifier {
     if (_closed) return;
     switch (_phase) {
       case JuryPhase.door:
+        music.stop(fade: Duration.zero).ignore();
         // Whoever left while the door opened knocks again.
         if (_entering || _micTest.running) ++_run;
         if (_micTest.running) {
@@ -533,7 +594,6 @@ class JuryController extends ChangeNotifier {
         _set(() {
           _phase = JuryPhase.paused;
           _line = null;
-          _nodding = false;
           _deviceChanged = newDevice;
         });
     }
@@ -545,6 +605,7 @@ class JuryController extends ChangeNotifier {
     ++_run;
     _give(_Cue.dropped);
     film.hush();
+    music.stop(fade: Duration.zero).ignore();
     _interruptions.cancel().ignore();
     return _shutdown = Future.wait<void>([
       _stopPiano(),
@@ -555,7 +616,9 @@ class JuryController extends ChangeNotifier {
   @override
   void dispose() {
     shutdown().ignore();
+    _answers.clear();
     film.dispose();
+    music.dispose().ignore();
     level.dispose();
     super.dispose();
   }
@@ -582,7 +645,7 @@ class JuryController extends ChangeNotifier {
       if (!_settled && !await _take(step, run)) return;
       if (!_live(run)) return;
       var next = _index + 1;
-      while (next < steps.length && steps[next].afterPiece && _pieceUnheard) {
+      while (next < _steps.length && _steps[next].afterPiece && _pieceUnheard) {
         next++;
       }
       if (next == steps.length) break;
@@ -611,12 +674,17 @@ class JuryController extends ChangeNotifier {
     if (step.turn == null) _prepareNext();
   }
 
-  /// The words that open the next step, whichever they will be.
-  void _prepareNext() {
+  /// The words that open the next step, whichever they will be. On the turn
+  /// also those that greet a right answer, so they come without a gap.
+  void _prepareNext({bool praise = false}) {
     if (_index + 1 >= steps.length) return;
     final next = steps[_index + 1];
     film.prepare(
-      lines: [?next.lines.firstOrNull, ?next.linesIfCut?.firstOrNull],
+      lines: [
+        ?next.lines.firstOrNull,
+        ?next.linesIfCut?.firstOrNull,
+        if (praise) _praise,
+      ],
       piano: switch (next.sound) {
         final sound? when next.lines.isEmpty => _lengthOf(sound),
         _ => null,
@@ -627,6 +695,7 @@ class JuryController extends ChangeNotifier {
   /// One step; false when it was cut off.
   Future<bool> _take(JuryStep step, int run) async {
     _hint = null;
+    _newOctave = false;
     final lines = _linesOf(step);
     final turn = step.turn;
     for (final (i, line) in lines.indexed) {
@@ -687,7 +756,7 @@ class JuryController extends ChangeNotifier {
         await _wait(settle, false);
         if (!_live(run)) return false;
       }
-      _prepareNext();
+      _prepareNext(praise: step.sound != null && !turn.ownPiece);
       if (referenceRoute != null) {
         final answerRoute = await _readRoute(ear as AudioRouteProbe);
         if (!_live(run)) return false;
@@ -701,7 +770,9 @@ class JuryController extends ChangeNotifier {
       if (cue == _Cue.again) {
         _askedAgain.add(_index);
         _readings.remove(_index);
+        _answers.remove(_index);
         _hint = null;
+        _newOctave = false;
         if (!await _say(JuryLine.p04, run)) return false;
         continue;
       }
@@ -713,13 +784,22 @@ class JuryController extends ChangeNotifier {
       _settled = true;
       final (:refused, :right) = await _takeIn(step, run);
       if (!_live(run)) return false;
+      if (_moveOctave()) {
+        // No words and no reproach: the piano plays it where they sang.
+        step = this.step;
+        _settled = false;
+        _hint = null;
+        _prepare(step, const [], 0);
+        await _wait(calm, false);
+        if (!_live(run)) return false;
+        continue;
+      }
       if (refused == null) {
-        if (right != null) await _react(right);
-        return _live(run);
+        return right == null ? _live(run) : _react(right, run);
       }
       final asked = _reasked[_index] ?? 0;
       if (asked == reasks) {
-        if (turn == JuryTurn.singPiece) _pieceUnheard = true;
+        if (turn.ownPiece) _pieceUnheard = true;
         return _say(JuryLine.y14, run);
       }
       _reasked[_index] = asked + 1;
@@ -735,6 +815,46 @@ class JuryController extends ChangeNotifier {
           : JuryLine.y15;
       if (!await _say(words, run, thenTurn: step.sound == null)) return false;
     }
+  }
+
+  /// Moves this and the following questions to the octave the answer just
+  /// given was sung in; false when it was sung where it was asked, or not
+  /// clearly in one other octave.
+  bool _moveOctave() {
+    if (_movesLeft == 0) return false;
+    final by = switch (_readings[_index]) {
+      final JuryMark m when m.status == JuryMarkStatus.measured => _octavesOff(
+        m,
+      ),
+      _ => 0,
+    };
+    if (by == 0) return false;
+    final moved = [for (final s in _steps.skip(_index)) s.moved(12 * by)];
+    for (final s in moved) {
+      if (s.sound == null || (s.turn?.claps ?? true)) continue;
+      for (final e in s.sound!.events) {
+        for (final n in e.midiNotes) {
+          if (n < _lowestKey || n > _highestKey) return false;
+        }
+      }
+    }
+    _steps.setRange(_index, _steps.length, moved);
+    octave += by;
+    _movesLeft--;
+    _newOctave = true;
+    _readings.remove(_index);
+    _answers.remove(_index);
+    return true;
+  }
+
+  static int _octavesOff(JuryMark m) {
+    if (m.expected == 1) {
+      return m.octave == 0 ? 0 : (m.tallies.single.off / 1200).round();
+    }
+    final shift = m.shift;
+    if (shift == null) return 0;
+    final octaves = (shift / 12).round();
+    return (shift - 12 * octaves).abs() <= 0.5 ? octaves : 0;
   }
 
   /// The pianist looks up while the microphone opens: the learner need not
@@ -801,16 +921,22 @@ class JuryController extends ChangeNotifier {
     );
   }
 
-  /// A nod when all of it was right, nothing otherwise: no face says "wrong".
-  Future<void> _react(bool right) async {
-    if (right) _set(() => _nodding = true);
-    if ((right ? film.nod() : null) case final nod?) {
-      await _waitFor(nod, _filmLimit);
-    } else {
+  /// A nod and a good word at once when all of it was right, nothing
+  /// otherwise: no face says "wrong". False when it was cut off.
+  Future<bool> _react(bool right, int run) async {
+    if (!right) {
       await _wait(calm, false);
+      return _live(run);
     }
-    _set(() => _nodding = false);
+    final words = _praise;
+    _praised++;
+    return _say(words, run, meanwhile: _prepareNext, held: false);
   }
+
+  /// Another one each time, all of them before the first comes back.
+  JuryLine get _praise =>
+      JuryLine.praises[(firstPraise + _praised) % JuryLine.praises.length];
+  int _praised = 0;
 
   /// Reads an answer while the exam goes on, one at a time.
   Future<JuryReading?> _read(JuryStep step, JuryHeard heard) {
@@ -827,7 +953,9 @@ class JuryController extends ChangeNotifier {
       }
       _set(() {
         _unread--;
-        _keep(index, reading);
+        if (_keep(index, reading) && step.sound != null) {
+          _answers[index] = heard;
+        }
       });
       return reading;
     });
@@ -836,17 +964,18 @@ class JuryController extends ChangeNotifier {
   }
 
   /// Asked again, an answer that cannot be measured does not take the place
-  /// of one that was.
-  void _keep(int index, JuryReading reading) {
+  /// of one that was: false.
+  bool _keep(int index, JuryReading reading) {
     bool measured(JuryReading? r) =>
         r is PieceReading ||
         (r is JuryMark && r.status == JuryMarkStatus.measured);
     if (!measured(reading)) {
-      if (measured(_readings[index])) return;
+      if (measured(_readings[index])) return false;
     } else if (reading.roomDb case final room?) {
       _roomDb = _roomDb == null || room < _roomDb! ? room : _roomDb;
     }
     _readings[index] = reading;
+    return true;
   }
 
   Future<AudioRouteSnapshot> _readRoute(AudioRouteProbe probe) async {
@@ -858,12 +987,14 @@ class JuryController extends ChangeNotifier {
   }
 
   /// One line; false when it was cut off. [thenTurn]: the learner answers
-  /// right after it, without a pause.
+  /// right after it, without a pause. [held]: it waits for a tap, for the
+  /// words a screen reader has to read out first.
   Future<bool> _say(
     JuryLine line,
     int run, {
     VoidCallback? meanwhile,
     bool thenTurn = false,
+    bool? held,
   }) async {
     _set(() {
       _phase = JuryPhase.speaking;
@@ -877,7 +1008,7 @@ class JuryController extends ChangeNotifier {
     await _wait(breath, false);
     if (!_live(run)) return false;
     _Cue? cue;
-    if (holdLines) {
+    if (held ?? holdLines) {
       cue = await _wait();
     } else {
       var said = false;
@@ -959,7 +1090,11 @@ class JuryController extends ChangeNotifier {
       }
     }
     StreamSubscription<double>? levels;
-    final end = AnswerEndDetector(claps: turn.claps, speech: turn.spoken);
+    final end = AnswerEndDetector(
+      claps: turn.claps,
+      speech: turn.spoken,
+      oneNote: turn == JuryTurn.singNote,
+    );
     final from = _clock();
     if (open) {
       levels = _followLevel(run, (db) {

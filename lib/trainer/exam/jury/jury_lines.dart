@@ -11,7 +11,8 @@ enum Juror {
   const Juror(this.code);
 
   /// First letter of this juror's clip names. What the pianist says between
-  /// the questions starts with a Y.
+  /// the questions starts with a Y; what the welcoming juror says while the
+  /// pianist is on the screen starts with an S.
   final String code;
 
   String get title => switch (this) {
@@ -137,6 +138,33 @@ enum JuryLine {
     'Y15-duyamadim',
     'Seni tam duyamadım. Bir daha söyler misin?',
     'I could not quite hear you. Would you do it once more?',
+  ),
+
+  /// Said at once when all of an answer was right, see [praises].
+  s01('S01-evet-guzel', 'Evet, güzel!', 'Yes, lovely!'),
+  s02('S02-iste-bu', 'İşte bu!', 'That is it!'),
+  s03('S03-harika', 'Harika!', 'Wonderful!'),
+  s04('S04-cok-basarili', 'Çok başarılı!', 'Very well done!'),
+  s05('S05-tam-yerinde', 'Evet, tam yerinde!', 'Yes, spot on!'),
+  s06('S06-cok-guzel-oldu', 'Çok güzel oldu!', 'That was lovely!'),
+
+  /// Said when the learner has sung for the last time.
+  s07(
+    'S07-agzina-saglik',
+    'Ağzına sağlık, çok teşekkürler!',
+    'Beautifully sung, thank you so much!',
+  ),
+
+  /// Said before the second and the third melody or rhythm.
+  s08(
+    'S08-daha-uzunu',
+    'Şimdi biraz daha uzunu geliyor.',
+    'Now a slightly longer one is coming.',
+  ),
+  s09(
+    'S09-en-uzunu',
+    'Ve en uzunu. Dikkatle dinle.',
+    'And the longest one. Listen carefully.',
   );
 
   const JuryLine(this.clip, this.wordsTr, this.wordsEn);
@@ -144,8 +172,16 @@ enum JuryLine {
   final String wordsTr, wordsEn;
 
   String get words => tr(wordsTr, wordsEn);
-  Juror get speaker =>
-      clip.startsWith(Juror.greeter.code) ? Juror.greeter : Juror.pianist;
+
+  /// Whose voice it is, and who is seen meanwhile: the pianist nods or
+  /// listens, mouth closed, while the other one speaks beside him.
+  Juror get speaker => clip.startsWith('A') || clip.startsWith('S')
+      ? Juror.greeter
+      : Juror.pianist;
+  Juror get seen => clip.startsWith('A') ? Juror.greeter : Juror.pianist;
+
+  /// Only ever said to an answer that was right from start to end.
+  static const praises = [s01, s02, s03, s04, s05, s06];
 
   /// How long the words stay up when no clip speaks them.
   Duration get reading => Duration(milliseconds: 1100 + words.length * 80);

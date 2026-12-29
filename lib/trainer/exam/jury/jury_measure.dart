@@ -600,10 +600,23 @@ double? startShift(List<double> first, List<double> second) {
 /// a beat at the best speed and start: a missed or an extra clap, or another
 /// speed, does not make them unrelated. Draft bounds, chosen on drawn claps.
 bool unrelatedClaps(List<int> beats, List<double> claps) {
-  const window = 90, enough = 0.75, slowest = 0.45, fastest = 2.2;
+  const enough = 0.75;
   final n = beats.length, m = claps.length;
   if ((m - n).abs() * 2 > n) return true;
-  var most = 0;
+  return 2 * (fitClaps(beats, claps)?.fits ?? 0) / (n + m) <= enough;
+}
+
+/// The speed and start at which most [claps] fall on a beat, and how many
+/// do: a clap lies at `speed * clap + start` on the rhythm's own clock. Of
+/// equals the one that lies closest. Null when nothing can be laid over it.
+({int fits, double speed, double start})? fitClaps(
+  List<int> beats,
+  List<double> claps,
+) {
+  const window = 90, slowest = 0.45, fastest = 2.2;
+  final n = beats.length, m = claps.length;
+  ({int fits, double speed, double start})? best;
+  var least = double.infinity;
   for (var i = 0; i < n; i++) {
     for (var k = i + 1; k < n; k++) {
       for (var j = 0; j < m; j++) {
@@ -611,11 +624,12 @@ bool unrelatedClaps(List<int> beats, List<double> claps) {
           final speed = (beats[k] - beats[i]) / (claps[l] - claps[j]);
           if (!(speed >= slowest && speed <= fastest)) continue;
           final start = beats[i] - speed * claps[j];
-          var fits = 0;
+          var fits = 0, off = 0.0;
           for (var q = 0, p = 0; q < n && p < m;) {
             final d = speed * claps[p] + start - beats[q];
             if (d.abs() <= window) {
               fits++;
+              off += d.abs();
               q++;
               p++;
             } else if (d < 0) {
@@ -624,12 +638,15 @@ bool unrelatedClaps(List<int> beats, List<double> claps) {
               q++;
             }
           }
-          most = math.max(most, fits);
+          if (fits > (best?.fits ?? 0) || (fits == best?.fits && off < least)) {
+            best = (fits: fits, speed: speed, start: start);
+            least = off;
+          }
         }
       }
     }
   }
-  return 2 * most / (n + m) <= enough;
+  return best;
 }
 
 /// Whether the tuning slid through a piece nobody accompanied, in cents. Its

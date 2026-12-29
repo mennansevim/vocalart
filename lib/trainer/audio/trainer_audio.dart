@@ -183,6 +183,14 @@ class TrainerAudio {
     }
   }
 
+  /// Stops, and leaves nothing of [playRecording] on the disk.
+  Future<void> forgetRecording() async {
+    await stop();
+    try {
+      if (_player case final JustAudioClipPlayer player) await player.forget();
+    } catch (_) {}
+  }
+
   Future<void> stop() async {
     try {
       await stopAndVerify();

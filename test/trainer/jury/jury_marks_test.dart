@@ -78,7 +78,7 @@ void main() {
   test('what is asked and what is not', () {
     expect(JuryTask.of(steps.first), isNull);
     expect(taskOf(JuryTurn.singNote).notes, hasLength(1));
-    expect(taskOf(JuryTurn.singMelody).notes, hasLength(5));
+    expect(taskOf(JuryTurn.singMelody).notes, hasLength(4));
     expect(taskOf(JuryTurn.singScale).notes, hasLength(9));
     expect(taskOf(JuryTurn.clap).onsetsMs.first, 0);
     expect(taskOf(JuryTurn.singPiece).notes, isEmpty);
@@ -122,19 +122,19 @@ void main() {
   test('a melody: every slip is named', () async {
     final notes = taskOf(JuryTurn.singMelody).notes;
     var m = await mark(JuryTurn.singMelody, _sing(song(notes)));
-    expect((m.right, m.expected, m.extra), (5, 5, 0));
+    expect((m.right, m.expected, m.extra), (4, 4, 0));
 
     m = await mark(JuryTurn.singMelody, _sing(song(notes, off: 12)));
-    expect((m.right, m.octave), (0, 5));
+    expect((m.right, m.octave), (0, 4));
 
-    m = await mark(JuryTurn.singMelody, _sing(song(notes.sublist(0, 4))));
-    expect((m.right, m.missed), (4, 1));
+    m = await mark(JuryTurn.singMelody, _sing(song(notes.sublist(0, 3))));
+    expect((m.right, m.missed), (3, 1));
 
     m = await mark(
       JuryTurn.singMelody,
-      _sing(song([...notes.sublist(0, 4), notes.last + 1])),
+      _sing(song([...notes.sublist(0, 3), notes.last + 1])),
     );
-    expect((m.right, m.wrong), (4, 1));
+    expect((m.right, m.wrong), (3, 1));
   });
 
   test('a scale, however slowly it is sung', () async {
@@ -158,6 +158,72 @@ void main() {
       _clap(at([...beats, beats.last + 400]), total),
     );
     expect((m.right, m.extra), (beats.length, 1));
+  });
+
+  test('one clap too many or too few does not cost the right ones', () async {
+    for (final step in steps.where((s) => s.turn == JuryTurn.clap)) {
+      final task = JuryTask.of(step)!, beats = task.onsetsMs;
+      Future<JuryMark> clapped(List<int> ms, double slower) async =>
+          await readJuryAnswer(
+                task,
+                JuryHeard(
+                  _clap([
+                    for (final b in ms) (b * slower).round() + 1700,
+                  ], (beats.last * slower).round() + 5300),
+                  _rate,
+                  MeasurementSource.microphone,
+                ),
+              )
+              as JuryMark;
+      for (final slower in [0.85, 1.0, 1.2]) {
+        // A finger on the table before it all began.
+        final spare = await clapped([-650, ...beats], slower);
+        expect(
+          (spare.right, spare.extra),
+          (beats.length, 1),
+          reason: '${step.rhythmId} $slower×',
+        );
+        expect(spare.tempo, closeTo(slower, 0.02));
+        expect(spare.full, isFalse, reason: 'it still is a slip');
+        final short = await clapped([...beats]..removeAt(3), slower);
+        expect((short.right, short.missed), (beats.length - 1, 1));
+      }
+    }
+  });
+
+  test('claps of another rhythm gain nothing from it', () async {
+    final beats = taskOf(JuryTurn.clap).onsetsMs;
+    final m = await mark(
+      JuryTurn.clap,
+      _clap([
+        for (final t in [0, 140, 280, 420, 2100, 2240, 2380])
+          if (t < 140 * beats.length + 1700) 900 + t,
+      ], 6000),
+    );
+    expect(m.unrelated, isTrue);
+  });
+
+  test('what the learner listens to: their answer, louder, not faster', () {
+    const loud = 2000;
+    final samples = _sing([(null, 1), (57, 1.5), (null, 3)]);
+    final quiet = Int16List.fromList([for (final s in samples) s ~/ 8]);
+    final wav = juryPlayback(
+      JuryHeard(quiet, _rate, MeasurementSource.microphone),
+      from: 1,
+    );
+    expect(wav.sampleRateHz, _rate);
+    // 0.3 s before, the note, 0.5 s after.
+    expect(wav.durationSeconds, closeTo(2.3, 0.1));
+    final peak = wav.samples.map((v) => v.abs()).reduce(math.max);
+    expect(peak * 32768, greaterThan(loud));
+    expect(peak, lessThanOrEqualTo(0.86));
+    // Nothing was heard: nothing breaks.
+    for (final empty in [Int16List(0), Int16List(100)]) {
+      juryPlayback(
+        JuryHeard(empty, _rate, MeasurementSource.microphone),
+        from: 9,
+      );
+    }
   });
 
   test('silence, noise and a knock are no marks', () async {
@@ -245,22 +311,23 @@ void main() {
       for (final (i, s) in steps.indexed)
         if (JuryTask.of(s) != null && !s.turn!.ownPiece) i,
     ];
-    // Three notes, a melody, two rhythms, three scales.
+    // Three each: notes, melodies, rhythms, scales.
     final full = {
       at[0]: got(1, 1),
       at[1]: got(0, 1),
       at[2]: got(0, 1),
-      at[3]: got(4, 5, extra: 3),
-      at[4]: got(6, 6),
-      at[5]: got(6, 6),
-      for (final i in at.skip(6)) i: got(9, 9),
+      at[3]: got(4, 4),
+      at[4]: got(2, 6, extra: 2),
+      at[5]: got(4, 8),
+      for (final i in at.skip(6).take(3)) i: got(6, 6),
+      for (final i in at.skip(9)) i: got(9, 9),
     };
 
     test('each part weighs the same', () {
       final r = JuryResult(steps, full);
-      expect(at, hasLength(9));
-      expect(r.asked, 9);
-      expect(r.measured, 9);
+      expect(at, hasLength(12));
+      expect(r.asked, 12);
+      expect(r.measured, 12);
       expect(r.sections[JurySection.singleTone]!.ratio, closeTo(1 / 3, 1e-9));
       expect(r.sections[JurySection.melody]!.ratio, 0.5);
       expect(r.overall, closeTo((1 / 3 + 0.5 + 1 + 1) / 4, 1e-9));
@@ -269,13 +336,19 @@ void main() {
     test('too little measured gives no percentage, never a zero', () {
       const none = JuryMark.none(JuryMarkStatus.unclear, mic);
       expect(JuryResult(steps, const {}).overall, isNull);
-      // One of nine may be missing, unless it is a whole part.
+      // A few may be missing, unless they are a whole part.
       expect(JuryResult(steps, {...full, at[0]: none}).overall, isNotNull);
       expect(
-        JuryResult(steps, {...full, at[0]: none, at[1]: none}).overall,
+        JuryResult(steps, {
+          ...full,
+          for (final i in [0, 1, 3, 6]) at[i]: none,
+        }).overall,
         isNull,
       );
-      final noMelody = JuryResult(steps, {...full, at[3]: none});
+      final noMelody = JuryResult(steps, {
+        ...full,
+        for (final i in [3, 4, 5]) at[i]: none,
+      });
       expect(noMelody.overall, isNull);
       expect(noMelody.sections[JurySection.melody]!.ratio, isNull);
       expect(noMelody.sections[JurySection.rhythm]!.ratio, 1);

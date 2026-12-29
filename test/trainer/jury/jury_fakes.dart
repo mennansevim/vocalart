@@ -9,6 +9,7 @@ import 'package:resonia/trainer/exam/jury/jury_ear.dart';
 import 'package:resonia/trainer/exam/jury/jury_film.dart';
 import 'package:resonia/trainer/exam/jury/jury_lines.dart';
 import 'package:resonia/trainer/exam/jury/jury_marks.dart';
+import 'package:resonia/trainer/exam/jury/jury_music.dart';
 
 /// Plays for as long as the notes last, unless told otherwise.
 class FakePiano implements JuryPiano {
@@ -115,8 +116,7 @@ class FakeFilm implements JuryFilm {
   final List<String> log;
   Duration door = const Duration(seconds: 4),
       line = const Duration(seconds: 3),
-      glance = const Duration(milliseconds: 600),
-      nodding = const Duration(seconds: 2);
+      glance = const Duration(milliseconds: 600);
 
   /// Films that cannot be played, and films that never end.
   bool broken = false, stuck = false;
@@ -162,12 +162,6 @@ class FakeFilm implements JuryFilm {
   }
 
   @override
-  Future<void>? nod() {
-    log.add('film nod');
-    return _lasts(nodding);
-  }
-
-  @override
   void hold() => faces.add('hold');
   @override
   void listen() => faces.add('listen');
@@ -177,4 +171,33 @@ class FakeFilm implements JuryFilm {
   void end() => log.add('film end');
   @override
   void dispose() => log.add('film dispose');
+}
+
+/// Sounds until a fade is over, like the real one.
+class FakeMusic implements JuryMusic {
+  FakeMusic(this.log);
+  final List<String> log;
+  bool sounding = false, stuck = false, disposed = false;
+
+  @override
+  void play() {
+    if (sounding) return;
+    log.add('music');
+    sounding = true;
+  }
+
+  @override
+  Future<void> stop({Duration fade = const Duration(milliseconds: 280)}) async {
+    if (!sounding) return;
+    if (stuck) return Completer<void>().future;
+    if (fade > Duration.zero) await Future<void>.delayed(fade);
+    if (sounding) log.add('music off');
+    sounding = false;
+  }
+
+  @override
+  Future<void> dispose() async {
+    disposed = true;
+    sounding = false;
+  }
 }

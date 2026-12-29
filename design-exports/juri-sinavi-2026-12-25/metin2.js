@@ -43,4 +43,14 @@ const SOZ2 = {
   'Y16-siradaki': 'Sıradaki geliyor.',
   'Y17-bir-tane-daha': 'Bir tane daha.',
   'Y18-sonuncusu': 'Bu bölümün sonuncusu.',
+  // Gökçe Deniz söyler, ekranda sakallı jüri vardır (yan-sozler.sh). S01–S06 yalnız baştan sona doğru cevaba.
+  'S01-evet-guzel': 'Evet, güzel!',
+  'S02-iste-bu': 'İşte bu!',
+  'S03-harika': 'Harika!',
+  'S04-cok-basarili': 'Çok başarılı!',
+  'S05-tam-yerinde': 'Evet, tam yerinde!',
+  'S06-cok-guzel-oldu': 'Çok güzel oldu!',
+  'S07-agzina-saglik': 'Ağzına sağlık, çok teşekkürler!',
+  'S08-daha-uzunu': 'Şimdi biraz daha uzunu geliyor.',
+  'S09-en-uzunu': 'Ve en uzunu. Dikkatle dinle.',
 };

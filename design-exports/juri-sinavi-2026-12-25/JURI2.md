@@ -8,6 +8,8 @@ yalnız kişiler, sözler ve konuşma tarzı değişir. Klip adları 1. jüriyle
 
 - "Sen" der. Uygulamanın kendi yazıları da böyle.
 - Kısa, canlı cümleler; konuşurken gülümser. Reklam ya da çocuk programı gibi değil, hevesli bir müzisyen arkadaş gibi.
+- **29 Aralık 2026 akşamı değişti (kullanıcı isteği):** baştan sona doğru *ölçülen* cevaba hemen kısa bir övgü söylenir (S01–S06). Yanlış, kısmen
+  doğru ya da ölçülemeyen cevapta söz yok. Aşağıdaki kural, cevaptan bağımsız söylenen sözler için sürer.
 - Sıcaklık karşılamada, teşekkürde ve "acele yok" sözlerinde. **Cevaba övgü yok** ("harika", "çok iyi", "bravo"):
   bu sözler cevap ne olursa olsun aynı söylenir, övgü yanlış cevapta yanıltır.
 - Cevabı dinlerken yüz 1. jürideki kadar tarafsızdır. Gülümseme konuşurken var, cevaptan hemen sonra yok.
@@ -330,3 +332,12 @@ bölüm 2). **Karar (kullanıcı, 29 Aralık 2026): yorumları yalnız 2. jüri 
    sonra indirildi (`okuyuslar2/`).
 3. Bitti, P12 dışında (29 Aralık 2026): portreler, videolar, indirme ve prova sayfası. Kullanıcı izleyip karar verecek.
 4. Uygulamada jüri seçimi: nerede ve nasıl seçileceği ayrıca kararlaştırılacak, kodlanmadı.
+
+## Kısa sözler ve onay (29 Aralık 2026, akşam)
+
+- Kullanıcı: "doğru bastığım seslerin ardından anlık reaksiyon vermeli. evet güzel işte bu, başarılı gibi"; "şarkı söyledikten sonra ağzına sağlık ya da
+  teşekkürler demesi lazım". Dokuz söz ve kredi onaylandı ("Üret").
+- Ses: Gökçe Deniz, `eleven_v4`, dokuz söz ikişer okunuş, 166 kredi, akış `lzZDRp2x1cifzoO0I9wy`. Hepsinin ilk okunuşu kullanıldı; seçim ölçümle
+  (süre, baş ve son sessizliği, ses düzeyi), kulakla değil. İkinci okunuşlar `okuyuslar3/` içinde duruyor.
+- Yeni video üretilmedi: her piyano sorusundan sonra ekranda sakallı jüri vardır, söyleyen ekran dışındadır. Ses düzeyi öteki sözlere yaklaştırıldı
+  (yaklaşık −18,5 LUFS).

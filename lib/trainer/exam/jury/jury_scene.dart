@@ -18,8 +18,8 @@ import 'jury_room.dart';
 import 'jury_steps.dart';
 
 /// The exam from the door to the last word: the jury fills the screen, the
-/// words and buttons stand at its foot. On the learner's turn the foot turns
-/// darker and both jurors listen above it.
+/// words and buttons stand at its foot. On the learner's turn the picture
+/// stays as it is: only the words, the wave and the buttons change.
 class JuryScene extends StatefulWidget {
   const JuryScene({
     super.key,
@@ -44,9 +44,8 @@ class _JurySceneState extends State<JuryScene> {
   final _heard = ValueNotifier(false);
   bool _settingsFailed = false;
 
-  /// Who fills the picture. It outlasts the short silence between two lines,
-  /// or the picture would shrink and grow again.
-  Juror? _focus;
+  /// Who fills the picture: the last one to speak or play goes on listening.
+  Juror _focus = Juror.greeter;
 
   @override
   void dispose() {
@@ -55,10 +54,9 @@ class _JurySceneState extends State<JuryScene> {
   }
 
   void _look() => _focus = switch (_jury.phase) {
-    JuryPhase.speaking => _jury.line?.speaker ?? _focus,
+    JuryPhase.speaking => _jury.line?.seen ?? _focus,
     JuryPhase.playing => Juror.pianist,
-    // Already the whole room, while he looks up from the keys.
-    _ => null,
+    _ => _focus,
   };
 
   static String get _listen => tr('Dinle', 'Listen');
@@ -137,9 +135,16 @@ class _JurySceneState extends State<JuryScene> {
             ? ('', '', '')
             : (line.speaker.title, line.words, '');
       case JuryPhase.playing:
-        return (tr('Piyano çalıyor', 'The piano plays'), _listen, '');
+        return (
+          tr('Piyano çalıyor', 'The piano plays'),
+          _listen,
+          _jury.newOctave
+              ? tr('Aynısı, senin oktavından', 'The same, in your octave')
+              : '',
+        );
+      // The headline changes once, when the microphone is open.
       case JuryPhase.handover when step.sound != null:
-        return (_micWords(step.turn!), tr('Hazırlan', 'Get ready'), '');
+        return (_micWords(step.turn!), _listen, '');
       case JuryPhase.reaction:
         return ('', '', '');
       case JuryPhase.soundFailed:
@@ -252,9 +257,7 @@ class _JurySceneState extends State<JuryScene> {
       for (final t in JuryTurn.values) _turnWords(t).$1,
     ], most: 21);
     final foot = _footHeight(context, size, side);
-    final move = ResoniaMotion.of(context, juryZoom);
     final shade = light.night;
-    final covered = atDoor || _focus != null;
     return StageTheme(
       colors: colors,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
@@ -264,20 +267,11 @@ class _JurySceneState extends State<JuryScene> {
           body: Stack(
             fit: StackFit.expand,
             children: [
-              AnimatedContainer(
-                duration: move,
-                color: _jury.micOpen ? light.night : colors.field,
-              ),
               if (!atDoor)
-                AnimatedPositioned(
+                JuryRoom(
                   key: const ValueKey('room'),
-                  duration: move,
-                  curve: juryZoomCurve,
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  bottom: _focus == null ? foot : 0,
-                  child: JuryRoom(player: widget.player, focus: _focus),
+                  player: widget.player,
+                  focus: _focus,
                 ),
               if (atDoor || phase == JuryPhase.opening)
                 JuryDoor(key: const ValueKey('door'), player: widget.player),
@@ -285,7 +279,6 @@ class _JurySceneState extends State<JuryScene> {
                 key: const ValueKey('top shade'),
                 height: 150,
                 top: true,
-                shown: true,
                 colors: [
                   shade.withValues(alpha: 0.72),
                   shade.withValues(alpha: 0),
@@ -296,7 +289,6 @@ class _JurySceneState extends State<JuryScene> {
                 height:
                     (atDoor ? MediaQuery.sizeOf(context).height * 0.62 : foot) +
                     110,
-                shown: covered,
                 colors: [
                   shade.withValues(alpha: 0),
                   shade.withValues(alpha: 0.84),
@@ -331,7 +323,7 @@ class _JurySceneState extends State<JuryScene> {
   Widget _topStrip(BuildContext context, StageColors colors, double side) {
     final inside =
         _jury.phase != JuryPhase.door && _jury.phase != JuryPhase.opening;
-    final count = _jury.step.count;
+    final count = _jury.step.count, level = _jury.step.level;
     final place = _jury.step.section.title;
     final name = tr('Jüri karşısında', 'In front of the jury');
     return SafeArea(
@@ -364,6 +356,11 @@ class _JurySceneState extends State<JuryScene> {
                       Text(
                         !inside
                             ? name
+                            : level != null
+                            ? tr(
+                                '$place · Seviye $level/${JuryStep.levels}',
+                                '$place · Level $level/${JuryStep.levels}',
+                              )
                             : count == null
                             ? place
                             : '$place · ${count.$1}/${count.$2}',
@@ -551,8 +548,8 @@ class _JurySceneState extends State<JuryScene> {
     const SizedBox(height: 10),
     Text(
       tr(
-        'Önce mikrofonu deneyelim. Sınavda yalnız sıra sendeyken açılır; sesin telefonda ölçülür, saklanmaz.',
-        'Let us try the microphone first. In the exam it opens only on your turn; your voice is measured on the phone and not kept.',
+        'Önce mikrofonu deneyelim. Sınavda yalnız sıra sendeyken açılır; sesin telefonda ölçülür, sonucu kapatınca silinir.',
+        'Let us try the microphone first. In the exam it opens only on your turn; your voice is measured on the phone and deleted when you close the result.',
       ),
       style: _smallStyle,
     ),
@@ -645,9 +642,6 @@ class _JurySceneState extends State<JuryScene> {
                           Semantics(
                             container: true,
                             liveRegion: !spoken,
-                            label: _jury.nodding
-                                ? tr('Jüri başıyla onayladı', 'The jury nodded')
-                                : null,
                             child: Text(
                               title,
                               key: const Key('jury_title'),
@@ -830,13 +824,12 @@ class _Shade extends StatelessWidget {
   const _Shade({
     super.key,
     required this.height,
-    required this.shown,
     required this.colors,
     this.stops,
     this.top = false,
   });
   final double height;
-  final bool shown, top;
+  final bool top;
   final List<Color> colors;
   final List<double>? stops;
 
@@ -844,18 +837,14 @@ class _Shade extends StatelessWidget {
   Widget build(BuildContext context) => Align(
     alignment: top ? Alignment.topCenter : Alignment.bottomCenter,
     child: IgnorePointer(
-      child: AnimatedOpacity(
-        opacity: shown ? 1 : 0,
-        duration: ResoniaMotion.of(context, juryZoom),
-        child: Container(
-          height: height,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: colors,
-              stops: stops,
-            ),
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: colors,
+            stops: stops,
           ),
         ),
       ),

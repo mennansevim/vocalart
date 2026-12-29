@@ -35,6 +35,12 @@ aç/kapa: yer atlamamalı, kısa kesinti rahatsız ediyor mu?
 partilerinde oktav doğru mu? Simülatörde yer korundu, geçişte
 ~50 ms ses kesildi (hata ayıklama derlemesi); ses yapaydı.
 
+**2026-12-29 — SINAV-JURI-01 oktav, dinleme, onay ve müzik:** Gerçek telefonda: (1) ses aralığı ölçülmemişken bir oktav aşağıdan söyle; piyano iniyor ve
+aynı soruyu bir kez soruyor mu, yanlışlıkla oktav değiştiriyor mu; (2) "Dinle ve karşılaştır"da kulağın okunan notalarla aynı mı (aynı cevabı bir
+eğitimci de dinlesin); (3) ritmi bir fazla ve bir eksik alkışla: yalnız o vuruş mu düşüyor; (4) onay sözü gecikiyor mu, yanlış cevapta çıkıyor mu, sözün
+sesi sonraki soruya karışıyor mu; (5) nota tutarken nefes alan öğrenciyi 1,1 sn kuralı erken kesiyor mu; (6) kapı müziği mikrofon denemesinde
+tümüyle susuyor mu, dönüşü ve kapıdaki sönüşü doğal mı, sessiz anahtarı ve AirPods; (7) sonuç kapanınca kayıt dinlenemiyor olmalı.
+
 **2026-12-29 — SINAV-JURI-01 mikrofon testi ve hızlı geçiş:** Gerçek iPhone'da, uygulama yeni açılmışken: (1) kapıda "Mikrofonu dene"; "Merhaba"
 deyince "Sesin geliyor" çıkıyor mu, sessiz kalınca 10 saniyede "Sesin duyulmadı" diyor mu; (2) izin kapalıyken "Ayarları aç" doğru sayfaya gidiyor mu;
 (3) **ilk piyano sorusunda sınav artık "Sınav durdu" demeden sürüyor mu**, kulaklıksız ve AirPods ile; (4) kısa ve uzun isimle ad sorusu kendiliğinden

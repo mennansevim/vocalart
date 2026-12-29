@@ -13,6 +13,7 @@ import '../../koro/melody_echo.dart';
 import '../../koro/melody_echo_levels.dart';
 import '../../prepare/warm_up_screen.dart';
 import '../../sing/sing_note_station_screen.dart';
+import '../../domain/music.dart' show NoteNotation;
 import '../../ui/exercise_header.dart';
 import '../../ui/exercise_page.dart';
 import '../../ui/kit.dart';
@@ -24,7 +25,10 @@ import '../mock_exam_screen.dart' show PieceStationScreen;
 import 'jury_controller.dart';
 import 'jury_ear.dart';
 import 'jury_film.dart';
+import 'jury_lines.dart';
+import 'jury_listen.dart';
 import 'jury_marks.dart';
+import 'jury_music.dart';
 import 'jury_notes.dart';
 import 'jury_player.dart';
 import 'jury_result_view.dart';
@@ -32,9 +36,10 @@ import 'jury_scene.dart';
 import 'jury_steps.dart';
 
 /// A whole sitting in front of two jurors, from the door to the summary
-/// (SINAV-JURI-01). The jury nods after an answer that was right throughout and
+/// (SINAV-JURI-01). The jury praises an answer that was right throughout and
 /// says nothing about a slip; at the end the learner reads their notes, a
-/// trial measurement. No XP, and nothing is kept.
+/// trial measurement, and can listen to the answers they speak of. No XP, and
+/// nothing is kept.
 class JuryExamScreen extends StatefulWidget {
   const JuryExamScreen({
     super.key,
@@ -42,6 +47,7 @@ class JuryExamScreen extends StatefulWidget {
     this.ear,
     this.piano,
     this.film,
+    this.music,
     this.random,
     this.measure = readJuryAnswerApart,
   });
@@ -54,6 +60,7 @@ class JuryExamScreen extends StatefulWidget {
   final JuryEar Function()? ear;
   final JuryPiano? piano;
   final JuryFilm Function()? film;
+  final JuryMusic Function()? music;
   final math.Random? random;
   final JuryReader measure;
 
@@ -66,6 +73,7 @@ class _JuryExamScreenState extends State<JuryExamScreen>
   JuryController? _controller;
   JuryController get _jury => _controller!;
   JuryPlayer? _player;
+  JuryListening? _listening;
   JuryPhase _seen = JuryPhase.door;
   bool _restarting = false, _restartFailed = false;
 
@@ -85,24 +93,39 @@ class _JuryExamScreenState extends State<JuryExamScreen>
     _jury.holdLines = MediaQuery.accessibleNavigationOf(context);
   }
 
-  JuryController _newSitting({Set<String> askedBefore = const {}}) {
+  /// [octave]: where the piano found this voice in the sitting before.
+  JuryController _newSitting({
+    Set<String> askedBefore = const {},
+    int octave = 0,
+  }) {
     final scope = TrainerScope.read(context);
     final store = scope.store;
+    final (low, high) = echoRange(store.koroRange, store.part);
+    final random = widget.random ?? math.Random();
+    final reader = MediaQuery.accessibleNavigationOf(context);
     return JuryController(
       steps: buildJurySteps(
-        echoRange(store.koroRange, store.part),
-        widget.random ?? math.Random(),
+        (low + 12 * octave, high + 12 * octave),
+        random,
         askedBefore: askedBefore,
       ),
+      octave: octave,
+      firstPraise: random.nextInt(JuryLine.praises.length),
       piano: widget.piano ?? TrainerJuryPiano(scope.audio),
       ear: widget.ear?.call() ?? MicJuryEar(),
       film:
           widget.film?.call() ??
           (_player = JuryPlayer(
             // An English reader hears the words from the screen reader.
-            muted: Lang.en && MediaQuery.accessibleNavigationOf(context),
+            muted: Lang.en && reader,
             still: ResoniaMotion.reduced(context),
           )),
+      music:
+          widget.music?.call() ??
+          // The same switch as the greeting at launch.
+          (scope.liveAudio && store.welcomeSound && !reader
+              ? DoorMusic()
+              : const NoJuryMusic()),
       measure: widget.measure,
     )..addListener(_changed);
   }
@@ -131,12 +154,14 @@ class _JuryExamScreenState extends State<JuryExamScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _listening?.dispose();
     _controller?.dispose();
     super.dispose();
   }
 
   Future<void> _afterShutdown(VoidCallback action) async {
     if (_restarting || _restartFailed) return;
+    _listening?.stop();
     final old = _jury;
     setState(() => _restarting = true);
     try {
@@ -158,11 +183,14 @@ class _JuryExamScreenState extends State<JuryExamScreen>
 
   Future<void> _startOver() => _afterShutdown(() {
     final old = _jury;
+    _listening?.dispose();
+    _listening = null;
     setState(() {
       _hard.clear();
       _seen = JuryPhase.door;
       _controller = _newSitting(
         askedBefore: {for (final s in old.steps) ?s.rhythmId},
+        octave: old.octave,
       )..holdLines = MediaQuery.accessibleNavigationOf(context);
     });
     // After the frame that stops showing its level.
@@ -203,12 +231,12 @@ class _JuryExamScreenState extends State<JuryExamScreen>
     title: tr('Bu sınav hakkında', 'About this exam'),
     paragraphs: [
       tr(
-        'Gerçek sınavın akışını prova edersin. Bir cevabın baştan sona doğruysa jüri başını sallar; yanlışta bir şey demez. Notlarını sınav bitince okursun.',
-        'You rehearse how a real exam goes. When all of an answer is right the jury nods; about a slip they say nothing. You read their notes when the exam is over.',
+        'Gerçek sınavın akışını prova edersin. Bir cevabın baştan sona doğruysa jüri bunu hemen söyler; yanlışta bir şey demez. Ezgi ve ritim üç seviyede sorulur, giderek uzar. Notlarını sınav bitince okursun.',
+        'You rehearse how a real exam goes. When all of an answer is right the jury says so at once; about a slip they say nothing. Melody and rhythm come in three levels, each longer than the last. You read their notes when the exam is over.',
       ),
       tr(
-        'Mikrofon kapıdaki denemede ve sıra sendeyken açılır; jüri konuşurken ve piyano çalarken kapalıdır. Adını ve eserinin adını söylerken yalnız ses düzeyine bakılır; söylediğin ölçülmez, sıran bitince silinir. Sesin telefonda ölçülür; saklanmaz, hiçbir yere gönderilmez.',
-        'The microphone opens for the test at the door and on your turn; it is off while the jury speaks and the piano plays. While you say your name and the name of the piece only the loudness is looked at; what you say is not measured and is deleted when your turn ends. Your voice is measured on the phone; it is not kept and not sent anywhere.',
+        'Mikrofon kapıdaki denemede ve sıra sendeyken açılır; jüri konuşurken, piyano çalarken ve kapıdaki müzikte kapalıdır. Adını ve eserinin adını söylerken yalnız ses düzeyine bakılır; söylediğin ölçülmez, sıran bitince silinir. Sesin telefonda ölçülür, hiçbir yere gönderilmez. Piyanoya verdiğin cevaplar, sonuçta dinleyebilmen için sonucu kapatana kadar telefonda tutulur, sonra silinir.',
+        'The microphone opens for the test at the door and on your turn; it is off while the jury speaks, the piano plays and the music at the door sounds. While you say your name and the name of the piece only the loudness is looked at; what you say is not measured and is deleted when your turn ends. Your voice is measured on the phone and not sent anywhere. Your answers to the piano stay on the phone until you close the result, so you can listen to them there; then they are deleted.',
       ),
       tr(
         'Sonuç bir denemedir: gerçek seslerle henüz doğrulanmadı. Sınav kararı yerine geçmez.',
@@ -238,6 +266,7 @@ class _JuryExamScreenState extends State<JuryExamScreen>
       unheard: _jury.unheard,
       pieceCut: _jury.pieceCut,
       replays: _jury.replays,
+      octave: _jury.octave,
     );
     final overall = waiting ? null : notes.overall;
     return ResultBody(
@@ -270,6 +299,7 @@ class _JuryExamScreenState extends State<JuryExamScreen>
               gone: _jury.gone.contains(s),
               hard: _hard.contains(s),
               notation: notation,
+              listen: _listen(s, notation),
               onHard: () => setState(
                 () => _hard.contains(s) ? _hard.remove(s) : _hard.add(s),
               ),
@@ -299,11 +329,35 @@ class _JuryExamScreenState extends State<JuryExamScreen>
           ),
         ResultRule(
           tr(
-            'Tını, diksiyon, yorum ve duruş ölçülmez; onları öğretmenin değerlendirir. Taslak: sorular eğitimci onayı bekliyor. Sonuç ve işaretlerin saklanmaz.',
-            'Tone, diction, interpretation and posture are not measured; your teacher judges those. Draft: the questions await educator approval. The result and your ticks are not kept.',
+            'Tını, diksiyon, yorum ve duruş ölçülmez; onları öğretmenin değerlendirir. Taslak: sorular eğitimci onayı bekliyor. Sonuç, ses kayıtların ve işaretlerin sen çıkınca silinir.',
+            'Tone, diction, interpretation and posture are not measured; your teacher judges those. Draft: the questions await educator approval. The result, your recordings and your ticks are deleted when you leave.',
           ),
         ),
       ],
+    );
+  }
+
+  /// The questions of [section] beside what was heard of their answers.
+  Widget? _listen(JurySection section, NoteNotation notation) {
+    final asked = [
+      for (final (i, step) in _jury.steps.indexed)
+        if (step.section == section && step.sound != null) (i, step),
+    ];
+    final answers = <JuryAnswer>[], titles = <String>[];
+    for (final (n, (i, step)) in asked.indexed) {
+      final heard = _jury.answers[i];
+      if (heard == null) continue;
+      final mark = _jury.readings[i];
+      answers.add(JuryAnswer(i, step, heard, mark is JuryMark ? mark : null));
+      titles.add(juryQuestion(section, n, asked.length));
+    }
+    if (answers.isEmpty) return null;
+    return JuryListen(
+      key: Key('jury_listen_${section.name}'),
+      answers: answers,
+      titles: titles,
+      listening: _listening ??= JuryListening(TrainerScope.read(context).audio),
+      notation: notation,
     );
   }
 

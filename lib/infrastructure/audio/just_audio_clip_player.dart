@@ -81,6 +81,13 @@ class JustAudioClipPlayer implements ReferenceClipPlayer {
   @override
   Future<void> stop() => _queue.stop(_quiet);
 
+  /// Stops and removes the last clip from the disk: for a recording of
+  /// someone's voice, which must not outlast its screen.
+  Future<void> forget() => _queue.stop(() async {
+    await _quiet();
+    if (_directory != null && await _file.exists()) await _file.delete();
+  });
+
   @override
   Future<void> close() => _queue.close(_dispose);
 

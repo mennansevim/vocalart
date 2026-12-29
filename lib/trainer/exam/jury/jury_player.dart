@@ -155,10 +155,6 @@ class JuryPlayer extends ChangeNotifier implements JuryFilm {
   /// film goes on a little before the sound ends.
   static const _early = Duration(milliseconds: 400);
 
-  /// The nod is over: the face is calm again. The second one waits, so they
-  /// do not nod as one.
-  static const _nods = {Juror.greeter: (0, 2600), Juror.pianist: (350, 2800)};
-
   static const _doorNear = Duration(milliseconds: 2200);
   static const _doorOpen = Duration(milliseconds: 3400);
 
@@ -357,7 +353,7 @@ class JuryPlayer extends ChangeNotifier implements JuryFilm {
   @override
   Future<bool>? say(JuryLine line) async {
     if (_over) return false;
-    final juror = line.speaker;
+    final juror = line.seen;
     for (final other in Juror.values) {
       if (other != juror) _show(other, _listening(other)).ignore();
     }
@@ -451,21 +447,6 @@ class JuryPlayer extends ChangeNotifier implements JuryFilm {
       Duration(milliseconds: keys.up),
       () => !_over && identical(seat._on, on) && seat._wanted == keys.name,
     );
-  }
-
-  @override
-  Future<void>? nod() => Future.wait([
-    for (final MapEntry(key: juror, value: (late, calm)) in _nods.entries)
-      _nod(juror, Duration(milliseconds: late), Duration(milliseconds: calm)),
-  ]);
-
-  Future<void> _nod(Juror juror, Duration late, Duration calm) async {
-    final seat = _seats[juror]!, turn = seat._turn;
-    if (late > Duration.zero) await Future<void>.delayed(late);
-    if (_over || seat._turn != turn) return;
-    final reel = await _show(juror, '${juror.code}-onay');
-    if (reel == null) return;
-    await _until(reel, calm, () => !_over && identical(seat._on, reel));
   }
 
   @override

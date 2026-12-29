@@ -27,8 +27,12 @@ class JuryNoteCard extends StatelessWidget {
     required this.hard,
     required this.onHard,
     required this.notation,
+    this.listen,
   });
   final JuryNote note;
+
+  /// The questions and answers of the part to listen to, if there are any.
+  final Widget? listen;
 
   /// Whether the part was asked at all.
   final bool gone;
@@ -58,6 +62,7 @@ class JuryNoteCard extends StatelessWidget {
                 : tr('Bu sınavda atlandı.', 'Left out of this exam.'),
             style: TT.small,
           ),
+          ?listen,
         ],
       );
     }
@@ -75,12 +80,14 @@ class JuryNoteCard extends StatelessWidget {
         ]),
         Text(note.summary, style: TT.small),
         const SizedBox(height: 8),
-        // The rhythms are two exercises; elsewhere it is one train of thought.
-        if (section == JurySection.rhythm)
+        // Several melodies or rhythms; elsewhere it is one train of thought.
+        if (section == JurySection.rhythm ||
+            (section == JurySection.melody && note.titles.isNotEmpty))
           for (final words in note.remarks) _paragraph(words)
         else
           _paragraph(note.remarks.join(' ')),
         ..._drawings(),
+        ?listen,
         if (note.caution case final words?) ...[
           const SizedBox(height: 4),
           Text(words, style: TT.small),
@@ -125,6 +132,11 @@ class JuryNoteCard extends StatelessWidget {
     child: Text(words, style: TT.body.copyWith(color: TC.ink)),
   );
 
+  static Widget _chartTitle(String words) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: Text(words, style: TT.small.copyWith(fontWeight: FontWeight.w600)),
+  );
+
   List<Widget> _drawings() {
     final marks = note.marks;
     switch (note.section) {
@@ -143,21 +155,20 @@ class JuryNoteCard extends StatelessWidget {
         ];
       case JurySection.melody:
         return [
-          DeviationChart(
-            asked: marks.single.asked,
-            tallies: marks.single.tallies,
-            notation: notation,
-          ),
+          for (final (i, m) in marks.indexed) ...[
+            if (note.titles.isNotEmpty) _chartTitle(note.titles[i]),
+            DeviationChart(
+              asked: m.asked,
+              tallies: m.tallies,
+              notation: notation,
+            ),
+          ],
         ];
       case JurySection.rhythm:
         return [
           for (final (i, m) in marks.indexed)
             if (m.asked.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(
-                note.titles[i],
-                style: TT.small.copyWith(fontWeight: FontWeight.w600),
-              ),
+              _chartTitle(note.titles[i]),
               BeatChart(m),
             ],
           Text(
@@ -170,7 +181,7 @@ class JuryNoteCard extends StatelessWidget {
         ];
       case JurySection.range:
         return [
-          _Details(
+          JuryFold(
             tr('Notaların tek tek yeri', 'Where each note was'),
             children: [
               for (final m in marks)
@@ -188,7 +199,7 @@ class JuryNoteCard extends StatelessWidget {
         String tenths(double v) =>
             tr(v.toStringAsFixed(1).replaceAll('.', ','), v.toStringAsFixed(1));
         return [
-          _Details(
+          JuryFold(
             tr('Ölçümün ayrıntısı', 'The measurements'),
             children: [
               for (final (name, value) in [
@@ -336,16 +347,16 @@ class _HardButton extends StatelessWidget {
 }
 
 /// Folded away until asked for.
-class _Details extends StatefulWidget {
-  const _Details(this.label, {required this.children});
+class JuryFold extends StatefulWidget {
+  const JuryFold(this.label, {super.key, required this.children});
   final String label;
   final List<Widget> children;
 
   @override
-  State<_Details> createState() => _DetailsState();
+  State<JuryFold> createState() => _JuryFoldState();
 }
 
-class _DetailsState extends State<_Details> {
+class _JuryFoldState extends State<JuryFold> {
   bool _open = false;
 
   @override

@@ -97,6 +97,7 @@ class JuryStep {
     this.sound,
     this.turn,
     this.count,
+    this.level,
     this.rhythmId,
     this.afterPiece = false,
   });
@@ -111,12 +112,38 @@ class JuryStep {
   /// Which one of how many in its section.
   final (int, int)? count;
 
+  /// How hard it is, from 1 to [levels]; null where nothing gets harder.
+  final int? level;
+  static const levels = 3;
+
   /// The rhythm asked here, so the next sitting can ask another one.
   final String? rhythmId;
 
   /// Left out when the piece just asked for was not heard: there is nothing
   /// to thank for, and no start to sing again.
   final bool afterPiece;
+
+  /// The same question [semitones] higher. Claps have no place of their own.
+  JuryStep moved(int semitones) {
+    final sound = this.sound;
+    if (sound == null || turn == null || turn!.claps) return this;
+    return JuryStep(
+      section,
+      lines: lines,
+      linesIfCut: linesIfCut,
+      sound: SoundSpec([
+        for (final e in sound.events)
+          ToneEvent(e.startSeconds, e.durationSeconds, [
+            for (final n in e.midiNotes) n + semitones,
+          ]),
+      ]),
+      turn: turn,
+      count: count,
+      level: level,
+      rhythmId: rhythmId,
+      afterPiece: afterPiece,
+    );
+  }
 }
 
 /// Seconds a sung note takes in the melody and in the vocal exercise.
@@ -149,12 +176,23 @@ SoundSpec juryRhythmSpec(RhythmPattern pattern, int midi) {
 const _scale = [0, 2, 4, 5, 7, 5, 4, 2, 0];
 const _scaleKeys = 3;
 
-/// The even rhythms the jury may ask: the ladder's middle, six to ten claps.
-/// Shorter ones are no question; the longer ones are syncopated or meant for
-/// a single listen.
-List<RhythmPattern> get juryStraightRhythms => [
+/// The even rhythms the jury may ask: the ladder's middle, first five to
+/// seven claps, then the [longer] ones of eight to ten. Shorter ones are no
+/// question; those above are syncopated or meant for a single listen.
+List<RhythmPattern> juryStraightRhythms({required bool longer}) => [
   for (final p in rhythmLadderPatterns)
-    if (p.showsBeats && p.exercise.protocol.rhythmOnsetsBeats.length >= 6) p,
+    if (p.exercise.protocol.rhythmOnsetsBeats.length case final claps
+        when p.showsBeats && claps >= 5 && (claps >= 8) == longer)
+      p,
+];
+
+/// Where the melodies of the three levels come from in [echoLevels]: four,
+/// six and eight notes, first step by step, then with leaps, then a whole
+/// phrase.
+const juryMelodyLevels = [
+  [2],
+  [10, 11],
+  [13],
 ];
 
 /// The whole sitting for a voice between [range]'s two notes. The notes and
@@ -174,8 +212,10 @@ List<JuryStep> buildJurySteps(
     shift: random.nextInt(5) - 2,
   );
   final singles = place(([0, 2, 4, 5, 7, 9]..shuffle(random)).take(3).toList());
-  // Five notes: the first level that long.
-  final melody = place(pickEchoMelody(random, 4).steps);
+  final melodies = [
+    for (final from in juryMelodyLevels)
+      place(pickEchoMelody(random, from[random.nextInt(from.length)]).steps),
+  ];
   // The exercise and its two rises as one shape, so all of it stays inside.
   final root = place([0, _scale.reduce(math.max) + _scaleKeys - 1]).first;
   final tap = place([0]).single;
@@ -188,9 +228,12 @@ List<JuryStep> buildJurySteps(
     return pool[random.nextInt(pool.length)];
   }
 
-  final straight = draw(juryStraightRhythms);
-  // The approved words say "five-eight": no other uneven metre fits here.
-  final uneven = draw(draftFiveEightPatterns);
+  final rhythms = [
+    draw(juryStraightRhythms(longer: false)),
+    draw(juryStraightRhythms(longer: true)),
+    // The approved words say "five-eight": no other uneven metre fits here.
+    draw(draftFiveEightPatterns),
+  ];
   return [
     const JuryStep(
       JurySection.greeting,
@@ -212,28 +255,31 @@ List<JuryStep> buildJurySteps(
         turn: JuryTurn.singNote,
         count: (i + 1, singles.length),
       ),
-    JuryStep(
-      JurySection.melody,
-      lines: const [JuryLine.a05, JuryLine.p05],
-      sound: _legato(melody, _melodyNote),
-      turn: JuryTurn.singMelody,
-    ),
-    JuryStep(
-      JurySection.rhythm,
-      lines: const [JuryLine.p06],
-      sound: juryRhythmSpec(straight, tap),
-      turn: JuryTurn.clap,
-      count: const (1, 2),
-      rhythmId: straight.exercise.exercise.id,
-    ),
-    JuryStep(
-      JurySection.rhythm,
-      lines: const [JuryLine.p07],
-      sound: juryRhythmSpec(uneven, tap),
-      turn: JuryTurn.clap,
-      count: const (2, 2),
-      rhythmId: uneven.exercise.exercise.id,
-    ),
+    for (final (i, melody) in melodies.indexed)
+      JuryStep(
+        JurySection.melody,
+        lines: switch (i) {
+          0 => const [JuryLine.a05, JuryLine.p05],
+          1 => const [JuryLine.s08],
+          _ => const [JuryLine.s09],
+        },
+        sound: _legato(melody, _melodyNote),
+        turn: JuryTurn.singMelody,
+        level: i + 1,
+      ),
+    for (final (i, rhythm) in rhythms.indexed)
+      JuryStep(
+        JurySection.rhythm,
+        lines: switch (i) {
+          0 => const [JuryLine.p06],
+          1 => const [JuryLine.s08],
+          _ => const [JuryLine.p07],
+        },
+        sound: juryRhythmSpec(rhythm, tap),
+        turn: JuryTurn.clap,
+        level: i + 1,
+        rhythmId: rhythm.exercise.exercise.id,
+      ),
     const JuryStep(
       JurySection.piece,
       lines: [JuryLine.a06],
@@ -260,6 +306,8 @@ List<JuryStep> buildJurySteps(
       turn: JuryTurn.singLower,
       afterPiece: true,
     ),
+    // Nobody who has sung for the jury goes on without a word of thanks.
+    const JuryStep(JurySection.piece, lines: [JuryLine.s07], afterPiece: true),
     for (var key = 0; key < _scaleKeys; key++)
       JuryStep(
         JurySection.range,

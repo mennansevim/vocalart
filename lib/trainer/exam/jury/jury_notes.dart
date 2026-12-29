@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../../domain/lang.dart';
 import '../../../domain/models/measurement_provenance.dart';
 import '../../domain/music.dart' show NoteNotation, PitchClass;
+import '../../domain/trainers.dart' show SoundSpec;
 import '../../ui/round_streak.dart' show ratioPercent, roundRatio;
 import 'jury_marks.dart';
 import 'jury_measure.dart';
@@ -87,7 +88,8 @@ class JuryNotes {
 /// [replays]: how often the jury asked again after claps that had nothing to
 /// do with the rhythm, by the step's place. [unheard]: how often it asked
 /// again because it heard nothing. [pieceCut]: whether the jury ended the
-/// piece; null when there was none.
+/// piece; null when there was none. [octave]: how many octaves the piano
+/// moved to where the learner sang.
 JuryNotes juryNotes(
   JuryResult result, {
   required NoteNotation notation,
@@ -95,13 +97,37 @@ JuryNotes juryNotes(
   int unheard = 0,
   bool? pieceCut,
   Map<int, int> replays = const {},
-}) => _Writer(notation, result, repeats, unheard, pieceCut, replays).write();
+  int octave = 0,
+}) => _Writer(
+  notation,
+  result,
+  repeats,
+  unheard,
+  pieceCut,
+  replays,
+  octave,
+).write();
 
 double _mean(Iterable<double> v) => v.reduce((a, b) => a + b) / v.length;
 double _middle(Iterable<double> v) {
   final s = v.toList()..sort();
   return s[(s.length - 1) >> 1];
 }
+
+/// What the result calls the question at [i] of the [count] in [section].
+String juryQuestion(JurySection section, int i, int count) => switch (section) {
+  JurySection.melody => tr('${i + 1}. ezgi', 'Melody ${i + 1}'),
+  JurySection.rhythm =>
+    i > 0 && i == count - 1
+        ? tr('Aksak ritim', 'Uneven rhythm')
+        : count < 3
+        ? tr('Düz ritim', 'Even rhythm')
+        : i == 0
+        ? tr('Kısa düz ritim', 'Short even rhythm')
+        : tr('Uzun düz ritim', 'Long even rhythm'),
+  JurySection.range => tr('${_nth(i)} alıştırma', '${_nth(i)} exercise'),
+  _ => tr('${i + 1}. ses', 'Note ${i + 1}'),
+};
 
 String _tenths(double v) =>
     tr(v.toStringAsFixed(1).replaceAll('.', ','), v.toStringAsFixed(1));
@@ -219,10 +245,11 @@ class _Writer {
     this.unheard,
     this.pieceCut,
     this.replays,
+    this.octave,
   );
   final NoteNotation notation;
   final JuryResult result;
-  final int repeats, unheard;
+  final int repeats, unheard, octave;
   final bool? pieceCut;
   final Map<int, int> replays;
 
@@ -633,17 +660,76 @@ class _Writer {
   JuryNote _melody() {
     final asked = _asked(JurySection.melody);
     final all = [for (final (_, m) in asked) m];
-    final m = all.where(_ok).firstOrNull;
-    if (m == null) return _nothing(JurySection.melody, all);
-    final slips = [
+    final ok = [
+      for (final m in all)
+        if (_ok(m)) m!,
+    ];
+    if (ok.isEmpty) return _nothing(JurySection.melody, all);
+    final several = all.length > 1;
+    String titleOf(int i) => juryQuestion(JurySection.melody, i, asked.length);
+    final tuning = _tuning([
+      for (final m in ok)
+        for (final t in m.tallies)
+          if (t.hit == JuryHit.right) t.off,
+    ]);
+    final right = ok.fold(0, (s, m) => s + m.right);
+    final expected = ok.fold(0, (s, m) => s + m.expected);
+    final extra = ok.fold(0, (s, m) => s + m.extra);
+    final remarks = _partly(all.length, ok.length).toList();
+    final said = <String>{};
+    String? practice;
+    for (final (i, (at, m)) in asked.indexed) {
+      if (!_ok(m)) continue;
+      final (:slips, :manner) = _melodyWords(m!, result.steps[at].sound!);
+      practice ??= _melodyPractice(m);
+      if (several) {
+        // What holds for all of them is said once.
+        final words = [...slips.take(3), ...manner.where(said.add)];
+        remarks.add('${titleOf(i)}: ${words.join(' ')}');
+      } else {
+        remarks.addAll(
+          [...slips, if (right >= 3) ?tuning?.$1, ...manner].take(5),
+        );
+      }
+    }
+    if (several && right >= 3) {
+      if (tuning case (final words, _)) remarks.add(words);
+    }
+    return JuryNote(
+      JurySection.melody,
+      percent: _ratio(ok),
+      summary: tr(
+        '$right/$expected nota${_extraTr(extra)}',
+        '$right of $expected notes${_extraEn(extra)}',
+      ),
+      marks: ok,
+      titles: [
+        if (several)
+          for (final (i, m) in all.indexed)
+            if (_ok(m)) titleOf(i),
+      ],
+      remarks: remarks,
+      practice:
+          practice ??
+          (tuning?.$2 != null
+              ? _Practice.byEar(tuning!.$2!)
+              : tr(
+                  'Bir adım ötesi: aynı ezgiyi başka bir sesten başlat.',
+                  'One step further: begin the same melody on another note.',
+                )),
+    );
+  }
+
+  /// What became of one melody's notes, and how it was sung as a whole.
+  ({List<String> slips, List<String> manner}) _melodyWords(
+    JuryMark m,
+    SoundSpec sound,
+  ) {
+    final wrong = [
       for (final t in m.tallies)
         if (t.hit != JuryHit.right && t.hit != JuryHit.extra) t,
     ];
-    final tuning = _tuning([
-      for (final t in m.tallies)
-        if (t.hit == JuryHit.right) t.off,
-    ]);
-    final events = result.steps[asked.first.$1].sound!.events;
+    final events = sound.events;
     final piano = events.length < 2
         ? null
         : _middle([
@@ -653,21 +739,14 @@ class _Writer {
     final speed = m.stride != null && piano != null && m.right + m.octave >= 3
         ? m.stride! / piano
         : null;
-    final shift = m.shift, first = slips.firstOrNull;
-    return JuryNote(
-      JurySection.melody,
-      percent: _ratio([m]),
-      summary: tr(
-        '${m.right}/${m.expected} nota${_extraTr(m.extra)}',
-        '${m.right} of ${m.expected} notes${_extraEn(m.extra)}',
-      ),
-      marks: [m],
-      remarks: [
+    final shift = m.shift;
+    return (
+      slips: [
         shift != null
             ? _shifted(shift, 'Ezginin', 'the melody')
             : _allOf(m.right, m.expected, 'notanın', 'notes'),
         if (shift == null)
-          for (final t in slips.take(2))
+          for (final t in wrong.take(2))
             _slip(t, m, tr('${t.asked! + 1}. nota', 'Note ${t.asked! + 1}')),
         if (m.extra > 0 && shift == null)
           tr(
@@ -684,34 +763,38 @@ class _Writer {
             'İniş ve çıkış yönünü hep doğru izledin.',
             'You always went the right way, up or down.',
           ),
-        if (m.right >= 3) ?tuning?.$1,
+      ],
+      manner: [
         if (speed != null && (speed - 1).abs() > _Bound.melodyTempo)
           tr(
             'Piyanodan daha ${speed > 1 ? 'yavaş' : 'hızlı'} söyledin; bu yüzdeyi etkilemez.',
             'You sang ${speed > 1 ? 'slower' : 'faster'} than the piano; it does not change the percentage.',
           ),
-      ].take(5).toList(),
-      practice: shift != null
-          ? _shiftPractice(shift)
-          : first != null
-          ? first.asked == 0
-                ? _Practice.key
-                : tr(
-                    '${_name(m.asked[first.asked! - 1])}–${_name(m.asked[first.asked!])} geçişini tek başına, yavaşça söyle; iki notayı önce içinden duy.',
-                    'Sing ${_name(m.asked[first.asked! - 1])}–${_name(m.asked[first.asked!])} by itself, slowly; hear both notes inside first.',
-                  )
-          : m.extra > 0
-          ? tr(
-              'Ezgiyi önce içinden bir kez söyle, notaları say, sonra seslendir.',
-              'Sing the melody inside once, count its notes, then sing it aloud.',
-            )
-          : tuning?.$2 != null
-          ? _Practice.byEar(tuning!.$2!)
-          : tr(
-              'Bir adım ötesi: aynı ezgiyi başka bir sesten başlat.',
-              'One step further: begin the same melody on another note.',
-            ),
+      ],
     );
+  }
+
+  /// What to work on after one melody; null when all of it was right.
+  String? _melodyPractice(JuryMark m) {
+    final first = [
+      for (final t in m.tallies)
+        if (t.hit != JuryHit.right && t.hit != JuryHit.extra) t,
+    ].firstOrNull;
+    return m.shift != null
+        ? _shiftPractice(m.shift!)
+        : first != null
+        ? first.asked == 0
+              ? _Practice.key
+              : tr(
+                  '${_name(m.asked[first.asked! - 1])}–${_name(m.asked[first.asked!])} geçişini tek başına, yavaşça söyle; iki notayı önce içinden duy.',
+                  'Sing ${_name(m.asked[first.asked! - 1])}–${_name(m.asked[first.asked!])} by itself, slowly; hear both notes inside first.',
+                )
+        : m.extra > 0
+        ? tr(
+            'Ezgiyi önce içinden bir kez söyle, notaları say, sonra seslendir.',
+            'Sing the melody inside once, count its notes, then sing it aloud.',
+          )
+        : null;
   }
 
   JuryNote _rhythm() {
@@ -722,14 +805,13 @@ class _Writer {
         if (_ok(m)) m!,
     ];
     if (ok.isEmpty) return _nothing(JurySection.rhythm, all);
-    String titleOf(int i) => i == 0
-        ? tr('Düz ritim', 'Even rhythm')
-        : tr('Aksak ritim', 'Uneven rhythm');
+    bool isUneven(int i) => i > 0 && i == asked.length - 1;
+    String titleOf(int i) => juryQuestion(JurySection.rhythm, i, asked.length);
     String? practice;
     final remarks = _partly(all.length, ok.length).toList();
     for (final (i, (at, m)) in asked.indexed) {
       if (!_ok(m)) continue;
-      final uneven = i == 1, count = _number(m!.expected);
+      final uneven = isUneven(i), count = _number(m!.expected);
       final words = [
         tr(
           '${titleOf(i)}: ${m.right == m.expected
@@ -1174,7 +1256,7 @@ class _Writer {
       marks: ok,
       titles: [
         for (final (i, m) in all.indexed)
-          if (_ok(m)) tr('${_nth(i)} alıştırma', '${_nth(i)} exercise'),
+          if (_ok(m)) juryQuestion(JurySection.range, i, all.length),
       ],
       remarks: remarks,
       practice:
@@ -1312,6 +1394,14 @@ class _Writer {
           ),
         );
       }
+    }
+    if (octave != 0) {
+      out.add(
+        tr(
+          'Bir oktav ${octave < 0 ? 'aşağıdan' : 'yukarıdan'} söylediğin için piyano da oraya geçti. Ses aralığını ölçersen sınav baştan oradan sorar.',
+          'You sang an octave ${octave < 0 ? 'lower' : 'higher'}, so the piano moved there. Measure your vocal range and the exam will ask there from the start.',
+        ),
+      );
     }
     if (out.isEmpty && unheard == 0 && repeats == 0) return const [];
     out.add(

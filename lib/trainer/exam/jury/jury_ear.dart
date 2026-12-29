@@ -116,13 +116,20 @@ class MicJuryEar implements JuryEar, AudioRouteProbe {
 /// close together. In doubt it stays silent and the learner's "I am done"
 /// ends the turn. It never judges the answer.
 class AnswerEndDetector {
-  AnswerEndDetector({this.claps = false, this.speech = false});
+  AnswerEndDetector({
+    this.claps = false,
+    this.speech = false,
+    this.oneNote = false,
+  });
 
   /// Claps are short with long gaps; singing holds and breathes.
   final bool claps;
 
   /// A name or a few words: much shorter than anything sung.
   final bool speech;
+
+  /// Nothing comes after the one note: the jury need not wait for more.
+  final bool oneNote;
 
   /// This far above the room it may be the learner; below [_nearRoomDb],
   /// silence.
@@ -147,6 +154,8 @@ class AnswerEndDetector {
         ? 2600
         : speech
         ? 1300
+        : oneNote
+        ? 1100
         : 1800,
   );
 

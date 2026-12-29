@@ -111,6 +111,8 @@ flutter:
     # Piano greeting at launch (assets/audio/welcome/README.md).
     - assets/audio/welcome/welcome.mp3
     - assets/audio/welcome/welcome_short.mp3
+    # In front of the exam door (assets/audio/jury/README.md).
+    - assets/audio/jury/door.mp3
     # The jurors of the mock exam, made with AI (design-exports/juri-sinavi-2026-12-25/UYGULAMA_KLIPLERI.md).
     - assets/jury/
     - assets/mascot/
