@@ -1,5 +1,12 @@
 # Resonia — Current Roadmap
 
+**2026-12-29 — 1.0.72 (72) TestFlight'a yüklendi:** Jüri sınavında oktav takibi, üç seviye, "Dinle ve karşılaştır", sesli onay ve teşekkür, kapı
+müziği. Kod sonradan `55e5b8a` olarak commit edildi. Telefon denemesi açık; App Store incelemesine gönderilmedi.
+
+**2026-12-29 — SINAV-JURI-01 ikinci telefon geri bildirimi (TestFlight 1.0.72'de):** Piyano söyleyenin oktavına geçer, bir fazla alkış doğru vuruşları
+düşürmez, sonuçta cevaplar dinlenir, ezgi ve ritim üç seviye, sakin geçişler, doğru cevaba sesli onay, şarkıya teşekkür, kapıda piyano müziği. Yapay
+sesle ve simülatörde denendi. **Açık:** gerçek ses ve telefonda puanın doğruluğu, müzik ile mikrofon geçişi, kulak, eğitimci, AirPods, Android.
+
 **2026-12-29 — 1.0.71 (71) TestFlight'a yüklendi:** Jüri sınavında mikrofon testi, hızlı geçiş ve ses yolu düzeltmesi. Kod sonradan
 `f3e33c5` olarak commit edildi. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 

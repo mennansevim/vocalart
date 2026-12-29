@@ -1,10 +1,44 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-29 · 1.0.72 (72) TestFlight'a yüklendi
+
+- Kullanıcı "TestFlight'a yükle" dedi. Kaynak: `koro-dort-ses` `26916b1` + çalışma klasöründeki **commit edilmemiş** değişiklikler + sürüm artışı,
+  ayrı kopyada derlendi. lib, test ve assets'in git ağaç kimliği `d0d2f19260…`; aynı kod sonradan
+  `55e5b8a` ile commit edildi (push yok).
+- 1.0.71'den sonra gelen: aşağıdaki SINAV-JURI-01 kaydı (oktav, üç seviye, dinleyerek teyit, sesli onay, kapı müziği). KORO-DORTSES-01 yine kapalı.
+- `verify_ios_ipa.py` geçti; 41 jüri dosyası ve kapı müziği kaynakla aynı. `Vocalart.ipa` 85644768 bayt, SHA-256
+  `f2524b10265773e761d5f19d2e127a79b8cf8b7864d4fa7103110cd8b24ffb6e`; arşiviyle `build/ios/ipa-1.0.72+72/`. Geçici define dosyası silindi.
+- 20:49'de "Upload succeeded"; App Store Connect'te işleniyor. App Store incelemesine gönderilmedi; fiziksel cihaz denemesi açık.
+
+## 2026-12-29 · SINAV-JURI-01 — gerçekçi puan, üç seviye, sesli onay, kapı müziği (telefon geri bildirimi)
+
+- Kullanıcı 1.0.71'i telefonda baştan sona yaptı; "Sınav durdu" uyarısı çıkmadı. İstekleri: şarkıdan sonra teşekkür, daha gerçekçi puan ve bunu teyit
+  yolu, ezgi ve ritimde üç zorluk, yorucu söz geçişlerinin sakinleşmesi, doğru cevaba anında söz, kapıda müzik.
+- **Düşük puanın olası nedeni (kanıtlanmadı):** ekran görüntüsünde ezgi ve ses genişliği tam bir oktav aşağıdaydı. Uygulama kullanıcının ses aralığını
+  bilmediği için soruyu varsayılan aralıktan (Fa3–La4) sormuş. Artık cevap tam bir oktav uzaktan gelirse piyano o oktava geçer, aynı soruyu bir kez
+  daha sorar; sonraki sorular oradan gelir. En çok iki geçiş (ikincisi yanlış okumadan dönüş). Yanlış oktav hâlâ doğru sayılmaz; ±50 sent aynı.
+- **Ritim:** bir fazla ya da eksik alkış, hız eşlemesini kapatıp doğru vuruşları da düşürebiliyordu. Artık en çok vuruşu tutan hız ve başlangıç
+  kullanılır; ±120 ms penceresi, eksik ve fazla cezası aynı. Ritimden önce gelen alkışın ölçümü düşürdüğü hata testte bulundu ve düzeltildi.
+- **Teyit:** sonuçta "Dinle ve karşılaştır": her sorunun piyanosu ve öğrencinin cevabı, okunan nota adlarıyla. Kayıt bellekte durur; dinlenirken geçici
+  dosya yazılır, sonuç kapanınca ikisi de silinir. Eser kaydı dinletilmez.
+- **Üç seviye:** ezgi 4, 6, 8 nota; ritim 5–7, 8–10 vuruş ve beş sekizlik. Havuz küçük: seviye başına üç ya da daha çok ritim, tekrar edebilir.
+- **Geçişler:** oda büyüyüp küçülmüyor, renk değişmiyor; son konuşan kişi sıra öğrencideyken de ekranda kalıyor. Kişi değişince 0,32 sn soldurma.
+- **Sesli onay:** baştan sona doğru ölçülen cevaba altı sözden biri, art arda aynı söz yok. Yanlış ve ölçülemeyen cevapta söz yok. Eserin ve pesten
+  başlangıcın ardından teşekkür. Dokuz söz ElevenLabs'te üretildi (166 kredi); okunuşlar ölçümle seçildi. Tek seste cevabın bittiği 1,8 yerine 1,1 sn
+  sessizlikte anlaşılır.
+- **Kapı müziği:** Bach, Prelüd, Do majör, BWV 846, ölçü 1–11, kullanıcının piyano kayıtlarıyla (`design-exports/kapi-muzigi-2026-12-29/uret.py`,
+  40 sn döngü). Notalar bellekten yazıldı, baskıyla karşılaştırılmadı. Mikrofon denemesinde, kapı açılırken ve uygulamadan çıkınca susar; başka uygulama
+  çalıyorsa, ekran okuyucuda ve "Karşılama sesi" kapalıyken başlamaz.
+- Tolerans ve yanlış oktav kuralı değişmedi. Tam test iki parçada 3862 geçti, 16 atlandı; ondan sonra dinleme düğmelerinin ekran okuyucuya
+  "etkin değil" görünmesi düzeltildi ve küçük ekran testi eklendi, jüri testleri yeniden geçti; biçim ve analiz temiz. Simülatörde çizilmiş sesle baştan
+  sona bir sınav: hep bir oktav aşağıdan söyleyen %98 aldı, bilerek yanlış söylenen tek nota (Mi♭ yerine Re) ve fazladan tek alkış doğru yerde çıktı;
+  sonuç kapanınca geçici kayıt silindi. Gerçek ses, telefon, AirPods, Android, kulak ve eğitimci denemesi açık. Sonra 1.0.72 ile TestFlight'a yüklendi.
+
 ## 2026-12-29 · 1.0.71 (71) TestFlight'a yüklendi
 
 - Kullanıcı "TestFlight'a yükle" dedi. Kaynak: `koro-dort-ses` `4b2c062` + çalışma klasöründeki **commit edilmemiş** değişiklikler + sürüm artışı,
   ayrı kopyada derlendi. Kopyanın git ağaç kimliği `e3504f9b92…`; aynı kod sonradan
-  `f3e33c5` ile commit edildi (push yok).
+  `f3e33c5` ile commit edildi ve dal aynı gün GitHub'a gönderildi.
 - 1.0.70'ten sonra gelen: aşağıdaki SINAV-JURI-01 mikrofon testi ve hızlı geçiş kaydı. KORO-DORTSES-01 yayın derlemesinde yine kapalı.
 - `verify_ios_ipa.py` geçti; 34 jüri dosyası kaynakla aynı. `Vocalart.ipa` 83893483 bayt, SHA-256
   `2bbf734a64136b76eae81c32ff8a18a696d25e61a9463f3da5134b2a42a822a0`; arşiviyle `build/ios/ipa-1.0.71+71/`. Geçici define dosyası silindi.
