@@ -2,6 +2,25 @@
 
 **Güncelleme:** 2026-10-11. Bu dosya uygulanmış altyapıyı ve henüz uygulanmamış cihaz işlerini ayırır.
 
+**2026-12-29 — KORO-DORTSES-01 kapanışta kesinti:** Kaydı bitirirken
+ses odağı kaybolursa inceleme veya yüzde açılmamalı. Yol imzası aynı
+kalsa da kesinti reddedilir. Sahte kapanışla sınandı; telefon açık.
+
+**2026-12-29 — KORO-DORTSES-01 mikrofon açılışı:** Mikrofon
+açılırken ses odağını kes veya kulaklık çıkışını değiştir. Kayıt
+durumu ve yüzde görünmemeli. Geciken sahte açılışla sınandı;
+gerçek iOS/Android ve kulaklık doğrulaması açık.
+
+**2026-12-29 — KORO-DORTSES-01 yol tutarlılığı:** İzin penceresinde
+ve kayıt alırken kulaklık/çıkış değiştir. İlki kaydı açmamalı,
+ikincisi inceleme, yüzde veya saklama sunmamalı. Sahte kaynaktaki
+bildirimsiz değişim testi gerçek cihaz kabulü değildir.
+
+**2026-12-29 — KORO-DORTSES-01 erişim:** Fiziksel dört ses denemesi
+yerel debug/profile derlemesiyle yapılmalı. Yayın derlemesinde satır
+kapalıdır; yerel derlemede `CHOIR_QUARTET_PREVIEW=false` ile de
+gizlenir. Kapalı bayrakta normal MIDI satırı ekran testinde doğrulandı.
+
 **2026-12-29 — KORO-DORTSES-01 dört ses (hepsi açık, telefonda):**
 Eser → Dört ses. (1) Kablolu kulaklıkla dört partiyi sırayla
 söyle; birlikte çalınca hizalı mı? (2) Aynısı Bluetooth ile:
@@ -15,6 +34,24 @@ aç/kapa: yer atlamamalı, kısa kesinti rahatsız ediyor mu?
 (8) İki dakikalık kayıtta puanın çıkma süresi. (9) Bas ve erkek
 partilerinde oktav doğru mu? Simülatörde yer korundu, geçişte
 ~50 ms ses kesildi (hata ayıklama derlemesi); ses yapaydı.
+
+**2026-12-29 — SINAV-JURI-01 mikrofon testi ve hızlı geçiş:** Gerçek iPhone'da, uygulama yeni açılmışken: (1) kapıda "Mikrofonu dene"; "Merhaba"
+deyince "Sesin geliyor" çıkıyor mu, sessiz kalınca 10 saniyede "Sesin duyulmadı" diyor mu; (2) izin kapalıyken "Ayarları aç" doğru sayfaya gidiyor mu;
+(3) **ilk piyano sorusunda sınav artık "Sınav durdu" demeden sürüyor mu**, kulaklıksız ve AirPods ile; (4) kısa ve uzun isimle ad sorusu kendiliğinden
+geçiyor mu, cümle ortasında kesiyor mu; (5) piyanodan 0,2 sn sonra açılan mikrofon piyanonun kuyruğunu cevap sanıyor mu, hemen söyleyenin ilk hecesi
+ölçüme giriyor mu; (6) soru ile sıran arası artık akıcı mı. Android'de aynı liste.
+
+**2026-12-29 — SINAV-JURI-01 videolu jüri:** Gerçek iPhone ve Android'de baştan sona bir sınav: (1) konuşma videosu, piyano ve mikrofon birbirini
+kesiyor mu, ses düzeyleri yakın mı; (2) kulaklık ve Bluetooth ile ilk piyano sesi eksiksiz mi; (3) mikrofon açıkken jürinin videosu takılıyor mu, dalga
+sesi izliyor mu; (4) sessiz kalınca iki kez soruyor, sonra geçiyor mu; ilgisiz alkışta ritim yeniden çalıyor mu; (5) doğru cevapta baş sallama gecikiyor
+mu; (6) arama ve uygulama değiştirme sınavı durduruyor mu; (7) eski bir Android telefonda bellek ve ısınma; (8) ilk piyano sesi kaç saniyede
+başlıyor (simülatörde, deneme derlemesinde ses çaların ilk açılışı 1,6–1,9 sn sürdü; sonrakiler 20–45 ms).
+
+**2026-12-29 — SINAV-JURI-01 sınav sonucu:** Gerçek telefonda, farklı seslerle:
+doğru, yarım ses yanlış ve bir oktav farklı söyle; ritmi bir eksik ve bir fazla alkışla; sessiz
+kal; gürültülü odada dene. Özet bunları ayırmalı, sessizlik ve gürültü yüzdeyi düşürmemeli.
+Vibratolu ezgi, hızlı başlama ve 90 saniyelik eser ayrıca denenmeli. Şimdiye kadar yalnız
+çizilmiş sesle sınandı; fiziksel iOS/Android ve eğitimci karşılaştırması açık.
 
 **2026-12-28 — SINAV-JURI-01 seviye kaynağı kaybı:** Kayıt kesintisi
 bildirimi olmadan seviye akışı kapanır ya da hata verirse mikrofon

@@ -1,5 +1,181 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-29 · 1.0.71 (71) TestFlight'a yüklendi
+
+- Kullanıcı "TestFlight'a yükle" dedi. Kaynak: `koro-dort-ses` `4b2c062` + çalışma klasöründeki **commit edilmemiş** değişiklikler + sürüm artışı,
+  ayrı kopyada derlendi. Kopyanın git ağaç kimliği `e3504f9b92…`; aynı kod sonradan
+  `f3e33c5` ile commit edildi (push yok).
+- 1.0.70'ten sonra gelen: aşağıdaki SINAV-JURI-01 mikrofon testi ve hızlı geçiş kaydı. KORO-DORTSES-01 yayın derlemesinde yine kapalı.
+- `verify_ios_ipa.py` geçti; 34 jüri dosyası kaynakla aynı. `Vocalart.ipa` 83893483 bayt, SHA-256
+  `2bbf734a64136b76eae81c32ff8a18a696d25e61a9463f3da5134b2a42a822a0`; arşiviyle `build/ios/ipa-1.0.71+71/`. Geçici define dosyası silindi.
+- 18:25'te "Upload succeeded"; App Store Connect'te işleniyor. App Store incelemesine gönderilmedi; fiziksel cihaz denemesi açık.
+
+## 2026-12-29 · SINAV-JURI-01 — mikrofon testi, hızlı geçiş (telefon geri bildirimi, commit yok)
+
+- Kullanıcı 1.0.70'i telefonda denedi: "mikrofon kapalı diyor", sorudan sonra sıra geç geliyor, girişte mikrofon testi olsun; ayrıca "Yapay zekâ"
+  yazısı kalksın.
+- **Olası neden (telefonda doğrulanmadı):** sınav, piyanodan önceki ve mikrofon açıldıktan sonraki ses yolunu karşılaştırır. iPhone, kayıt için
+  hiç açılmamışken giriş bildirmez (`AVAudioSession.availableInputs` başlık açıklaması); ilk açılışta giriş belirince sınav bunu cihaz değişimi
+  sayıp duruyordu ("Sınav durdu / Mikrofon kapalı"). Simülatör baştan giriş bildirdiği için görülmemişti. Artık yalnız girişin adı yeni
+  belirdiyse, çıkış aynıysa sürer; gerçek cihaz değişimi ve okunamayan yol hâlâ durdurur ve ekranda nedeni yazar.
+- **Kapıda mikrofon testi:** izin, dalga, "Sesin geliyor". Ses gelmezse, mikrofon açılmazsa ve izin yoksa ayrı mesaj; yeniden dene, Ayarları aç,
+  yine de ya da mikrofonsuz gir. Yalnız ses düzeyine bakar.
+- **İsimler:** ad ve eserin adı söylenirken mikrofon düzey için açılır, söz bitince sınav kendiliğinden geçer. Ölçülmez, "Yapıldı" sayılmaz; sıra
+  bitince bellekten silinir. Ekran okuyucuyla açılmaz. Konuşan jüride ve piyanoda mikrofon kapalı kuralı değişmedi.
+- **Geçiş:** piyano ile mikrofon arası 0,5 → 0,2 sn; hocanın başını kaldırması ve odanın genişlemesi mikrofonun açılmasını artık bekletmiyor.
+  Sözle biten sorularda ek bekleme kalktı. Simülatörde piyanonun bitişinden açık mikrofona 0,42 sn (0,12 sn'si taklit açılış süresi).
+- Sorulmayan yerde "Mikrofon kapalı" yazmıyor. "Yapay zekâ" etiketi odadan kalktı; bilgi kapıda ve "Bu sınav hakkında"da duruyor.
+- Tolerans ve puan kuralı değişmedi. Tam test 3847 geçti, 16 atlandı; ondan sonra yalnız bilgi metni ve yorumlar değişti, jüri testleri yeniden
+  geçti; biçim ve analiz temiz. Simülatörde çizilmiş sesle, girişi geç bildiren taklitle ilk iki tek ses sorusuna kadar denendi. Gerçek telefon,
+  AirPods, Android ve kulak denemesi açık. Sonra 1.0.71 ile TestFlight'a yüklendi.
+
+## 2026-12-29 · 1.0.70 (70) TestFlight'a yüklendi
+
+- Kullanıcı "testflight ile çık" ve "Giriş yaptım, yükle" dedi. Kaynak: `koro-dort-ses` `4b2c062` + çalışma klasöründeki **commit edilmemiş**
+  değişiklikler (15:36'daki hâli) + sürüm artışı, ayrı kopyada derlendi. lib, test ve assets'in git ağaç kimliği `2e9123a0…`; bu kod commit edilene
+  kadar paket yalnız git'ten yeniden üretilemez.
+- 1.0.69'dan sonra gelen: SINAV-JURI-01 videolu gerçekçi jüri, ölçülen sonuç ve jüri notları. KORO-DORTSES-01 yayın derlemesinde kapalı
+  (`quartetPreviewEnabled`); pakette düğmesinin anahtarı yok.
+- Tam test 3832 geçti, 16 atlandı; ondan sonra yalnız ♭/♯ yazı tipinin adı değişti, 199 jüri testi yeniden geçti. Kopyada biçim ve analiz temiz.
+- `verify_ios_ipa.py` geçti, 1.0.70 / 70; 34 jüri dosyası kaynakla aynı. `Vocalart.ipa` 83892176 bayt (1.0.69: 54660133), SHA-256
+  `636657aaf804629133a20aaff3ed17eaec3daaec432c24f4a08b907a91326d2f`; arşiviyle birlikte `build/ios/ipa-1.0.70+70/`. Geçici define dosyası silindi.
+- İlk derleme Swift paketleri indirilirken durdu (74), paketler yerleşince geçti. Dışa aktarma "No Accounts" verdi; kullanıcı Xcode'da giriş yapınca sürdü.
+- `xcodebuild -exportArchive` (`destination=upload`) 16:39'da "Upload succeeded"; App Store Connect'te işleniyor. App Store incelemesine
+  gönderilmedi. Fiziksel cihaz denemesi yok; mağaza öncesi sitedeki "Puansız deneme sınavı" cümlesi değişmeli.
+
+## 2026-12-29 — KORO-DORTSES-01 kapanış sırasında kesinti
+
+- Dört ses denemesi mikrofon durana ve son ses yolu okunana kadar
+  kesintileri izler. Yol geri dönse bile kesilmiş ham kayıt silinir;
+  inceleme ve saklama açılmaz. Eşzamanlı ikinci bitirme aynı
+  kapatma komutunu tekrar göndermez. Ödevde ek yol kontrolü yok.
+- Geciken sahte kapatma regresyonu dahil 58 hedefli test, biçim ve
+  statik analiz geçti. Tam paket ve gerçek cihaz bu koşuda sınanmadı.
+
+## 2026-12-29 — KORO-DORTSES-01 açılış sırasında ses yolu ve kesinti
+
+- Dört ses denemesinde hazırlık ve mikrofon açılışı sırasında gelen
+  kesinti tutulur. Açılış tamamlandığında kesinti veya bildirimsiz
+  ses yolu değişimi varsa kayıt durumu gösterilmeden iptal edilir.
+  Ödev kayıtlarının akışı değişmedi.
+- Geciken sahte açılışta kesinti ve bildirimsiz yol değişimi dahil
+  57 hedefli test, biçim kontrolü ve statik analiz geçti. Tam paket,
+  fiziksel cihaz ve eğitimci kabulü bu koşuda doğrulanmadı.
+
+## 2026-12-29 — SINAV-JURI-01 gerçekçi jüri uygulamada (commit yok)
+
+- Kullanıcı: "şimdi bunları uygulamaya taşıyalım". Provadaki jüri uygulamaya taşındı: `assets/jury/` (34 dosya, 29 MB; 24 söz, dinleme ve onay
+  klipleri, piyano başı, kapı, fotoğraflar). Yeni paket: `video_player`. Sözler videolardaki gibi "sen" der (`jury_lines.dart`).
+- **Oda:** konuşan ya da çalan kişi ekranı doldurur; sıra öğrencideyken ikisi yan yana dinler. "Yapay zekâ" etiketi hep görünür. Klip açılamazsa fotoğraf
+  kalır, söz yazıyla sürer. Klip yavaşlatılmaz: piyano uzunsa erkek jüri ellerinin üstünde bekler (`jury_player.dart`). Eski çizim jüri kaldırıldı.
+- **Simülatörde bulunup düzeltildi:** aynı kişinin iki sözü arasında yüz bir an dinleme klibine dönüp zıplıyordu; artık son karede bekler
+  (`JuryFilm.hold`). Notlardaki ♭ ve ♯ iki harf genişliğinde bir yazı tipine düşüyordu; jüri notlarında `Helvetica Neue` kullanılır.
+- **Mikrofon ışığı:** ses gelince dalga büyür, "Seni duyuyorum" yazar. Yalnız "ses geldi" demektir.
+- **Akış:** baştan sona doğru cevapta baş sallarlar; yanlışta bir şey belli etmezler. Ses duyulmazsa ya da alkış ritimle ilgisizse soru en çok iki kez
+  yinelenir, sonra geçilir. "Daha pesten" eserin hemen arkasında; eser duyulmadıysa sorulmaz. Son cevap ölçülür, tolerans ve puan kuralı değişmedi.
+- **Son ekran:** her bölüme jüri notu, ölçümün çizimi ve tek çalışma önerisi (`jury_notes.dart`, `jury_result_view.dart`). Kurallarla yazılır, yapay zekâ
+  çalışmaz; ölçülmeyen için cümle kurulmaz. "Deneme ölçümü" etiketli, saklanmaz.
+- Erişilebilirlik: azaltılmış harekette kapı videosu ve dalganın akışı yok; ekran okuyucuda söz dokunuşu bekler, onay sözle duyurulur, çizimler okunur.
+- **Kontrol:** tam test 3832 geçti, 16 atlandı, hata yok; biçim ve `flutter analyze` temiz. Tam testten sonra yalnız ♭/♯ yazı tipinin adı değişti,
+  jüri testleri yeniden geçti. iPhone 17 Pro simülatöründe (iOS 26.5) kapıdan notlara iki tam sınav, açık ve koyu temada: cevaplar çizilmiş (sentetik)
+  sesti, sessiz kalınan soru yeniden soruldu, bilerek yanlış söylenen nota ikisinde de yakalandı. Gerçek mikrofon kullanılmadı.
+- **Açık:** gerçek telefon (bellek, ses yolu, video ile mikrofon geçişi, Android), gerçek ses, kulakla ses düzeyi, eğitimci (cümleler ve eşikler), kullanım
+  şartları. Yayımdan önce sitedeki "Puansız deneme sınavı" cümlesi değişmeli.
+
+## 2026-12-29 — SINAV-JURI-01 prova sayfası: jüri notlu son ekran (uygulama kodu değişmedi)
+
+- Kullanıcı: "son kısmı konservatuar niteliğinde her bir kategoride değerlendirme notu ile doldur". Prova sayfası artık cevabı mikrofondan alıp ölçer
+  (`olcum.js`), her bölüm için jüri notu yazar (`yorum.js`, `sonuc.js`). Doğru cevap onayını da ölçüm verir. Kurallar uygulamanınkidir.
+- Ses yalnız ölçülene kadar bellekte durur. Tını, diksiyon, yorum ve kişilik değerlendirilmez; ekranda yazar.
+- Ses duyulmazsa jüri iki kez yeniden sorar, sonra geçer. Bu iki söz sakallı jürinin sesi ve videosuyla üretildi (1.577 kredi). Piyano seslerinin başındaki ve sonundaki çıtlar giderildi. "Na" cümlesi kullanıcının metniyle
+  yeniden üretildi (1.818 kredi).
+- Ritimde çok alakasız alkış ya da alkış yerine başka ses gelirse jüri ritmi yeniden çalar (sessizlikle birlikte en çok iki kez). Küçük hatalar
+  tekrar ettirmez, puan kuralı değişmedi. Sakallı jürinin "Pek olmadı sanki…" sözü seslendirildi ve videosu bağlandı (kulak onayı açık). "Daha pesten" isteği kullanıcı kararıyla eserin hemen arkasına alındı; uygulamada sıra henüz eski.
+- Kontrol: bilinen yapay seslerle ölçüm testleri geçti; 96 seste Dart ölçümüyle aynı karar; sayfa yapay mikrofonla denendi. Kullanıcı Chrome'da gerçek mikrofonla ses dalgasının geldiğini
+  bildirdi; ölçümün gerçek sesle doğruluğu ve eğitimci kontrolü açık. Ayrıntı: `design-exports/juri-sinavi-2026-12-25/JURI2.md`.
+
+## 2026-12-29 — SINAV-JURI-01 ölçülen sınav sonucu
+
+- Kullanıcı: "ses testinin sonuçları olmalı, % lik bir başarı göstergesi… nefes ya da oktav nota hataları". Eski "puan yok,
+  eser ölçülmez" kararının yerine geçer.
+- Yeni `jury_marks.dart` (saf, deterministik, ayrı iş parçacığında). Kurallar alıştırmalarınki: nota ±50 sent ve kendi
+  oktavında; alkış ±120 ms, ilk alkış çıpa. Genel yüzde dört bölümün eşit ağırlıklı ortalaması; bir bölüm hiç ölçülmediyse ya
+  da soruların %80'inden azı ölçüldüyse yüzde yoktur. Sessizlik, gürültü ve 10 saniyeden uzun cevap sıfır değil, "ölçülemedi".
+- Eser: mikrofon artık açık (en çok 90 sn). 0,25 sn ve üstü duraklar, duraksız en uzun söyleyiş, uzun seslerde oynama, aralık.
+  Eşikler başlangıç değeridir. Nefesin kendisi, yanlış nota ve oktav eserde ölçülmez. Kayıt koparsa eser kesilmez, ölçüm olmaz.
+- Ses yalnız bellekte durur, tur ölçülünce bırakılır. `PluginAudioLabBackend`'e `captureSeconds` eklendi; varsayılan 44 sn aynı.
+- Kapı, bilgi ve özet metinleri yeni duruma göre değişti.
+- Bilinen sınır: ezgi ve gamda geniş vibrato notayı bölebilir (ezgi tekrarındaki sınırın aynısı); tek seste bölmez.
+- Prova sayfası: Kaya'nın piyano klibi artık yavaşlamaz; ses uzunsa 2,9. saniyede donar, ses biterken sürer.
+- Yeni jüri çifti (Gökçe Deniz + sakallı erkek): erkeğin 13 sözü Pehlevan'ın sesiyle ve 3 piyano klibi ElevenLabs'te üretildi,
+  prova sayfasına bağlandı (uygulamada değil). Kulakla onay açık (`JURI2.md`). Prova sayfasına gerçekçi kapı açılışı eklendi
+  ("VOCALART SALONU"); P01'deki "na" sözü "nah" duyulduğu için yenilenecek, okunuş seçimi kullanıcıda.
+  (Sonradan yenilendi, üstteki kayıt.) P09'dan "hadi" kesildi. Provaya gerçek mikrofon düzeyiyle büyüyen dalga eklendi (yapay sinyalle denendi, gerçek sesle değil; uygulamada değişmedi).
+  İki üyenin de dinleme döngüsü ve doğru cevap onayı provada (o sırada elle seçiliyordu).
+- Kontrol: biçim ve analiz temiz; bütün testler üç parçada 3.734 geçti, 16 atlandı, hata yok. Telefonda ve gerçek sesle denenmedi.
+
+## 2026-12-29 — KORO-DORTSES-01 ses yolu tutarlılığı
+
+- Dört ses, izin öncesi ses yolu imzasını kayıt açılışı ve kapanışıyla
+  karşılaştırır. Açılış öncesi değişimde mikrofon başlamaz; kapanışta
+  değişim görülürse oturuma ait ham kayıt silinir, inceleme, puan ve
+  saklama açılmaz. Ödev kayıtları bu deneyi kullanmaz.
+- Başlangıçta kaydedilen yol, nota uyumu ve kayıt meta verisinde
+  kullanılır. Sahte izin sırasında ve kayıt sırasında bildirimsiz yol
+  değişimleri ekran testinde sınandı. Fiziksel cihaz, kulaklık ve
+  eğitimci kabulü açık; eşleşen imzalar sürekliliği kanıtlamaz.
+- 55 hedefli test geçti; son giriş kontrolünden sonra iki ilgili
+  ekran testi tekrar geçti. Biçim ve statik analiz temiz.
+
+## 2026-12-29 — SINAV-JURI-01 yeni jüri sözleri ve seslendirme
+
+- Kullanıcı sözleri tek tek gözden geçirip onayladı: "siz" dili, başta kısa bilgilendirme, ad sorusu ayrı cümle
+  (`A01b-adiniz`). Cevap ne olursa olsun aynı söylendiği için "Güzel" çıktı; A05b/A06b yedekleri ve provadaki
+  "Bölüm arasında" ayarı kaldırıldı.
+- `jury_lines.dart` (TR onaylı, EN taslak), `jury_steps.dart` (karşılama A01 + A01b), `metin.js`, `istemler.js`,
+  `akis.js`, `klipler.html`, `ISTEMLER.md` güncellendi. Ekrandaki yönlendirmeler "sen" dilinde kaldı.
+- 24 cümle ElevenLabs sitesinde (Eleven v4; kadın Perihan, erkek Pehlevan) ikişer okuyuşla üretildi. 48 kayıt
+  `design-exports/juri-sinavi-2026-12-25/okuyuslar/` içinde (kullanıcının indirdiği zip'ten, üretim sırasıyla
+  adlandırıldı); seçim sayfası `okuyuslar.html`. Kullanıcı 24 okuyuşu
+  seçti; `sec.py` onları düzeyleyip (−19 LUFS hedefi) başa 0,6, sona 1 sn sessizlik ekleyerek `sesler/` içine yazar.
+  Uygulamaya bağlanmadı.
+- Kullanıcı 2. jüri istedi: 25 yaşlarında, daha enerjik ve sıcak iki kişi. Taslak tanım ve sözler
+  `design-exports/juri-sinavi-2026-12-25/JURI2.md`; sesler Gökçe Deniz ve Kaya (kullanıcı seçti);
+  42 söz ElevenLabs'te ikişer okuyuşla üretildi (`metin2.js`, 1.999 kredi), indirilmedi ve dinlenmedi. Portre, video ve
+  kod yok. Yorumları yalnız 2. jüri yapacak. 1. jüri değişmedi.
+- İlk dudak denemesi (Perihan, A01b, 4,2 sn) HeyGen Avatar 6 Turbo ile üretildi: ölçülen gider 1.515 kredi, yani
+  saniyesi 303, yukarı yuvarlanıyor. Kalan 20 klip bu hâliyle 38.178, sessizlikler kısalırsa yaklaşık 29.088 kredi;
+  hesapta 30.481 var. Karelerde ağız kapanışları görülüyor; ilk karede ağız sessizlikte açık. Kullanıcı videoyu
+  izledi ve beğendi; video indirilmedi.
+- İkinci deneme (Pehlevan, P02, 1,88 sn, sessizliği kısaltılmış kayıt `sesler-kisa/`): 606 kredi, hesapta 29.875 kaldı.
+  Karelerde ağız başta neredeyse, sonda tam kapalı. Kalan 19 klip kısa sessizlikle yaklaşık 28.482 kredi.
+- Kullanıcı çalarken piyanoya bakması gerektiğini belirtti: sessiz `P-caliyor` klibi plana, istemlere ve prova sayfasına
+  eklendi (tuşlara bakar, çalar, başını kaldırır). Uygulama kodunda henüz yok; video üretilmedi.
+- Kullanıcı 1. jüriyi durdurdu, 2. jürinin videolarına geçildi. Portreleri kullanıcı verdi (`klipler2/`). Bütçe tahmini ve MCP
+  indiriminin sınırı `JURI2.md` içinde. Kayıtlar
+  indirildi, iki deneme videosu üretildi (A01b 454, P02 606 kredi); kareler incelendi, ses eşleşmesi dinlenmedi. Kalan 22 video
+  okunuş seçimini bekliyor. Uygulama kodu değişmedi. Kullanıcı Kaya'yı fazla hareketli buldu; P02 daha
+  sakin istemle yeniden üretildi (606 kredi), kullanıcı değerlendirmesi bekleniyor.
+- 2. jüri kadınının kalan 10 videosu üretildi (11.059 kredi, 5'i MCP indirimiyle); 11 sözü de hazır, hesapta 17.150 kredi var.
+  Kareler incelendi; ses eşleşmesi dinlenmedi, videolar indirilmedi. Kaya'nın P12 dışındaki
+  11 sözü de sakin istemle üretildi (14.240 kredi, hesapta 570 kaldı); P12 ocak sonundaki krediye kaldı.
+  Sonra 24 video `klipler2/` içine indirildi (260 MB, git'e eklenmedi) ve prova sayfasına bağlandı
+  (`index.html?juri=2`); dudak ile sesin uyumu hâlâ dinlenmedi. Kullanıcı notuyla provada piyano sesi artık bakış indikten
+  sonra başlıyor, konuşan kişi %30 ya da tam ekran büyüyor; seçim kullanıcıda, uygulamaya geçmedi.
+  Piyanoya baktığı sessiz klibin ilk denemesi yatay çıktı ve kullanılamaz (1.560 kredi); ikincisi dikey ve kullanılabilir
+  (780 kredi), indirilmedi. Ayrıntı `JURI2.md` içinde.
+- 92 hedefli test, biçim ve analiz geçti; tam paket koşulmadı. Prova sayfasında ilk iki cümle tarayıcıda görüldü.
+  Uygulama simülatörde ya da telefonda açılmadı. Commit yok.
+
+## 2026-12-29 — KORO-DORTSES-01 yerel önizleme kapısı
+
+- Eser sayfasındaki deneysel dört ses girişi yayın derlemelerinde
+  kapalıdır. Yerel derlemede `CHOIR_QUARTET_PREVIEW=false` satırı gizler;
+  normal MIDI çalışması, mevcut kayıtlar ve silme akışı değişmedi.
+- Açıkken 43 hedefli test, kapalı bayrakla ayrıca 1 ekran testi,
+  biçim ve statik analiz geçti. Yayın derlemesi üretilmedi; fiziksel
+  cihaz ve ADR-050 açıklama koşulları açık. Siteye dokunulmadı.
+
 ## 2026-12-29 — KORO-DORTSES-01 1. dilim: tek telefonda dört ses (ADR-050)
 
 - Kullanıcı "İlk dilime başla" dedi. Eser sayfasına "Dört ses" geldi: bölüm, hız ve oktav denetimi, kişi başı

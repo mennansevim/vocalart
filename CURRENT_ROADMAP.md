@@ -1,10 +1,56 @@
 # Resonia — Current Roadmap
 
+**2026-12-29 — 1.0.71 (71) TestFlight'a yüklendi:** Jüri sınavında mikrofon testi, hızlı geçiş ve ses yolu düzeltmesi. Kod sonradan
+`f3e33c5` olarak commit edildi. Telefon denemesi açık; App Store incelemesine gönderilmedi.
+
+**2026-12-29 — SINAV-JURI-01 telefon geri bildirimi:** Kapıda mikrofon testi, ilk piyano sorusunda sınavı durduran ses yolu
+karşılaştırmasına düzeltme, daha hızlı sıra geçişi, isimlerde yalnız düzey dinleyen mikrofon; "Yapay zekâ" etiketi kalktı. **Açık:** nedenin ve
+düzeltmenin gerçek iPhone'da doğrulanması, AirPods, Android. TestFlight 1.0.71'de.
+
+**2026-12-29 — 1.0.70 (70) TestFlight'a yüklendi:** Videolu gerçekçi jüri sınavı içinde (SINAV-JURI-01); dört sesli koro yayın derlemesinde kapalı.
+Commit edilmemiş koddan derlendi. Telefon, mikrofon, kulak ve eğitimci denemesi açık; App Store incelemesine gönderilmedi.
+
+**2026-12-29 — KORO-DORTSES-01 kayıt kapanışında kesinti:** Dört ses
+kaydı dururken gelen kesinti, ses yolu aynı görünse bile inceleme,
+puan ve saklamayı engeller. 58 hedefli test geçti; cihaz kabulü açık.
+
+**2026-12-29 — KORO-DORTSES-01 mikrofon açılışı:** Açılış sırasında
+bildirilen kesinti veya açılışın değiştirdiği ses yolu, kayıt
+gösterilmeden denemeyi durdurur. 57 hedefli test geçti; gerçek cihaz
+kabulü açık ve yayın kapısı kapalı.
+
+**2026-12-29 — SINAV-JURI-01 gerçekçi jüri uygulamada:** Videolu jüri, kapı açılışı, "Seni duyuyorum" dalgası, yeniden sorma, onay
+hareketi, yeni sıra ve jüri notlu son ekran uygulamaya taşındı. Uygulama yaklaşık 29 MB büyür. Yapay sesle ve simülatörde denendi. **Açık:** gerçek
+telefon ve ses, Android, kulak, eğitimcinin cümleleri ve eşikleri gözden geçirmesi.
+
+**2026-12-29 — SINAV-JURI-01 sınav sonucu ölçülüyor:** Kullanıcı isteğiyle
+"puansız" kararı değişti. Tek ses, ezgi, ritim ve ses genişliği telefonda ölçülür; özet bölüm bölüm yüzde,
+yanlış, başka oktav, eksik ve fazla sayısını gösterir. Eser söylenirken mikrofon açıktır; notaları bilinmediği için
+yüzde verilmez, yalnız duraklar, uzun seslerdeki oynama ve aralık yazılır. "Deneme" etiketlidir, saklanmaz. Yalnız
+yapay sesle sınandı. **Açık:** gerçek telefon ve ses, eğitimci, eserin notalarının kaynağı. **Yayımdan önce:**
+sitedeki "Puansız deneme sınavı" cümlesi değişmeli.
+
+**2026-12-29 — KORO-DORTSES-01 kayıt ses yolu:** Dört ses önizlemesi
+izin öncesindeki ses yolunu kayıt açılmadan ve kapandıktan sonra
+karşılaştırır. Yol değişirse kayıt incelemeye ve saklamaya gitmez.
+Gerçek kulaklık ve telefon doğrulaması açık; yayın kapısı değişmedi.
+
+**2026-12-29 — SINAV-JURI-01 jüri "siz" diyor (aynı gün yerini "sen" diyen yeni jüriye bıraktı):** Jürinin
+sözleri kullanıcı onayıyla yenilendi; kısa bilgilendirmeyle başlar, adı ayrı
+cümleyle (A01b) sorar. Uygulama ve prova sayfası aynı metni kullanır. 24 cümle
+ElevenLabs'te seslendirildi, uygulamada henüz yok. 92 hedefli test geçti.
+Açık: okuyuş seçimi, dudak eşleme denemesi, videolar, kullanım şartları, telefon.
+
+**2026-12-29 — KORO-DORTSES-01 yayın kapısı:** Dört ses satırı
+yayın derlemelerinde kapalı. Yerel önizleme `CHOIR_QUARTET_PREVIEW=false`
+ile kapatılabilir; normal MIDI çalışması açık kalır. Cihaz doğrulaması
+ve ADR-050'deki açıklama güncellemeleri bekliyor.
+
 **2026-12-29 — KORO-DORTSES-01 1. dilim (kod hazır, commit yok; ADR-050):** Eser sayfasında "Dört ses":
 dört parti aynı telefona sırayla söyler, her kayıt "deneme" etiketli nota uyumu alır, dört ses çalarken
 aç/kapa yapılır, kaydı olmayan partide MIDI çalar. Sunucusuz; ödev kayıtları puansız kalır. Yalnız yapay
 sesle ve simülatörde sınandı. **Açık:** gerçek telefon, kulaklık, gerçek ses ve kulak denetimi
-(`AUDIO_TESTING.md`). **Yayımdan önce şart:** satırda kapatma anahtarı yok; site ve gizlilik metni hâlâ
+(`AUDIO_TESTING.md`). **Yayımdan önce şart:** site ve gizlilik metni hâlâ
 "kayıtlar otomatik puanlanmaz" diyor. 2–5. dilimler onay bekliyor:
 `docs/product/KORO_DORT_SES_KURGU_2026-12-29.md`.
 
