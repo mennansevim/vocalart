@@ -1,6 +1,18 @@
 # Resonia — Uygulama kaydı
 
-## 2026-12-29 · SINAV-JURI-01 — sonuç grafiği, tek seslerle ses genişliği, eser sonda, erken övgü (telefon geri bildirimi, commit yok)
+## 2026-12-29 · 1.0.73 (73) TestFlight'a yüklendi
+
+- Kullanıcı "TestFlight'a yükle" dedi. Kaynak: `koro-dort-ses` `038ea46` + çalışma klasöründeki **commit edilmemiş** KORO-DORTSES-01 temizlik kilidi
+  (`lib/choir` üç dosya, Codex) + sürüm artışı, ayrı kopyada derlendi. lib, test, assets ve pubspec'i yeni olan ağacın kimliği `1fa3feffce…`; koro
+  değişikliği commit edilene kadar paket yalnız git'ten yeniden üretilemez.
+- 1.0.72'den sonra gelen: aşağıdaki SINAV-JURI-01 kaydı (sonuç grafiği, tek seslerle genişlik, eser sonda, erken övgü) ve koro kaydında mikrofon
+  kapatılamazsa yeni kaydı engelleyen kilit. Kilidin kesinti yolu normal koro kaydını da etkiler. Dört ses özelliği yayın derlemesinde kapalı.
+- Kopyada jüri, koro ve ses testleri 867 geçti, 6 atlandı; tam testte düşen iki dosya da aralarında ve geçti. Biçim ve analiz temiz.
+- `verify_ios_ipa.py` geçti; 40 jüri dosyası kaynakla aynı. `Vocalart.ipa` 84208156 bayt, SHA-256
+  `82edec1fdc37019edf5009b2a298ab27fd02370e1e58dd99aa2e5b468bf9cabf`; arşiviyle `build/ios/ipa-1.0.73+73/`. Geçici define dosyası silindi.
+- 22:30'da "Upload succeeded"; App Store Connect'te işleniyor. App Store incelemesine gönderilmedi; fiziksel cihaz denemesi açık.
+
+## 2026-12-29 · SINAV-JURI-01 — sonuç grafiği, tek seslerle ses genişliği, eser sonda, erken övgü (telefon geri bildirimi, 1.0.73'te)
 
 - Kullanıcı 1.0.72'yi telefonda denedi. İstekleri: şarkı en sonda; ses genişliği uygulamadaki ses aralığı testi gibi tek seslerle ölçülsün; "güzel, çok
   iyi" gibi sözler geç geliyor; sonuç, tek seferde anlaşılan modern bir grafik olsun, ayrıntılar altta yazsın.
