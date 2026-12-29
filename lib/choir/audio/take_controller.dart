@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
+import '../../domain/audio/capture_quality.dart';
 import '../domain/submission.dart';
 import '../midi/part_renderer.dart';
 import 'take_engine.dart';
@@ -28,6 +29,7 @@ class TakeController extends ChangeNotifier {
     required this.workDirectory,
     required this.maxSeconds,
     this.render,
+    this.expectedRoute,
     Timer Function(Duration, void Function())? timer,
   }) : _timer = timer ?? Timer.new;
 
@@ -37,6 +39,9 @@ class TakeController extends ChangeNotifier {
 
   /// Null records with no accompaniment.
   final Future<RenderedPart> Function()? render;
+
+  /// Optional route continuity check for the experimental quartet.
+  final AudioRouteSnapshot? expectedRoute;
   final Timer Function(Duration, void Function()) _timer;
 
   TakePhase phase = TakePhase.idle;
@@ -61,6 +66,7 @@ class TakeController extends ChangeNotifier {
   Timer? _limit;
   StreamSubscription<TakeInterruption>? _interruptions;
   StreamSubscription<double>? _levels;
+  bool _finishingCapture = false;
   var _epoch = 0;
 
   bool get accompanied => render != null;
@@ -110,6 +116,7 @@ class TakeController extends ChangeNotifier {
     resultDurationMs = null;
     recentLevels.clear();
     _set(TakePhase.preparing);
+    var startAttempted = false;
     try {
       final make = render;
       if (make != null) {
@@ -120,18 +127,39 @@ class TakeController extends ChangeNotifier {
         ).writeAsBytes(await _encodeOff(part), flush: true);
       }
       if (epoch != _epoch) return;
+      final sameRoute = expectedRoute == null || await _sameRoute();
+      if (epoch != _epoch) return;
+      if (!sameRoute || interruption != null) {
+        interruption ??= TakeInterruption.routeChanged;
+        _set(TakePhase.interrupted);
+        return;
+      }
       _interruptions = capture.interruptions.listen(_onInterrupted);
       _levels = capture.levelsDb.listen((db) {
+        if (_finishingCapture || epoch != _epoch) return;
         levelDb = db;
         recentLevels.add(((db + 60) / 60).clamp(0.0, 1.0));
         if (recentLevels.length > levelHistory) recentLevels.removeAt(0);
         notifyListeners();
       });
+      startAttempted = true;
       _lagMs = await capture.start(
         vocalPath: _vocalPath,
         accompanimentPath: make == null ? null : _accompanimentPath,
       );
       if (epoch != _epoch) return;
+      if (expectedRoute != null) {
+        final heldRoute = interruption == null && await _sameRoute();
+        if (epoch != _epoch) return;
+        if (!heldRoute || interruption != null) {
+          interruption ??= TakeInterruption.routeChanged;
+          await _stopWatching();
+          startAttempted = false;
+          await capture.cancel();
+          if (epoch == _epoch) _set(TakePhase.interrupted);
+          return;
+        }
+      }
       final part = _part;
       final limit = part != null
           ? part.duration
@@ -142,8 +170,28 @@ class TakeController extends ChangeNotifier {
       if (epoch != _epoch) return;
       failure = e;
       await _stopWatching();
-      _set(TakePhase.failed);
+      if (expectedRoute != null && startAttempted) {
+        // Startup may fail after acquiring the microphone.
+        try {
+          await capture.cancel();
+        } catch (cleanupError) {
+          failure = cleanupError;
+        }
+      }
+      if (epoch == _epoch) _set(TakePhase.failed);
     }
+  }
+
+  Future<bool> _sameRoute() async {
+    final expected = expectedRoute;
+    if (expected == null) return true;
+    AudioRouteSnapshot actual;
+    try {
+      actual = await capture.route();
+    } catch (_) {
+      actual = const AudioRouteSnapshot.unknown();
+    }
+    return actual.signature == expected.signature;
   }
 
   Future<void> _stopWatching() async {
@@ -159,6 +207,15 @@ class TakeController extends ChangeNotifier {
   Future<void> interrupt() => _onInterrupted(TakeInterruption.focusLost);
 
   Future<void> _onInterrupted(TakeInterruption reason) async {
+    if (_finishingCapture) {
+      interruption ??= reason;
+      return;
+    }
+    if (phase == TakePhase.preparing && expectedRoute != null) {
+      // Let a pending native start settle before cancelling it.
+      interruption ??= reason;
+      return;
+    }
     if (phase != TakePhase.recording) return;
     _epoch++;
     interruption = reason;
@@ -171,10 +228,30 @@ class TakeController extends ChangeNotifier {
   Future<void> finish() async {
     if (phase != TakePhase.recording) return;
     final epoch = ++_epoch;
-    await _stopWatching();
+    _finishingCapture = expectedRoute != null;
     _set(TakePhase.mixing);
     try {
-      await capture.stop();
+      bool sameRoute;
+      try {
+        if (!_finishingCapture) await _stopWatching();
+        if (epoch != _epoch) return;
+        await capture.stop();
+        sameRoute = expectedRoute == null || await _sameRoute();
+      } finally {
+        if (_finishingCapture) {
+          await _stopWatching();
+          _finishingCapture = false;
+        }
+      }
+      if (epoch != _epoch) return;
+      if (!sameRoute || interruption != null) {
+        final vocal = File(_vocalPath);
+        if (await vocal.exists()) await vocal.delete();
+        if (epoch != _epoch) return;
+        interruption ??= TakeInterruption.routeChanged;
+        _set(TakePhase.interrupted);
+        return;
+      }
       await _produce(epoch);
       if (epoch != _epoch) return;
       _set(TakePhase.review);

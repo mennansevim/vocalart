@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../trainer/ui/kit.dart';
@@ -17,6 +18,11 @@ import 'work_suggestions_screen.dart';
 import 'works_text.dart';
 
 const workVoicings = ['SATB', 'SSAA', 'TTBB'];
+
+/// Local QA only until the device and disclosure gates in ADR-050 pass.
+const quartetPreviewEnabled =
+    !kReleaseMode &&
+    bool.fromEnvironment('CHOIR_QUARTET_PREVIEW', defaultValue: true);
 
 /// The choir's repertoire. Everyone reads it, the conductor keeps it.
 class WorksScreen extends StatelessWidget {
@@ -150,7 +156,7 @@ class WorkScreen extends StatelessWidget {
               ),
             ),
           ),
-        if (midi.any((r) => r.trackParts.isNotEmpty))
+        if (quartetPreviewEnabled && midi.any((r) => r.trackParts.isNotEmpty))
           ChoirRow(
             key: const Key('work_quartet'),
             icon: Ic.users,

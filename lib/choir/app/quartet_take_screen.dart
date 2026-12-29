@@ -45,7 +45,6 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
   late final TakeCapture _capture;
   TakeController? _take;
   Directory? _dir;
-  AudioRouteKind _output = AudioRouteKind.unknown;
   RouteAdvice? _route;
   var _headphonesConfirmed = false;
   var _denied = false;
@@ -121,22 +120,22 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
     if (ok != true && mounted) Navigator.of(context).pop();
   }
 
-  Future<void> _checkRoute() async {
-    var output = AudioRouteKind.unknown;
-    var advice = RouteAdvice.unknown;
+  Future<AudioRouteSnapshot> _checkRoute() async {
+    var route = const AudioRouteSnapshot.unknown();
     try {
-      final route = await _capture.route();
-      output = route.output;
-      advice = adviseRoute(route);
+      route = await _capture.route();
     } catch (_) {}
-    if (!mounted) return;
-    setState(() {
-      _output = output;
-      _route = advice;
-    });
+    if (mounted) {
+      setState(() {
+        _route = adviseRoute(route);
+      });
+    }
+    return route;
   }
 
-  bool get _canRecord => switch (_route) {
+  bool get _canRecord => _allowsRecord(_route);
+
+  bool _allowsRecord(RouteAdvice? advice) => switch (advice) {
     RouteAdvice.ready || RouteAdvice.bluetoothDelay => true,
     RouteAdvice.unknown => _headphonesConfirmed,
     RouteAdvice.speaker || null => false,
@@ -147,8 +146,8 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
     setState(() => _starting = true);
     try {
       // The last singer may have taken their headphones with them.
-      await _checkRoute();
-      if (!mounted || !_canRecord) return;
+      final expectedRoute = await _checkRoute();
+      if (!mounted || !_allowsRecord(adviseRoute(expectedRoute))) return;
       if (!await _capture.requestPermission()) {
         if (mounted) setState(() => _denied = true);
         return;
@@ -167,6 +166,7 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
         capture: _capture,
         workDirectory: _dir!,
         maxSeconds: 600,
+        expectedRoute: expectedRoute,
         render: () => renderBacking(widget.music, widget.part, guided: guided),
       );
       take.addListener(_onTake);
@@ -204,7 +204,8 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
 
   Future<void> _judge() async {
     final attempt = ++_attempt;
-    final dry = _take!.dryVoice!;
+    final take = _take!;
+    final dry = take.dryVoice!;
     PartScore? score;
     var broke = false;
     if (!_guided) {
@@ -215,7 +216,7 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
           vocalPath: dry.path,
           backing: dry.part,
           lagMs: dry.lagMs,
-          delayUnknown: _route != RouteAdvice.ready,
+          delayUnknown: adviseRoute(take.expectedRoute!) != RouteAdvice.ready,
         );
       } catch (_) {
         broke = true;
@@ -233,7 +234,8 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
     final scope = ChoirScope.read(context);
     final text = CT.of(context);
     final nav = Navigator.of(context);
-    final dry = _take!.dryVoice!;
+    final take = _take!;
+    final dry = take.dryVoice!;
     setState(() => _keeping = true);
     try {
       final next = await scope.store.quartets.keep(
@@ -243,7 +245,7 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
         (file) => QuartetTake(
           file: file,
           leadSeconds: sectionLead(dry.part, dry.lagMs),
-          route: _output,
+          route: take.expectedRoute!.output,
           recordedAt: scope.store.now.toUtc(),
           score: _score,
         ),

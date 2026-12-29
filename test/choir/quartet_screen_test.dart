@@ -35,9 +35,17 @@ const _map = {
 
 /// Hears [sing] instead of a microphone.
 class _Capture extends FakeCapture {
-  _Capture(super.output, this.sing);
+  _Capture(super.output, this.sing, this.onPermission);
   final Int16List Function() sing;
+  final VoidCallback onPermission;
   late String _path;
+
+  @override
+  Future<bool> requestPermission() async {
+    onPermission();
+    return true;
+  }
+
   @override
   Future<int> start({
     required String vocalPath,
@@ -57,6 +65,7 @@ void main() {
   late Work work;
   var output = AudioRouteKind.wired;
   late Int16List Function() sing;
+  VoidCallback? onPermission;
 
   Int16List voice(
     ChoirPart part, {
@@ -80,6 +89,7 @@ void main() {
 
   setUp(() async {
     output = AudioRouteKind.wired;
+    onPermission = null;
     lab = await ChoirLab.open();
     lab.work.migrated = true;
     store = await lab.phone('sef');
@@ -117,7 +127,8 @@ void main() {
     bundles: ChoirBundles(store, () async => lab.tmp),
     files: FakeFiles(),
     newPlayer: FakePlayer.new,
-    newCapture: () => _Capture(() => output, () => sing()),
+    newCapture: () =>
+        _Capture(() => output, () => sing(), () => onPermission?.call()),
     workDirectory: () async => lab.tmp,
     child: MaterialApp(
       theme: trainerTheme(),
@@ -152,6 +163,19 @@ void main() {
   }
 
   Finder key(String k) => find.byKey(Key(k));
+
+  testWidgets('quartet preview gate leaves ordinary MIDI available', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    expect(
+      key('work_quartet'),
+      quartetPreviewEnabled ? findsOneWidget : findsNothing,
+    );
+    expect(key('work_midi_${work.midiIds.single}'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   Future<void> tap(WidgetTester tester, String k) async {
     await tester.ensureVisible(key(k));
     await tester.pump(const Duration(milliseconds: 400));
@@ -265,6 +289,32 @@ void main() {
     await tap(tester, 'quartet_keep');
     await wait(tester, find.text('Rehberli · puansız'));
   });
+
+  testWidgets(
+    'route drift during permission or recording rejects a quartet take',
+    (tester) async {
+      tall(tester);
+      await setUpQuartet(tester);
+      await tap(tester, 'quartet_next');
+      await wait(tester, key('quartet_consent'));
+      await tap(tester, 'quartet_consent');
+      await wait(tester, key('quartet_start'));
+      onPermission = () => output = AudioRouteKind.builtIn;
+      await tap(tester, 'quartet_start');
+      final interrupted = find.textContaining('Kayıt kesildi');
+      await wait(tester, interrupted);
+      expect(key('take_stop'), findsNothing);
+      output = AudioRouteKind.wired;
+      onPermission = null;
+      await tap(tester, 'quartet_start');
+      await wait(tester, key('take_stop'));
+      output = AudioRouteKind.bluetooth;
+      await tap(tester, 'take_stop');
+      await wait(tester, interrupted);
+      expect(key('quartet_percent'), findsNothing);
+      expect(key('quartet_keep'), findsNothing);
+    },
+  );
 
   testWidgets('no consent, no recording; the speaker blocks it too', (
     tester,
