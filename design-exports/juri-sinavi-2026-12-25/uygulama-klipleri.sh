@@ -8,10 +8,13 @@ sessiz(){ ffmpeg -v error -y -i "$1" -map 0:v:0 -an -c:v libx264 -preset slow -p
 export -f soz sessiz; export D
 {
   for f in klipler2/J2-A*.mp4; do b=$(basename "$f" .mp4); echo "soz $f ${b#J2-}"; done
-  for f in klipler3/J3-P0[1-9]*.mp4 klipler3/J3-P10*.mp4 klipler3/J3-Y*.mp4; do b=$(basename "$f" .mp4); echo "soz $f ${b#J3-}"; done
+  for f in klipler3/J3-P0[1-7]*.mp4 klipler3/J3-P10*.mp4 klipler3/J3-Y*.mp4; do b=$(basename "$f" .mp4); echo "soz $f ${b#J3-}"; done
   for k in A-dinliyor P-dinliyor P-caliyor-kisa P-caliyor-orta; do echo "sessiz klipler3/J3-$k.mp4 $k 23"; done
   echo "sessiz kapi/kapi-acilis.mp4 kapi 26"
 } | xargs -P 4 -I{} bash -c '{}'
+# P08'in yalnız ilk cümlesi: uygulamada beş seslik dizi yerine tek tek sesler sorulur. 2,88. saniyede ağız kapalı ve ses yok.
+# P09 ("yarım ses yukarıdan") bu yüzden uygulamada kullanılmaz.
+ffmpeg -v error -y -i klipler3/J3-P08-ses-alistirmasi.mp4 -t 2.88 -map 0:v:0 -map 0:a:0 -c:v libx264 -preset slow -profile:v high -pix_fmt yuv420p -crf 28 -c:a aac -b:a 128k -movflags +faststart -map_metadata -1 "$D/P08-ses-alistirmasi.mp4"
 # Durağan kareler: klip açılana kadar ve açılamazsa görünür. Döngünün ve kapının ilk karesidir, geçişte sıçrama olmaz.
 for k in A P; do ffmpeg -v error -y -i "$D/$k-dinliyor.mp4" -frames:v 1 -q:v 4 "$D/$k.jpg"; done
 ffmpeg -v error -y -i "$D/kapi.mp4" -frames:v 1 -q:v 4 "$D/kapi.jpg"

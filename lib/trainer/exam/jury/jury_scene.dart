@@ -8,6 +8,7 @@ import '../../../app/theme/resonia_theme.dart';
 import '../../../app/ui/stage_tone.dart';
 import '../../../domain/lang.dart';
 import '../../../infrastructure/permissions/permission_handler_microphone_recovery.dart';
+import '../../koro/range_ladder.dart';
 import '../../ui/exercise_header.dart';
 import '../../ui/jelly_stage.dart' show largeText, stageTitleSize;
 import '../../ui/kit.dart';
@@ -98,9 +99,9 @@ class _JurySceneState extends State<JuryScene> {
       tr('Eserini söyle', 'Sing your piece'),
       tr('Yanlış yapsan da durma', 'Keep going even after a slip'),
     ),
-    JuryTurn.singScale => (
+    JuryTurn.singRange => (
       _go,
-      tr('Duyduğun gibi, “na” ile', 'As you heard it, on “na”'),
+      tr('“Na” ile aynı sesi söyle', 'Sing the same note on “na”'),
     ),
     JuryTurn.singLower => (
       tr('Eserinin başını daha pesten söyle', 'Sing the start of it lower'),
@@ -123,6 +124,15 @@ class _JurySceneState extends State<JuryScene> {
     ),
   };
 
+  /// Where the notes of the vocal range are going.
+  static String _wayWords(RangeLadder? ladder) => ladder == null
+      ? tr('Birer birer inceye çıkıyoruz', 'Going up, note by note')
+      : ladder.attempt > 1
+      ? tr('Aynı ses, bir daha', 'The same note once more')
+      : ladder.direction == RangeDirection.up
+      ? tr('Birer birer inceye çıkıyoruz', 'Going up, note by note')
+      : tr('Şimdi birer birer kalına', 'Now down, note by note');
+
   /// Who has the word, the headline, and the line under it.
   (String, String, String) _words() {
     final step = _jury.step;
@@ -138,7 +148,9 @@ class _JurySceneState extends State<JuryScene> {
         return (
           tr('Piyano çalıyor', 'The piano plays'),
           _listen,
-          _jury.newOctave
+          step.turn == JuryTurn.singRange
+              ? _wayWords(_jury.ladder)
+              : _jury.newOctave
               ? tr('Aynısı, senin oktavından', 'The same, in your octave')
               : '',
         );
@@ -778,6 +790,8 @@ class _JurySceneState extends State<JuryScene> {
               JuryTurn.getReady => tr('Hazırım', 'I am ready'),
               JuryTurn.sayName ||
               JuryTurn.sayPiece => tr('Söyledim', 'I said it'),
+              // Ends this way up or down, whatever was sung.
+              JuryTurn.singRange => tr('Sınırım bu', 'That is my limit'),
               _ => tr('Bitirdim', 'I am done'),
             },
             onPressed: _jury.next,

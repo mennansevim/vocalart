@@ -35,12 +35,13 @@ void main() {
         m[1]!: m[2]!,
     };
     expect(approved, hasLength(51));
-    // "hadi" was cut out of this one film.
+    // Only the first sentence of this film is left: the rest and P09 were
+    // about the five-note exercise.
     expect(
-      approved['P09-yarim-ses'],
-      '${JuryLine.p09.wordsTr.replaceAll('.', '')}, hadi!',
+      approved['P08-ses-alistirmasi'],
+      '${JuryLine.p08.wordsTr} Beş ses çıkıp ineceğiz, benden sonra tekrarla.',
     );
-    approved['P09-yarim-ses'] = JuryLine.p09.wordsTr;
+    approved['P08-ses-alistirmasi'] = JuryLine.p08.wordsTr;
     for (final line in JuryLine.values) {
       expect(line.wordsTr, approved[line.clip], reason: line.clip);
     }
@@ -48,7 +49,7 @@ void main() {
       approved.keys.where((k) => !k.startsWith('Y')).toSet().difference({
         for (final l in JuryLine.values) l.clip,
       }),
-      {'P11-iki-ses', 'P12-uc-ses', 'P13-dort-ses'},
+      {'P09-yarim-ses', 'P11-iki-ses', 'P12-uc-ses', 'P13-dort-ses'},
     );
   });
 
@@ -84,8 +85,8 @@ void main() {
         JurySection.singleTone,
         JurySection.melody,
         JurySection.rhythm,
-        JurySection.piece,
         JurySection.range,
+        JurySection.piece,
         JurySection.closing,
       ],
       reason: 'two, three and four notes wait for recordings',
@@ -129,7 +130,22 @@ void main() {
     for (final (i, s) in steps.indexed) {
       expect(s.afterPiece, i > piece && i <= piece + 3, reason: '$i');
     }
-    expect(steps[piece + 4].section, JurySection.range);
+    expect(
+      steps.sublist(piece + 4).single.section,
+      JurySection.closing,
+      reason: 'the song comes last',
+    );
+    // As the summary lists them.
+    expect(
+      [
+        for (final s in JurySection.asked)
+          if (s != JurySection.chords) s,
+      ],
+      {
+        for (final s in steps)
+          if (JurySection.asked.contains(s.section)) s.section,
+      }.toList(),
+    );
   });
 
   test('melody and rhythm come in three levels, each longer', () {
@@ -258,6 +274,19 @@ void main() {
       if (s.sound case final sound?) {
         expect(await sampler.render(sound, evenLevels: true), isNotNull);
       }
+    }
+  });
+
+  test('a range below the piano still gets an exam', () {
+    for (final range in [(28, 30), (28, 96), (93, 96)]) {
+      final asked = buildJurySteps(range, Random(1))
+          .firstWhere((s) => s.turn == JuryTurn.singRange)
+          .sound!
+          .events
+          .single
+          .midiNotes
+          .single;
+      expect(juryRangeNotes, contains(asked), reason: '$range');
     }
   });
 }

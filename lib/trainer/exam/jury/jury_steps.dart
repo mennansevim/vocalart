@@ -5,6 +5,7 @@ import '../../../domain/lang.dart';
 import '../../domain/trainers.dart';
 import '../../koro/aksak_patterns.dart';
 import '../../koro/melody_echo_levels.dart';
+import '../../koro/range_ladder.dart' show rangeLadderNotes;
 import 'jury_lines.dart';
 
 /// The parts of the sitting, in order.
@@ -17,8 +18,8 @@ enum JurySection {
   chords,
   melody,
   rhythm,
-  piece,
   range,
+  piece,
   closing;
 
   String get title => switch (this) {
@@ -27,13 +28,13 @@ enum JurySection {
     chords => tr('İki, üç ve dört ses', 'Two, three and four notes'),
     melody => tr('Ezgi', 'Melody'),
     rhythm => tr('Ritim', 'Rhythm'),
-    piece => tr('Eser', 'Piece'),
     range => tr('Ses genişliği', 'Vocal range'),
+    piece => tr('Eser', 'Piece'),
     closing => tr('Kapanış', 'Closing'),
   };
 
   /// The parts the summary lists.
-  static const asked = [singleTone, chords, melody, rhythm, piece, range];
+  static const asked = [singleTone, chords, melody, rhythm, range, piece];
 }
 
 /// What the learner does when it is their turn.
@@ -45,7 +46,7 @@ enum JuryTurn {
   clap,
   sayPiece,
   singPiece,
-  singScale,
+  singRange,
   singLower;
 
   bool get claps => this == clap;
@@ -56,7 +57,7 @@ enum JuryTurn {
 
   /// What the microphone hears of it is kept until it has been measured.
   bool get measured => switch (this) {
-    singNote || singMelody || clap || singScale => true,
+    singNote || singMelody || clap || singRange => true,
     _ => ownPiece,
   };
 
@@ -68,9 +69,13 @@ enum JuryTurn {
   bool get opensMic => measured || spoken;
 
   /// With an open microphone and no sound at all for this long, the jury
-  /// asks again instead of waiting on. A piece takes longer to begin.
-  Duration get silence =>
-      ownPiece ? const Duration(seconds: 20) : const Duration(seconds: 9);
+  /// asks again instead of waiting on. A piece takes longer to begin. At the
+  /// end of a voice silence is an answer too.
+  Duration get silence => ownPiece
+      ? const Duration(seconds: 20)
+      : this == singRange
+      ? const Duration(seconds: 5)
+      : const Duration(seconds: 9);
 
   /// The exam goes on by itself after this long. A name is not worth waiting
   /// for, and the jury may stop a long piece; everything else waits for a tap.
@@ -123,6 +128,10 @@ class JuryStep {
   /// to thank for, and no start to sing again.
   final bool afterPiece;
 
+  /// The next note of the vocal range. The words were said before the first.
+  JuryStep asking(int midi, {List<JuryLine> lines = const []}) =>
+      JuryStep(section, lines: lines, sound: juryRangeSpec(midi), turn: turn);
+
   /// The same question [semitones] higher. Claps have no place of their own.
   JuryStep moved(int semitones) {
     final sound = this.sound;
@@ -146,8 +155,8 @@ class JuryStep {
   }
 }
 
-/// Seconds a sung note takes in the melody and in the vocal exercise.
-const _melodyNote = 0.7, _scaleNote = 0.5;
+/// Seconds a sung note takes in the melody, and one of the vocal range.
+const _melodyNote = 0.7, _rangeNote = 1.2;
 
 /// Joined notes: each sounds almost up to the next.
 SoundSpec _legato(List<int> notes, double stride, {double last = 1.2}) =>
@@ -173,8 +182,25 @@ SoundSpec juryRhythmSpec(RhythmPattern pattern, int midi) {
   ]);
 }
 
-const _scale = [0, 2, 4, 5, 7, 5, 4, 2, 0];
-const _scaleKeys = 3;
+/// The lowest and highest key a question may move to: what the recorded
+/// piano has and a voice can sing.
+const juryLowestKey = 36, juryHighestKey = 84;
+
+/// The white keys the vocal range is measured on. The ladder itself goes on.
+final juryRangeNotes = [
+  for (final n in rangeLadderNotes)
+    if (n >= juryLowestKey && n <= juryHighestKey) n,
+];
+
+/// Where the ladder of the vocal range begins: the white key at or under
+/// [midi].
+int juryRangeStart(int midi) => juryRangeNotes.lastWhere(
+  (n) => n <= midi,
+  orElse: () => juryRangeNotes.first,
+);
+
+/// One note of the vocal range.
+SoundSpec juryRangeSpec(int midi) => _legato([midi], 0, last: _rangeNote);
 
 /// The even rhythms the jury may ask: the ladder's middle, first five to
 /// seven claps, then the [longer] ones of eight to ten. Shorter ones are no
@@ -216,8 +242,7 @@ List<JuryStep> buildJurySteps(
     for (final from in juryMelodyLevels)
       place(pickEchoMelody(random, from[random.nextInt(from.length)]).steps),
   ];
-  // The exercise and its two rises as one shape, so all of it stays inside.
-  final root = place([0, _scale.reduce(math.max) + _scaleKeys - 1]).first;
+  final first = juryRangeStart(place([0]).single);
   final tap = place([0]).single;
   RhythmPattern draw(List<RhythmPattern> all) {
     final fresh = [
@@ -280,6 +305,16 @@ List<JuryStep> buildJurySteps(
         level: i + 1,
         rhythmId: rhythm.exercise.exercise.id,
       ),
+    // Note by note as in the range test, first up, then down. Which note
+    // comes next depends on the answers: the controller asks them.
+    JuryStep(
+      JurySection.range,
+      lines: const [JuryLine.p08],
+      sound: juryRangeSpec(first),
+      turn: JuryTurn.singRange,
+    ),
+    // The song comes last (user decision, 2026-12-29): the first words of the
+    // jury promise it so, and nothing is asked of the voice after it.
     const JuryStep(
       JurySection.piece,
       lines: [JuryLine.a06],
@@ -298,8 +333,7 @@ List<JuryStep> buildJurySteps(
       linesIfCut: [JuryLine.a08],
       afterPiece: true,
     ),
-    // Right after the piece: once the scales have been sung it would come
-    // out of nowhere (user decision, 2026-12-29).
+    // Right after the piece it belongs to (user decision, 2026-12-29).
     const JuryStep(
       JurySection.piece,
       lines: [JuryLine.p10],
@@ -308,18 +342,6 @@ List<JuryStep> buildJurySteps(
     ),
     // Nobody who has sung for the jury goes on without a word of thanks.
     const JuryStep(JurySection.piece, lines: [JuryLine.s07], afterPiece: true),
-    for (var key = 0; key < _scaleKeys; key++)
-      JuryStep(
-        JurySection.range,
-        lines: switch (key) {
-          0 => const [JuryLine.p08],
-          1 => const [JuryLine.p09],
-          _ => const [],
-        },
-        sound: _legato([for (final s in _scale) root + key + s], _scaleNote),
-        turn: JuryTurn.singScale,
-        count: (key + 1, _scaleKeys),
-      ),
     const JuryStep(JurySection.closing, lines: [JuryLine.a10]),
   ];
 }

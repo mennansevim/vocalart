@@ -27,7 +27,8 @@ enum Juror {
 /// compares the two). The English ones are drafts, shown as subtitles: the
 /// clips speak Turkish. [clip] names the film in `assets/jury`.
 ///
-/// P11–P13 wait for the two, three and four-note piano recordings.
+/// P11–P13 wait for the two, three and four-note piano recordings. P09 ("a
+/// semitone higher") belonged to the five-note exercise the exam had before.
 enum JuryLine {
   a01(
     'A01-karsilama',
@@ -113,10 +114,9 @@ enum JuryLine {
   ),
   p08(
     'P08-ses-alistirmasi',
-    'Şimdi birlikte küçük bir ses alıştırması yapalım. Beş ses çıkıp ineceğiz, benden sonra tekrarla.',
-    'Now let us do a little vocal exercise together. We go up five notes and back down; repeat after me.',
+    'Şimdi birlikte küçük bir ses alıştırması yapalım.',
+    'Now let us do a little vocal exercise together.',
   ),
-  p09('P09-yarim-ses', 'Şimdi yarım ses yukarıdan.', 'Now a semitone higher.'),
   p10(
     'P10-daha-pesten',
     'Eserinin başını bir de daha pesten söyler misin? Sana rahat gelen yerden başlayabilirsin.',

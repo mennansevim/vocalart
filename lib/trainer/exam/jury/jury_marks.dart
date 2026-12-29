@@ -9,6 +9,7 @@ import '../../../domain/audio/rhythm_analyzer.dart';
 import '../../../domain/models/measurement_provenance.dart';
 import '../../../infrastructure/audio/pcm16_wav.dart';
 import '../../koro/clap_ladder.dart';
+import '../../koro/range_ladder.dart';
 import '../../ui/round_streak.dart' show roundRatio;
 import 'jury_measure.dart';
 import 'jury_steps.dart';
@@ -268,6 +269,26 @@ class PieceReading extends JuryReading {
   /// MIDI numbers of the lowest and highest note that lasted.
   final int? low, high;
 }
+
+/// How far the voice reached, note by note. Its bounds are those of the range
+/// test: the white keys, two tries each, ±40 cents and the exact octave. The
+/// width is told and never part of the percentage: a wide voice is not a
+/// better one.
+class RangeReading extends JuryReading {
+  const RangeReading(this.ladder, super.source);
+  final RangeLadder ladder;
+
+  /// Null under two notes.
+  RangeBounds? get bounds => ladder.bounds;
+}
+
+/// The one note of a [JuryTurn.singRange] answer in Hz; null without a pitch.
+double? juryHz(JuryMark? mark) =>
+    mark == null ||
+        mark.status != JuryMarkStatus.measured ||
+        mark.given.length != 1
+    ? null
+    : 440 * math.pow(2, (mark.given.single - 69) / 12).toDouble();
 
 typedef JuryReader = Future<JuryReading> Function(JuryTask task, JuryHeard h);
 
@@ -625,11 +646,16 @@ class JurySectionMark {
       roundRatio(right: right, expected: expected, extra: extra);
 }
 
-/// The whole sitting. The piece is not in the percentage.
+/// The whole sitting. The piece and the vocal range are not in the
+/// percentage.
 class JuryResult {
   JuryResult(this.steps, this.readings)
     : piece = _pieceOf(steps, readings, JuryTurn.singPiece),
       lower = _pieceOf(steps, readings, JuryTurn.singLower),
+      range = [
+        for (final r in readings.values)
+          if (r is RangeReading && r.source == MeasurementSource.microphone) r,
+      ].firstOrNull,
       sections = {
         for (final s in measuredSections)
           s: JurySectionMark(
@@ -664,7 +690,6 @@ class JuryResult {
     JurySection.singleTone,
     JurySection.melody,
     JurySection.rhythm,
-    JurySection.range,
   ];
 
   /// Under this share of measured questions there is no overall percentage,
@@ -681,6 +706,7 @@ class JuryResult {
 
   /// The start of the piece, sung once more and lower.
   final PieceReading? lower;
+  final RangeReading? range;
 
   int get asked => sections.values.fold(0, (s, m) => s + m.asked);
   int get measured => sections.values.fold(0, (s, m) => s + m.measured);

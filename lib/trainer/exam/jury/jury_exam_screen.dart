@@ -19,7 +19,6 @@ import '../../ui/exercise_page.dart';
 import '../../ui/kit.dart';
 import '../../ui/mascot_catalog.dart';
 import '../../ui/result_stage.dart';
-import '../../ui/round_streak.dart' show ratioPercent;
 import '../../ui/screen_awake.dart';
 import '../mock_exam_screen.dart' show PieceStationScreen;
 import 'jury_controller.dart';
@@ -31,6 +30,7 @@ import 'jury_marks.dart';
 import 'jury_music.dart';
 import 'jury_notes.dart';
 import 'jury_player.dart';
+import 'jury_result_chart.dart';
 import 'jury_result_view.dart';
 import 'jury_scene.dart';
 import 'jury_steps.dart';
@@ -231,8 +231,8 @@ class _JuryExamScreenState extends State<JuryExamScreen>
     title: tr('Bu sınav hakkında', 'About this exam'),
     paragraphs: [
       tr(
-        'Gerçek sınavın akışını prova edersin. Bir cevabın baştan sona doğruysa jüri bunu hemen söyler; yanlışta bir şey demez. Ezgi ve ritim üç seviyede sorulur, giderek uzar. Notlarını sınav bitince okursun.',
-        'You rehearse how a real exam goes. When all of an answer is right the jury says so at once; about a slip they say nothing. Melody and rhythm come in three levels, each longer than the last. You read their notes when the exam is over.',
+        'Gerçek sınavın akışını prova edersin. Bir cevabın baştan sona doğruysa jüri bunu hemen söyler; yanlışta bir şey demez. Ezgi ve ritim üç seviyede sorulur, giderek uzar. Ses genişliğinde piyano birer ses çalar, önce inceye çıkar, sonra kalına iner; söyleyemediğin seste sus ya da “Sınırım bu”ya bas. Eserin en sona kalır. Notlarını sınav bitince okursun.',
+        'You rehearse how a real exam goes. When all of an answer is right the jury says so at once; about a slip they say nothing. Melody and rhythm come in three levels, each longer than the last. For your vocal range the piano plays one note at a time, first going up, then down; at a note you cannot sing, stay silent or tap “That is my limit”. Your piece comes last. You read their notes when the exam is over.',
       ),
       tr(
         'Mikrofon kapıdaki denemede ve sıra sendeyken açılır; jüri konuşurken, piyano çalarken ve kapıdaki müzikte kapalıdır. Adını ve eserinin adını söylerken yalnız ses düzeyine bakılır; söylediğin ölçülmez, sıran bitince silinir. Sesin telefonda ölçülür, hiçbir yere gönderilmez. Piyanoya verdiğin cevaplar, sonuçta dinleyebilmen için sonucu kapatana kadar telefonda tutulur, sonra silinir.',
@@ -268,28 +268,22 @@ class _JuryExamScreenState extends State<JuryExamScreen>
       replays: _jury.replays,
       octave: _jury.octave,
     );
-    final overall = waiting ? null : notes.overall;
     return ResultBody(
-      stage: ResultStage(
-        caps: overall == null ? null : tr('Deneme ölçümü', 'Trial measurement'),
-        title: overall == null
-            ? tr('Sınavın bitti', 'Your exam is over')
-            : juryPercent(overall),
-        titleSize: overall == null ? 25 : 56,
-        titleLabel: overall == null
-            ? null
-            : tr(
-                'Başarı yüzde ${ratioPercent(overall)}',
-                '${ratioPercent(overall)} percent right',
-              ),
-        titleKey: const Key('jury_summary'),
-        measured: overall != null,
-        text: waiting
-            ? tr('Cevapların ölçülüyor…', 'Your answers are being measured…')
-            : notes.opening.join(' '),
-        textKey: const Key('jury_result_text'),
-        mascot: MascotState.progress,
-      ),
+      stage: !waiting && JuryResultStage.draws(notes)
+          ? JuryResultStage(notes: notes, notation: notation)
+          : ResultStage(
+              title: tr('Sınavın bitti', 'Your exam is over'),
+              titleKey: const Key('jury_summary'),
+              measured: false,
+              text: waiting
+                  ? tr(
+                      'Cevapların ölçülüyor…',
+                      'Your answers are being measured…',
+                    )
+                  : notes.opening.join(' '),
+              textKey: const Key('jury_result_text'),
+              mascot: MascotState.progress,
+            ),
       below: [
         if (!waiting) ...[
           for (final s in JurySection.asked)
@@ -319,11 +313,14 @@ class _JuryExamScreenState extends State<JuryExamScreen>
             _practice(s),
           ],
         ],
-        if (!waiting && (result.measured > 0 || result.piece != null))
+        if (!waiting &&
+            (result.measured > 0 ||
+                result.piece != null ||
+                result.range != null))
           ResultRule(
             tr(
-              'Notlar otomatik ölçümden yazıldı; gerçek seslerle ve bir eğitimciyle henüz denetlenmedi. Nota, ±50 sent içinde ve kendi oktavında olunca doğru sayılır (sent, yarım sesin yüzde biri). Genel yüzde; tek ses, ezgi, ritim ve ses genişliğinin ortalamasıdır.',
-              'The notes were written from automatic measurement and have not been checked with real voices or an educator yet. A note is right within ±50 cents and in its own octave (a cent is a hundredth of a semitone). The overall percentage is the mean of single notes, melody, rhythm and vocal range.',
+              'Notlar otomatik ölçümden yazıldı; gerçek seslerle ve bir eğitimciyle henüz denetlenmedi. Nota, ±50 sent içinde ve kendi oktavında olunca doğru sayılır (sent, yarım sesin yüzde biri). Ses genişliğinde sınır, ses aralığı testindeki gibi ±40 senttir. Genel yüzde; tek ses, ezgi ve ritmin ortalamasıdır.',
+              'The notes were written from automatic measurement and have not been checked with real voices or an educator yet. A note is right within ±50 cents and in its own octave (a cent is a hundredth of a semitone). For the vocal range the bound is ±40 cents, as in the range test. The overall percentage is the mean of single notes, melody and rhythm.',
             ),
             textKey: const Key('jury_percent_note'),
           ),

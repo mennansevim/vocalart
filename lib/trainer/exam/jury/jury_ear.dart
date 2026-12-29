@@ -144,6 +144,10 @@ class AnswerEndDetector {
   /// reading of the level, does not cut it.
   Duration get _sungFor => Duration(milliseconds: speech ? 250 : 800);
   static const _dip = Duration(milliseconds: 250);
+
+  /// Long enough to look whether the answer is already there, see
+  /// [mayBeOver].
+  static const _short = Duration(milliseconds: 400);
   // Level callbacks normally arrive every 100 ms or faster. A longer gap
   // is missing observation, not silence or a sustained sound.
   static const _maxLevelGap = Duration(milliseconds: 250);
@@ -215,6 +219,20 @@ class AnswerEndDetector {
   /// Nothing above the room at this moment, as far as is known.
   bool get quiet => _room == null || _quietSince != null;
 
+  /// Since when nothing is above the room; null while something is.
+  Duration? get quietSince => _quietSince;
+
+  /// Something that could be the whole answer, and quiet for [calm] since.
+  /// Worth measuring already: only what turns out to be all right may end
+  /// the turn this early, anything else may still be going on.
+  bool mayBeOver(Duration at, Duration calm) {
+    final room = _room, since = _quietSince;
+    if (_done || room == null || since == null || at - since < calm) {
+      return false;
+    }
+    return claps ? _clapped(room) : _sang(room, _short);
+  }
+
   /// Whether an answer was heard, also when the learner ended the turn
   /// before the room went quiet. False is no proof of silence: without a
   /// quiet moment the room is unknown.
@@ -224,16 +242,16 @@ class AnswerEndDetector {
   }
 
   /// Whether an answer is among the sounds heard so far.
-  bool _answered(double room) => claps ? _clapped(room) : _sang(room);
+  bool _answered(double room) => claps ? _clapped(room) : _sang(room, _sungFor);
 
   /// Only the time well above the room counts: a knock that dies away in a
   /// restless room would otherwise last as long as a short note.
-  bool _sang(double room) {
+  bool _sang(double room, Duration least) {
     Duration? start, last;
     for (final (at, db) in _heard) {
       if (db < room + _aboveRoomDb) continue;
       if (start == null || at - last! > _dip) start = at;
-      if (at - start >= _sungFor) return true;
+      if (at - start >= least) return true;
       last = at;
     }
     return false;

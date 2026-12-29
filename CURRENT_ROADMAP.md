@@ -1,5 +1,9 @@
 # Resonia — Current Roadmap
 
+**2026-12-29 — SINAV-JURI-01 üçüncü telefon geri bildirimi (commit ve TestFlight yok):** Sonuç tek kartta grafik; ses genişliği tek seslerle, uygulamadaki
+ses aralığı testinin kurallarıyla ölçülür ve puana girmez; eser en sonda; övgü cevabın hemen ardından. Yapay sesle ve simülatörde denendi. **Açık:**
+gerçek telefonda övgünün zamanı ve erken bitirme, gerçek sesle merdiven, kulak, eğitimci, AirPods, Android.
+
 **2026-12-29 — 1.0.72 (72) TestFlight'a yüklendi:** Jüri sınavında oktav takibi, üç seviye, "Dinle ve karşılaştır", sesli onay ve teşekkür, kapı
 müziği. Kod sonradan `55e5b8a` olarak commit edildi. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 

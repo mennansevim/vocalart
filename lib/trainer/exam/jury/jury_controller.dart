@@ -1,13 +1,16 @@
 import 'dart:async';
 import 'dart:collection';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 
 import '../../../domain/audio/audio_capture.dart';
 import '../../../domain/audio/capture_quality.dart';
+import '../../../domain/models/measurement_provenance.dart';
 import '../../audio/trainer_audio.dart';
 import '../../domain/trainers.dart';
+import '../../koro/range_ladder.dart';
 import 'jury_ear.dart';
 import 'jury_film.dart';
 import 'jury_lines.dart';
@@ -111,8 +114,9 @@ enum JuryMicTest {
   bool get running => this == asking || this == listening;
 }
 
-/// Why a wait ended. [silence]: the microphone was open and heard nothing.
-enum _Cue { time, tap, again, silence, dropped }
+/// Why a wait ended. [answer]: the microphone noticed that the answer is
+/// over. [silence]: it was open and heard nothing.
+enum _Cue { time, tap, answer, again, silence, dropped }
 
 /// Leads one sitting from the door to the summary. It owns the microphone
 /// and makes sure that it is never open while the jury speaks or the piano
@@ -176,6 +180,20 @@ class JuryController extends ChangeNotifier {
   /// microphone.
   static const micLimit = Duration(seconds: 36);
 
+  /// One note of the vocal range is measured by then, whatever was sung.
+  static const rangeLimit = Duration(seconds: 12);
+
+  /// Quiet for this long, an answer is measured while the microphone still
+  /// listens. When all of it is right the turn ends there and the good word
+  /// comes at once; otherwise the learner has the usual time to go on. A
+  /// rhythm has to be quiet for longer than any gap in it.
+  static const calmAfterNotes = Duration(milliseconds: 400);
+  static const calmAfterClaps = Duration(milliseconds: 500);
+
+  /// Among the many notes of the vocal range every fourth right one gets a
+  /// good word, beginning with the first.
+  static const _praiseEvery = 4;
+
   /// The start of the piece once more is short; nobody is cut off in it.
   static const lowerLimit = Duration(seconds: 60);
 
@@ -223,13 +241,21 @@ class JuryController extends ChangeNotifier {
   bool get newOctave => _newOctave;
   bool _newOctave = false;
 
-  /// The lowest and highest key a question may move to: what the recorded
-  /// piano has and a voice can sing.
-  static const _lowestKey = 36, _highestKey = 84;
+  /// How far the voice has reached so far; null before the first answer.
+  RangeLadder? get ladder => _ladder;
+  RangeLadder? _ladder;
+
+  /// About as many notes as the range of a voice takes.
+  static const _usualLadder = 18;
 
   /// 0–1 through the sitting.
-  double get progress =>
-      _phase == JuryPhase.summary ? 1 : _index / steps.length;
+  double get progress {
+    if (_phase == JuryPhase.summary) return 1;
+    final climbed = step.turn == JuryTurn.singRange
+        ? math.min(.95, (_ladder?.log.length ?? 0) / _usualLadder)
+        : 0;
+    return (_index + climbed) / steps.length;
+  }
 
   /// What is being said, in [JuryPhase.speaking].
   JuryLine? get line => _line;
@@ -294,6 +320,9 @@ class JuryController extends ChangeNotifier {
   /// was no answer in it.
   JuryHeard? _heard;
   bool _silent = false;
+
+  /// What [_heard] was already found to be, when that ended the turn.
+  JuryMark? _early;
   Duration? _touchedAt;
 
   /// By the step's place in [steps]; the last measured answer counts.
@@ -337,6 +366,9 @@ class JuryController extends ChangeNotifier {
   bool get measuring => _unread > 0;
   int _unread = 0;
   Future<void> _reading = Future.value();
+
+  /// Why the last note of the vocal range could not be measured.
+  JuryMark? _rangeProblem;
 
   late final StreamSubscription<AudioLabInterruption> _interruptions;
   Completer<_Cue>? _waiting;
@@ -679,23 +711,33 @@ class JuryController extends ChangeNotifier {
   void _prepareNext({bool praise = false}) {
     if (_index + 1 >= steps.length) return;
     final next = steps[_index + 1];
+    // The next note of the vocal range may come first.
+    final again = step.turn == JuryTurn.singRange ? step.sound : null;
     film.prepare(
       lines: [
         ?next.lines.firstOrNull,
         ?next.linesIfCut?.firstOrNull,
-        if (praise) _praise,
+        if (praise && (again == null || _praisesInRange)) _praise,
       ],
-      piano: switch (next.sound) {
-        final sound? when next.lines.isEmpty => _lengthOf(sound),
+      piano: switch (again ?? next.sound) {
+        final sound? when again != null || next.lines.isEmpty => _lengthOf(
+          sound,
+        ),
         _ => null,
       },
     );
   }
 
+  bool get _praisesInRange =>
+      (_ladder?.reached.length ?? 0) % _praiseEvery == 0;
+
   /// One step; false when it was cut off.
   Future<bool> _take(JuryStep step, int run) async {
     _hint = null;
     _newOctave = false;
+    if (step.turn == JuryTurn.singRange && _ladder == null) {
+      step = _fromSungNote(step);
+    }
     final lines = _linesOf(step);
     final turn = step.turn;
     for (final (i, line) in lines.indexed) {
@@ -743,6 +785,7 @@ class JuryController extends ChangeNotifier {
           final cue = await _wait();
           if (!_live(run)) return false;
           if (cue == _Cue.again) continue;
+          if (turn == JuryTurn.singRange) _endRange();
           // Went on without having heard the question: not gone through.
           return true;
         }
@@ -765,7 +808,7 @@ class JuryController extends ChangeNotifier {
           return false;
         }
       }
-      final cue = await _listen(turn, run, referenceRoute);
+      final cue = await _listen(step, run, referenceRoute);
       if (!_live(run)) return false;
       if (cue == _Cue.again) {
         _askedAgain.add(_index);
@@ -780,6 +823,13 @@ class JuryController extends ChangeNotifier {
       _gone.add(step.section);
       if (_heardAnswer && turn != JuryTurn.singLower) {
         _answered.add(step.section);
+      }
+      if (turn == JuryTurn.singRange) {
+        if (!await _climb(cue, run)) return false;
+        if (_settled) return true;
+        step = this.step;
+        _prepare(step, const [], 0);
+        continue;
       }
       _settled = true;
       final (:refused, :right) = await _takeIn(step, run);
@@ -799,7 +849,11 @@ class JuryController extends ChangeNotifier {
       }
       final asked = _reasked[_index] ?? 0;
       if (asked == reasks) {
-        if (turn.ownPiece) _pieceUnheard = true;
+        if (turn.ownPiece) {
+          // Only the goodbye is left: "let us go on" would lead nowhere.
+          _pieceUnheard = true;
+          return true;
+        }
         return _say(JuryLine.y14, run);
       }
       _reasked[_index] = asked + 1;
@@ -814,6 +868,97 @@ class JuryController extends ChangeNotifier {
           ? JuryLine.y07
           : JuryLine.y15;
       if (!await _say(words, run, thenTurn: step.sound == null)) return false;
+    }
+  }
+
+  /// The vocal range sets out from the middle one of the single notes that
+  /// were right: nobody has to begin beyond their own voice.
+  JuryStep _fromSungNote(JuryStep step) {
+    final sung = [
+      for (final MapEntry(:key, :value) in _readings.entries)
+        if (_steps[key].turn == JuryTurn.singNote &&
+            value is JuryMark &&
+            value.full)
+          _steps[key].sound!.events.single.midiNotes.single,
+    ]..sort();
+    if (sung.isEmpty) return step;
+    return _steps[_index] = step.asking(
+      juryRangeStart(sung[sung.length ~/ 2]),
+      lines: step.lines,
+    );
+  }
+
+  /// Takes one answer into the vocal range: the next note up or down stands
+  /// in [step] then, or the part is over and [_settled]. False when it was
+  /// cut off; the same note is asked again in that case.
+  ///
+  /// Nothing is said about a note that did not come. At the end of a voice
+  /// that is what the question is for, and silence there is an answer.
+  Future<bool> _climb(_Cue cue, int run) async {
+    final heard = _heard;
+    var mark = _early;
+    _heard = _early = null;
+    if (mark == null && heard != null && !_silent) {
+      _set(() => _phase = JuryPhase.reaction);
+      if (!_live(run)) return false;
+      JuryReading? read;
+      await _waitFor(
+        _ask(JuryTask.of(step)!, heard).then((r) => read = r),
+        _readingLimit,
+      );
+      if (!_live(run)) return false;
+      if (read case final JuryMark m) mark = m;
+    }
+    if (heard != null) {
+      mark ??= JuryMark.none(JuryMarkStatus.unheard, heard.source);
+    }
+    if (mark != null) _knowRoom(mark);
+    final before = _ladder ??= RangeLadder.start(
+      step.sound!.events.single.midiNotes.single,
+    );
+    // Without a microphone there is nothing to climb on.
+    if (!_micAllowed) {
+      _endRange();
+      return true;
+    }
+    final hz = juryHz(mark);
+    if (hz == null) _rangeProblem = mark;
+    var next = before.record(
+      hz,
+      source: heard?.source ?? MeasurementSource.unverified,
+    );
+    if (cue == _Cue.tap && !next.done && next.direction == before.direction) {
+      next = next.skipDirection();
+    }
+    while (!next.done &&
+        (next.currentMidi < juryLowestKey ||
+            next.currentMidi > juryHighestKey)) {
+      next = next.skipDirection();
+    }
+    final praised =
+        next.reached.length > before.reached.length && _praisesInRange;
+    _set(() {
+      _ladder = next;
+      if (next.done) {
+        _endRange();
+      } else {
+        _steps[_index] = step.asking(next.currentMidi);
+      }
+    });
+    return praised ? _react(true, run) : _live(run);
+  }
+
+  /// The vocal range is as wide as it was found to be.
+  void _endRange() {
+    _settled = true;
+    final measured = [
+      for (final a in _ladder?.log ?? const <RangeAttempt>[])
+        if (a.judgement.match != RangeMatch.unmeasured) a,
+    ];
+    if (measured.isNotEmpty) {
+      _readings[_index] = RangeReading(_ladder!, measured.last.source);
+    } else if (_rangeProblem case final problem?) {
+      _readings[_index] = problem;
     }
   }
 
@@ -834,7 +979,7 @@ class JuryController extends ChangeNotifier {
       if (s.sound == null || (s.turn?.claps ?? true)) continue;
       for (final e in s.sound!.events) {
         for (final n in e.midiNotes) {
-          if (n < _lowestKey || n > _highestKey) return false;
+          if (n < juryLowestKey || n > juryHighestKey) return false;
         }
       }
     }
@@ -890,8 +1035,14 @@ class JuryController extends ChangeNotifier {
     JuryStep step,
     int run,
   ) async {
-    final heard = _heard;
-    _heard = null;
+    final heard = _heard, early = _early;
+    _heard = _early = null;
+    if (heard != null && early != null) {
+      _set(() {
+        if (_keep(_index, early)) _answers[_index] = heard;
+      });
+      return (refused: null, right: true);
+    }
     if (heard == null || JuryTask.of(step) == null) {
       return (refused: null, right: null);
     }
@@ -938,19 +1089,12 @@ class JuryController extends ChangeNotifier {
       JuryLine.praises[(firstPraise + _praised) % JuryLine.praises.length];
   int _praised = 0;
 
-  /// Reads an answer while the exam goes on, one at a time.
+  /// Reads an answer while the exam goes on, and keeps what comes out.
   Future<JuryReading?> _read(JuryStep step, JuryHeard heard) {
-    final task = JuryTask.of(step)!;
     final index = _index;
     _unread++;
-    final reading = _reading.then<JuryReading?>((_) async {
-      if (_closed) return null;
-      JuryReading reading;
-      try {
-        reading = await measure(task, heard.inRoom(_roomDb));
-      } catch (_) {
-        reading = JuryMark.none(JuryMarkStatus.failed, heard.source);
-      }
+    return _ask(JuryTask.of(step)!, heard).then((reading) {
+      if (reading == null) return null;
       _set(() {
         _unread--;
         if (_keep(index, reading) && step.sound != null) {
@@ -958,6 +1102,18 @@ class JuryController extends ChangeNotifier {
         }
       });
       return reading;
+    });
+  }
+
+  /// One measurement at a time; null when the sitting is over by then.
+  Future<JuryReading?> _ask(JuryTask task, JuryHeard heard) {
+    final reading = _reading.then<JuryReading?>((_) async {
+      if (_closed) return null;
+      try {
+        return await measure(task, heard.inRoom(_roomDb));
+      } catch (_) {
+        return JuryMark.none(JuryMarkStatus.failed, heard.source);
+      }
     });
     _reading = reading;
     return reading;
@@ -971,11 +1127,20 @@ class JuryController extends ChangeNotifier {
         (r is JuryMark && r.status == JuryMarkStatus.measured);
     if (!measured(reading)) {
       if (measured(_readings[index])) return false;
-    } else if (reading.roomDb case final room?) {
-      _roomDb = _roomDb == null || room < _roomDb! ? room : _roomDb;
+    } else {
+      _knowRoom(reading);
     }
     _readings[index] = reading;
     return true;
+  }
+
+  void _knowRoom(JuryReading reading) {
+    if (reading is JuryMark && reading.status != JuryMarkStatus.measured) {
+      return;
+    }
+    if (reading.roomDb case final room?) {
+      _roomDb = _roomDb == null || room < _roomDb! ? room : _roomDb;
+    }
   }
 
   Future<AudioRouteSnapshot> _readRoute(AudioRouteProbe probe) async {
@@ -1042,14 +1207,16 @@ class JuryController extends ChangeNotifier {
   /// The learner's turn, from the moment the microphone opens until it is
   /// closed again.
   Future<_Cue> _listen(
-    JuryTurn turn,
+    JuryStep step,
     int run,
     AudioRouteSnapshot? referenceRoute,
   ) async {
+    final turn = step.turn!;
+    final range = turn == JuryTurn.singRange;
     var open = false;
     _captureFailed = false;
     _heardAnswer = false;
-    _heard = null;
+    _heard = _early = null;
     _silent = false;
     _touchedAt = null;
     final piece = turn == JuryTurn.singPiece;
@@ -1093,15 +1260,44 @@ class JuryController extends ChangeNotifier {
     final end = AnswerEndDetector(
       claps: turn.claps,
       speech: turn.spoken,
-      oneNote: turn == JuryTurn.singNote,
+      oneNote: turn == JuryTurn.singNote || range,
     );
     final from = _clock();
+    var listening = true, looking = false;
+    Duration? looked;
+    // Measures what may be the whole answer; see [calmAfterNotes].
+    void lookEarly(JuryTask task, Duration calm) {
+      final since = end.quietSince;
+      if (looking || since == looked || !end.mayBeOver(_clock() - from, calm)) {
+        return;
+      }
+      final heard = ear.heard();
+      if (heard == null) return;
+      looking = true;
+      looked = since;
+      _ask(task, heard).then((reading) {
+        looking = false;
+        // Something came after it: that belongs to the answer too.
+        if (!listening || !_live(run) || end.quietSince != since) return;
+        if (reading is! JuryMark || !_allRight(task, reading)) return;
+        _touchedAt = null;
+        _early = reading;
+        _heard = heard;
+        _give(_Cue.answer);
+      });
+    }
+
     if (open) {
+      final task = turn.ownPiece ? null : JuryTask.of(step);
+      final calm = task == null ? Duration.zero : _calmAfter(task);
       levels = _followLevel(run, (db) {
         // A pause inside the piece is not its end.
-        if (end.add(_clock() - from, db) && !turn.ownPiece) {
+        if (end.add(_clock() - from, db)) {
+          if (turn.ownPiece) return;
           _touchedAt = null;
-          _give(_Cue.tap);
+          _give(_Cue.answer);
+        } else if (task != null) {
+          lookEarly(task, calm);
         }
       });
     }
@@ -1117,8 +1313,10 @@ class JuryController extends ChangeNotifier {
     void look() {
       if (!_live(run) || !_micOpen || _captureFailed) return;
       final heard = ear.heard();
-      if (heard == null ||
-          soundHeard(heard.samples, heard.sampleRateHz) != false) {
+      // In the vocal range a croak ends the turn like silence does.
+      if (!range &&
+          (heard == null ||
+              soundHeard(heard.samples, heard.sampleRateHz) != false)) {
         return;
       }
       if (end.quiet) return _give(_Cue.silence);
@@ -1135,8 +1333,11 @@ class JuryController extends ChangeNotifier {
                 ? _limitOf(turn)
                 : turn.ownPiece
                 ? lowerLimit
+                : range
+                ? rangeLimit
                 : micLimit,
           );
+    listening = false;
     silence?.cancel();
     levels?.cancel().ignore();
     if (!_live(run)) return _Cue.dropped;
@@ -1154,7 +1355,9 @@ class JuryController extends ChangeNotifier {
       _heardAnswer = piece && longEnough;
       return cue;
     }
-    var heard = ear.heard();
+    // What was found to be right is what was measured.
+    final early = _early;
+    var heard = early == null ? ear.heard() : _heard;
     if (_touchedAt case final at? when cue == _Cue.tap) {
       heard = heard?.without(_clock() - at);
     }
@@ -1165,19 +1368,40 @@ class JuryController extends ChangeNotifier {
     if (!_captureFailed) {
       _heard = heard;
       _silent =
+          early == null &&
           heard != null &&
           soundHeard(heard.samples, heard.sampleRateHz) == false;
       _heardAnswer =
           turn.measured &&
-          end.heardAnswer &&
+          (early != null || end.heardAnswer) &&
           !_silent &&
           (!piece || longEnough);
+    } else {
+      _heard = _early = null;
     }
-    if (piece || turn.spoken) return cue;
+    if (piece || turn.spoken || range) return cue;
     // Still singing, or still thinking: the app stopped listening, not they.
     if (cue == _Cue.time) cue = await _wait();
     return cue;
   }
+
+  /// How quiet it has to have been before [task] can be answered in full.
+  static Duration _calmAfter(JuryTask task) {
+    if (!task.turn.claps) return calmAfterNotes;
+    var longest = 0;
+    for (var i = 1; i < task.onsetsMs.length; i++) {
+      longest = math.max(longest, task.onsetsMs[i] - task.onsetsMs[i - 1]);
+    }
+    final gap = Duration(milliseconds: longest + 150);
+    return gap > calmAfterClaps ? gap : calmAfterClaps;
+  }
+
+  /// Nothing is missing, wrong or too much, by the bounds of [task].
+  static bool _allRight(JuryTask task, JuryMark mark) =>
+      task.turn == JuryTurn.singRange
+      ? judgeRangeTake(juryHz(mark), task.notes.single).match ==
+            RangeMatch.matched
+      : mark.full;
 
   Duration? _limitOf(JuryTurn turn) =>
       // Someone who listens to the screen reader first needs their own time.

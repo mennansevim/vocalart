@@ -4,6 +4,8 @@ import '../../../domain/lang.dart';
 import '../../../domain/models/measurement_provenance.dart';
 import '../../domain/music.dart' show NoteNotation, PitchClass;
 import '../../domain/trainers.dart' show SoundSpec;
+import '../../koro/range_insight.dart';
+import '../../koro/range_ladder.dart';
 import '../../ui/round_streak.dart' show ratioPercent, roundRatio;
 import 'jury_marks.dart';
 import 'jury_measure.dart';
@@ -25,7 +27,6 @@ abstract final class _Bound {
   static const tempo = .15, melodyTempo = .25, beatMs = 60.0;
   static const longPause = 2.5, lateStart = 2.5;
   static const flatDynamics = 7.0, richDynamics = 14.0;
-  static const top = 15.0;
 }
 
 /// What the jury has to say about one part.
@@ -40,10 +41,11 @@ class JuryNote {
     this.marks = const [],
     this.titles = const [],
     this.piece,
+    this.range,
   });
   final JurySection section;
 
-  /// 0–1; null for the piece and for what was not measured.
+  /// 0–1; null for the piece, the vocal range and what was not measured.
   final double? percent;
 
   /// What was counted, in a few words.
@@ -59,8 +61,9 @@ class JuryNote {
   final List<JuryMark> marks;
   final List<String> titles;
   final PieceReading? piece;
+  final RangeReading? range;
 
-  bool get measured => marks.isNotEmpty || piece != null;
+  bool get measured => marks.isNotEmpty || piece != null || range != null;
 }
 
 class JuryNotes {
@@ -125,7 +128,6 @@ String juryQuestion(JurySection section, int i, int count) => switch (section) {
         : i == 0
         ? tr('Kısa düz ritim', 'Short even rhythm')
         : tr('Uzun düz ritim', 'Long even rhythm'),
-  JurySection.range => tr('${_nth(i)} alıştırma', '${_nth(i)} exercise'),
   _ => tr('${i + 1}. ses', 'Note ${i + 1}'),
 };
 
@@ -278,8 +280,8 @@ class _Writer {
       JurySection.singleTone: _singles(),
       JurySection.melody: _melody(),
       JurySection.rhythm: _rhythm(),
-      JurySection.piece: _piece(),
       JurySection.range: _range(),
+      JurySection.piece: _piece(),
     };
     return JuryNotes(
       overall: result.overall,
@@ -1105,176 +1107,58 @@ class _Writer {
   }
 
   JuryNote _range() {
-    final all = [for (final (_, m) in _asked(JurySection.range)) m];
-    final ok = [
-      for (final m in all)
-        if (_ok(m)) m!,
-    ];
-    if (ok.isEmpty) return _nothing(JurySection.range, all);
-    final right = ok.fold(0, (s, m) => s + m.right);
-    final expected = ok.fold(0, (s, m) => s + m.expected);
-    final extra = ok.fold(0, (s, m) => s + m.extra);
-    // A scale that lies elsewhere as a whole says nothing about single notes.
-    final placed = [
-      for (final m in ok)
-        if (m.shift == null) m,
-    ];
-    bool atTop(JuryMark m, JuryTally t) =>
-        m.asked[t.asked!] - m.asked.first >= 5;
-    final hits = [
-      for (final m in placed)
-        for (final t in m.tallies)
-          if (t.hit == JuryHit.right)
-            (key: m.asked[t.asked!], off: t.off, top: atTop(m, t)),
-    ];
-    final slipsAtTop = [
-      for (final m in placed)
-        for (final t in m.tallies)
-          if (t.asked != null && t.hit != JuryHit.right) atTop(m, t),
-    ];
-    final top = [
-      for (final h in hits)
-        if (h.top) h.off,
-    ];
-    final bottom = [
-      for (final h in hits)
-        if (!h.top) h.off,
-    ];
-    final climb = top.length >= 3 && bottom.length >= 3
-        ? _mean(top) - _mean(bottom)
-        : null;
-    final tuning = _tuning([for (final h in hits) h.off]);
-    final shifted = [
-      for (final (i, m) in all.indexed)
-        if (_ok(m) && m!.shift != null) (i, m.shift!),
-    ];
-    final allShifted =
-        shifted.length == ok.length &&
-        shifted.every((s) => (s.$2 - shifted.first.$2).abs() < .5);
-    String? practice;
-    final extraPlaced = placed.fold(0, (s, m) => s + m.extra);
-    final remarks = [
-      ..._partly(all.length, ok.length),
-      right == expected
-          ? tr(
-              '$expected notanın hepsi yerindeydi.',
-              'All $expected notes were right.',
-            )
-          : right == 0
-          ? tr(
-              '$expected notanın hiçbiri yerine oturmadı.',
-              'None of the $expected notes was in its place.',
-            )
-          : tr(
-              '$expected notanın $right tanesi yerindeydi.',
-              '$right of $expected notes were right.',
-            ),
-      if (extraPlaced > 0)
-        tr(
-          'Araya $extraPlaced fazla nota girdi.',
-          extraPlaced == 1
-              ? 'One extra note slipped in.'
-              : '$extraPlaced extra notes slipped in.',
-        ),
-    ];
-    if (allShifted) {
-      remarks.add(_shifted(shifted.first.$2, 'Alıştırmanın', 'the exercise'));
-      practice = _shiftPractice(shifted.first.$2);
-    } else if (shifted.isNotEmpty) {
-      // Where each exercise began: who stays in the old key did not climb.
-      final roots = [
-        for (final (i, m) in all.indexed)
-          _ok(m) ? i + (m!.shift ?? 0) : double.nan,
-      ];
-      final stayed = [
-        for (final (i, _) in shifted)
-          if (i > 0 && (roots[i] - roots[i - 1]).abs() < .5) i,
-      ];
-      practice = _Practice.key;
-      final (first, shift) = shifted.first;
-      remarks.add(
-        stayed.isNotEmpty
-            ? tr(
-                '${stayed.length > 1 ? '${_nth(stayed[0])} ve ${_nth(stayed[1]).toLowerCase().replaceAll('i̇', 'i')}' : _nth(stayed.single)} alıştırmada yarım ses yükselmen istendi, önceki tonda kaldın.',
-                'In the ${stayed.map((i) => _nth(i).toLowerCase()).join(' and ')} exercise you were asked to go up a semitone and stayed in the key before.',
-              )
-            : tr(
-                '${_nth(first)} alıştırma: ${_shifted(shift, 'dizinin', '')}',
-                '${_nth(first)} exercise: ${_lowerFirst(_shifted(shift, '', 'the scale'))}',
-              ),
+    final reading = result.range;
+    if (reading == null) {
+      return _nothing(JurySection.range, [
+        for (final (_, m) in _asked(JurySection.range)) m,
+      ]);
+    }
+    final ladder = reading.ladder, bounds = reading.bounds;
+    if (bounds == null) {
+      return JuryNote(
+        JurySection.range,
+        remarks: [
+          tr(
+            'Genişlik ölçülemedi: en az iki sesi yerinde söylemen gerekiyordu.',
+            'The width could not be measured: at least two notes had to be right.',
+          ),
+        ],
       );
     }
-    if (hits.isNotEmpty) {
-      final keys = [for (final h in hits) h.key];
-      remarks.add(
-        tr(
-          'Yerinde söylediğin en kalın ses ${_full(keys.reduce(math.min))}, en ince ses ${_full(keys.reduce(math.max))}.',
-          'The lowest note you sang right was ${_full(keys.reduce(math.min))}, the highest ${_full(keys.reduce(math.max))}.',
-        ),
-      );
-    }
-    if (climb != null && climb.abs() >= _Bound.top) {
-      remarks.add(
-        tr(
-          'İnce seslere çıkınca ${climb < 0 ? 'pesleşiyorsun' : 'tizleşiyorsun'}: alttaki seslere göre ${_cents(climb)} sent.',
-          'You go ${_side(climb)} on the high notes: ${_cents(climb)} cents against the low ones.',
-        ),
-      );
-      practice ??= climb < 0
-          ? tr(
-              'Çıkarken sesi itmeden, nefesi canlı tutarak yarım ses yarım ses ilerle.',
-              'Climb a semitone at a time, without pushing and with the breath alive.',
-            )
-          : tr(
-              'Tepedeki sesleri daha hafif söyle; çıkarken güç ekleme.',
-              'Sing the top notes more softly; add no strength on the way up.',
-            );
-    } else if (shifted.isEmpty &&
-        slipsAtTop.length >= 3 &&
-        slipsAtTop.where((t) => t).length >= slipsAtTop.length * .7) {
-      remarks.add(
-        tr(
-          'Kaçırdığın notaların çoğu üstteki seslerde.',
-          'Most of the notes you missed are the high ones.',
-        ),
-      );
-      practice ??= tr(
-        'Alıştırmayı iki yarım ses aşağıdan başlat, rahatladıkça yükselt.',
-        'Begin the exercise two semitones lower and raise it as it gets easy.',
-      );
-    } else if (tuning != null && !allShifted) {
-      remarks.add(tuning.$1);
-      if (tuning.$2 case final lean?) practice ??= _Practice.byEar(lean);
-    }
+    final low = _full(bounds.lowMidi), high = _full(bounds.highMidi);
+    final width = bounds.semitones, count = ladder.reached.length;
+    final elsewhere = ladder.log.any(
+      (a) => a.judgement.match == RangeMatch.octaveOff,
+    );
     return JuryNote(
       JurySection.range,
-      percent: _ratio(ok),
       summary: tr(
-        '$right/$expected nota${_extraTr(extra)}',
-        '$right of $expected notes${_extraEn(extra)}',
+        '$low – $high, $width yarım ses',
+        '$low – $high, $width semitones',
       ),
-      marks: ok,
-      titles: [
-        for (final (i, m) in all.indexed)
-          if (_ok(m)) juryQuestion(JurySection.range, i, all.length),
+      range: reading,
+      remarks: [
+        tr(
+          'Tek tek seslerde en kalın $low, en ince $high sesini tutturdun.',
+          'Note by note, the lowest you matched was $low and the highest $high.',
+        ),
+        RangeInsight(semitones: width, matchedNotes: count).comparison,
+        if (elsewhere)
+          tr(
+            'Bazı seslerin adı doğruydu ama başka oktavdan geldi; onlar sayılmadı.',
+            'Some notes had the right name but came in another octave; those were not counted.',
+          ),
       ],
-      remarks: remarks,
-      practice:
-          practice ??
-          (right == expected
-              ? tr(
-                  'Bir adım ötesi: alıştırmayı iki yarım ses daha yukarı taşı.',
-                  'One step further: take the exercise two semitones higher.',
-                )
-              : tr(
-                  'Diziyi yavaş söyle, her sesi duymadan öbürüne geçme.',
-                  'Sing the scale slowly; do not go on before you hear each note.',
-                )),
+      caution: tr(
+        'Genişlik puan değildir, genel yüzdeye katılmaz; ses tipini de söylemez.',
+        'The width is no score, is not part of the overall percentage, and does not tell your voice type.',
+      ),
+      practice: tr(
+        'Isındıktan sonra sınırındaki seslere birer birer, zorlamadan yaklaş.',
+        'Once warmed up, approach the notes at your limits one by one, without pushing.',
+      ),
     );
   }
-
-  static String _lowerFirst(String s) =>
-      s.isEmpty ? s : s[0].toLowerCase() + s.substring(1);
 
   // ---- Over all of it ----
 
@@ -1282,11 +1166,7 @@ class _Writer {
   /// questions did not fit the voice, and that is the first thing to say.
   int get _octaveOff {
     final all = [
-      for (final s in [
-        JurySection.singleTone,
-        JurySection.melody,
-        JurySection.range,
-      ])
+      for (final s in [JurySection.singleTone, JurySection.melody])
         for (final (_, m) in _asked(s))
           if (_ok(m)) m!,
     ];
@@ -1359,8 +1239,8 @@ class _Writer {
       out.add(
         result.sections.values.any((m) => m.ratio == null)
             ? tr(
-                'Genel yüzde için tek ses, ezgi, ritim ve ses genişliğinin dördü de ölçülmeli.',
-                'An overall percentage needs all four: single notes, melody, rhythm and vocal range.',
+                'Genel yüzde için tek ses, ezgi ve ritmin üçü de ölçülmeli.',
+                'An overall percentage needs all three: single notes, melody and rhythm.',
               )
             : tr(
                 'Genel yüzde yok: ${result.asked} sorudan ${result.measured} tanesi ölçülebildi.',

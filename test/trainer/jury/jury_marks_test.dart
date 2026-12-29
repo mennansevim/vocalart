@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:resonia/domain/models/measurement_provenance.dart';
 import 'package:resonia/trainer/exam/jury/jury_marks.dart';
 import 'package:resonia/trainer/exam/jury/jury_steps.dart';
+import 'package:resonia/trainer/koro/range_ladder.dart';
 
 /// Drawn sound: it checks the arithmetic, not real voices or rooms.
 const _rate = 48000;
@@ -79,7 +80,7 @@ void main() {
     expect(JuryTask.of(steps.first), isNull);
     expect(taskOf(JuryTurn.singNote).notes, hasLength(1));
     expect(taskOf(JuryTurn.singMelody).notes, hasLength(4));
-    expect(taskOf(JuryTurn.singScale).notes, hasLength(9));
+    expect(taskOf(JuryTurn.singRange).notes, hasLength(1));
     expect(taskOf(JuryTurn.clap).onsetsMs.first, 0);
     expect(taskOf(JuryTurn.singPiece).notes, isEmpty);
     // Heard, to tell how much lower it was; its notes are unknown as well.
@@ -137,12 +138,54 @@ void main() {
     expect((m.right, m.wrong), (3, 1));
   });
 
-  test('a scale, however slowly it is sung', () async {
-    final notes = taskOf(JuryTurn.singScale).notes;
-    var m = await mark(JuryTurn.singScale, _sing(song(notes, each: 0.45)));
-    expect((m.right, m.expected), (9, 9));
-    m = await mark(JuryTurn.singScale, _sing(song(notes, each: 1.4)));
-    expect((m.right, m.expected), (9, 9));
+  test('every note of the ladder can be told', () async {
+    for (final n in juryRangeNotes) {
+      final m = await readJuryAnswer(
+        JuryTask.of(
+          const JuryStep(JurySection.range, turn: JuryTurn.singRange).asking(n),
+        )!,
+        JuryHeard(
+          _sing(song([n], each: 0.7)),
+          _rate,
+          MeasurementSource.microphone,
+        ),
+      );
+      expect(
+        judgeRangeTake(juryHz(m as JuryMark), n).match,
+        RangeMatch.matched,
+        reason: '$n',
+      );
+    }
+  });
+
+  test('the vocal range keeps the bounds of the range test', () async {
+    final note = taskOf(JuryTurn.singRange).notes;
+    expect(rangeLadderNotes, contains(note.single));
+    for (final (off, match) in [
+      (0.0, RangeMatch.matched),
+      (0.35, RangeMatch.matched),
+      (-0.35, RangeMatch.matched),
+      // Right in the other parts of the exam, not here.
+      (0.46, RangeMatch.missed),
+      (3.0, RangeMatch.missed),
+      (12.0, RangeMatch.octaveOff),
+      (-12.0, RangeMatch.octaveOff),
+    ]) {
+      final m = await mark(
+        JuryTurn.singRange,
+        _sing(song(note, each: 0.6, off: off)),
+      );
+      expect(
+        judgeRangeTake(juryHz(m), note.single).match,
+        match,
+        reason: '$off',
+      );
+    }
+    expect(juryHz(null), isNull);
+    expect(
+      juryHz(await mark(JuryTurn.singRange, Int16List(_rate * 3))),
+      isNull,
+    );
   });
 
   test('claps: as heard, one missing, one too many', () async {
@@ -309,9 +352,9 @@ void main() {
         JuryMark(source: mic, right: right, expected: expected, extra: extra);
     final at = [
       for (final (i, s) in steps.indexed)
-        if (JuryTask.of(s) != null && !s.turn!.ownPiece) i,
+        if (JuryResult.measuredSections.contains(s.section)) i,
     ];
-    // Three each: notes, melodies, rhythms, scales.
+    // Three each: notes, melodies, rhythms.
     final full = {
       at[0]: got(1, 1),
       at[1]: got(0, 1),
@@ -319,18 +362,17 @@ void main() {
       at[3]: got(4, 4),
       at[4]: got(2, 6, extra: 2),
       at[5]: got(4, 8),
-      for (final i in at.skip(6).take(3)) i: got(6, 6),
-      for (final i in at.skip(9)) i: got(9, 9),
+      for (final i in at.skip(6)) i: got(6, 6),
     };
 
     test('each part weighs the same', () {
       final r = JuryResult(steps, full);
-      expect(at, hasLength(12));
-      expect(r.asked, 12);
-      expect(r.measured, 12);
+      expect(at, hasLength(9));
+      expect(r.asked, 9);
+      expect(r.measured, 9);
       expect(r.sections[JurySection.singleTone]!.ratio, closeTo(1 / 3, 1e-9));
       expect(r.sections[JurySection.melody]!.ratio, 0.5);
-      expect(r.overall, closeTo((1 / 3 + 0.5 + 1 + 1) / 4, 1e-9));
+      expect(r.overall, closeTo((1 / 3 + 0.5 + 1) / 3, 1e-9));
     });
 
     test('too little measured gives no percentage, never a zero', () {

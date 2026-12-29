@@ -96,10 +96,10 @@ const Yorum = (() => {
   // k: { 'Tek ses': [ölçüm…], Ezgi, Ritim, Eser, 'Ses genişliği' }, d: { tekrar, duyulmayan, kesildi, pes: { fark } }
   function hazirla(k, d = {}) {
     const K = [['Tek ses', tekSes], ['Ezgi', ezgi], ['Ritim', ritim], ['Eser', eser], ['Ses genişliği', genislik]].filter(([b]) => k[b]?.length).map(([b, f]) => f(b, k[b], b === 'Eser' ? d : undefined));
-    // Genel yüzde uygulamadaki kuralla: dört bölümün ortalaması; biri hiç ölçülmediyse ya da soruların beşte birinden çoğu ölçülemediyse yok.
-    const Y = ['Tek ses', 'Ezgi', 'Ritim', 'Ses genişliği'], p = Y.map(b => K.find(q => q.ad === b)?.yuzde ?? null), sor = Y.flatMap(b => k[b] || []), olc = sor.filter(r => r.durum === 'olculdu').length, genel = p.includes(null) || olc < sor.length * .8 ? null : ort(p);
+    // Genel yüzde uygulamadaki kuralla: tek ses, ezgi ve ritmin ortalaması (genişlik puan değildir); biri hiç ölçülmediyse ya da soruların beşte birinden çoğu ölçülemediyse yok.
+    const Y = ['Tek ses', 'Ezgi', 'Ritim'], p = Y.map(b => K.find(q => q.ad === b)?.yuzde ?? null), sor = Y.flatMap(b => k[b] || []), olc = sor.filter(r => r.durum === 'olculdu').length, genel = p.includes(null) || olc < sor.length * .8 ? null : ort(p);
     const s = K.filter(q => q.yuzde != null).sort((a, b) => b.yuzde - a.yuzde), g = [], okt = oktavFarki(k); if (okt) g.push(`Piyano bölümlerini bir oktav ${okt < 0 ? 'aşağıdan' : 'yukarıdan'} söyledin; yüzdenin düşüklüğü bundan. “Piyanonun yeri” ayarını sesine göre değiştirip yeniden gir.`); else if (s.length >= 2) { const u = s[0], a = s[s.length - 1]; if (yuzde(u.yuzde) === yuzde(a.yuzde)) g.push(a.yuzde === 1 ? 'Ölçülen bölümlerin hepsinde tam isabet var.' : `Ölçülen bölümler birbirine yakın: hepsi %${yuzde(a.yuzde)}.`); else g.push(`En güçlü bölümün ${u.ad.toLocaleLowerCase('tr')} (%${yuzde(u.yuzde)}). Önce ${a.ad.toLocaleLowerCase('tr')} üzerinde çalış (%${yuzde(a.yuzde)}).`); }
-    if (genel == null && olc) g.push(p.includes(null) ? 'Genel yüzde için tek ses, ezgi, ritim ve ses genişliğinin dördü de ölçülmeli.' : `Genel yüzde yok: ${sor.length} sorudan ${olc} tanesi ölçülebildi.`); return { genel, gorus: g, kartlar: K, tavir: tavir(Object.values(k).flat(), d), olculen: olc };
+    if (genel == null && olc) g.push(p.includes(null) ? 'Genel yüzde için tek ses, ezgi ve ritmin üçü de ölçülmeli.' : `Genel yüzde yok: ${sor.length} sorudan ${olc} tanesi ölçülebildi.`); return { genel, gorus: g, kartlar: K, tavir: tavir(Object.values(k).flat(), d), olculen: olc };
   }
   return { hazirla, ad, adOkt, yuzde, DURUM, SINIR };
 })();

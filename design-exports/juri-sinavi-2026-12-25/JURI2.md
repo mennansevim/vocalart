@@ -207,7 +207,24 @@ dikey, kamera sabit). MCP'ye bağlı hesap değişti: 40.000 kredi, 10 yarı fiy
 
 ## "Daha pesten" isteğinin yeri
 
-- Kullanıcı kararı (29 Aralık 2026): eserin başı, eser biter bitmez istenir; sonra ses alıştırması gelir. Eser hiç duyulmadıysa istenmez. Not da Eser kartındadır.
+- Kullanıcı kararı (29 Aralık 2026): eserin başı, eser biter bitmez istenir. Eser hiç duyulmadıysa istenmez. Not da Eser kartındadır.
+- **Uygulamada eser artık en sonda** (kullanıcı kararı, 29 Aralık 2026, 1.0.72 telefon denemesinden sonra): tek ses → ezgi → ritim → ses genişliği → eser →
+  kapanış. Prova sayfasında sıra eskisi gibi: ses alıştırması eserden sonra.
+
+## Uygulamada sonuç grafiği (kullanıcı isteği, 29 Aralık 2026)
+
+- Kullanıcı: "sonuç görsel grafik olarak gösterilsin. 2027 mimarisi modern ve tek seferde anlaşılır grafik olsun, detaylar yine altta yazsın".
+- Tek kart (`jury_result_chart.dart`): genel yüzdeyi saran yay, aynı 0–100 ölçeğinde üç çubuk (tek ses, ezgi, ritim), altta ayrı koyu bantta küçük klavye
+  üstünde ses genişliği ve eserin süresi. Genişlik ve eser puan olmadığı için yüzde almaz. Ölçülmeyen bölüm boş çubuk değil, içi boş çerçevedir ve
+  "ölçülmedi" yazar; %0 ayrı görünür. Hiçbir şey ölçülmediyse grafik çizilmez. Kartlardaki notlar ve ayrıntılı çizimler altta, değişmedi.
+
+## Uygulamada ses genişliği: tek tek sesler (kullanıcı kararı, 29 Aralık 2026)
+
+- Beş seslik üç dizinin yerini uygulamadaki ses aralığı testinin merdiveni aldı (`RangeLadder`): beyaz tuşlarla birer birer önce inceye, sonra kalına; her
+  seste iki deneme, ±40 sent, kendi oktavı. Kart, en kalın ve en ince sesi ve genişliği yazar. Genişlik puan değildir; genel yüzde tek ses, ezgi ve ritmin
+  ortalamasıdır. `yorum.js` de böyle hesaplar; beklenti örneklerine ses genişliği girmez. Prova sayfasında üç dizi durur.
+- **Sözler:** P08'in yalnız ilk cümlesi kullanılır ("Şimdi birlikte küçük bir ses alıştırması yapalım."); klip 2,88. saniyede, ağız kapalıyken kesildi. P09
+  uygulamadan çıktı. "Şimdi kalına iniyoruz" gibi yön sözleri yalnız ekranda yazar, seslendirilmedi.
 
 ## Piyanodaki patlama
 
@@ -337,6 +354,9 @@ bölüm 2). **Karar (kullanıcı, 29 Aralık 2026): yorumları yalnız 2. jüri 
 
 - Kullanıcı: "doğru bastığım seslerin ardından anlık reaksiyon vermeli. evet güzel işte bu, başarılı gibi"; "şarkı söyledikten sonra ağzına sağlık ya da
   teşekkürler demesi lazım". Dokuz söz ve kredi onaylandı ("Üret").
+- **Övgü öne alındı (29 Aralık 2026, telefon geri bildirimi):** Ses 0,4 sn (alkışta en uzun aradan biraz uzun, en az 0,5 sn) kesilince cevap, mikrofon hâlâ
+  açıkken ölçülür. Tamamı doğruysa sıra orada biter ve söz başlar; değilse eski bekleme süresi aynen geçer. S01–S06 kliplerinin başındaki ~0,1 sn sessizlik de
+  kesildi. Ses genişliğinde söz yalnız her dördüncü seste gelir.
 - Ses: Gökçe Deniz, `eleven_v4`, dokuz söz ikişer okunuş, 166 kredi, akış `lzZDRp2x1cifzoO0I9wy`. Hepsinin ilk okunuşu kullanıldı; seçim ölçümle
   (süre, baş ve son sessizliği, ses düzeyi), kulakla değil. İkinci okunuşlar `okuyuslar3/` içinde duruyor.
 - Yeni video üretilmedi: her piyano sorusundan sonra ekranda sakallı jüri vardır, söyleyen ekran dışındadır. Ses düzeyi öteki sözlere yaklaştırıldı

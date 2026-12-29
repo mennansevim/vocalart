@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,7 @@ import 'package:resonia/trainer/domain/trainers.dart';
 import 'package:resonia/trainer/exam/jury/jury_marks.dart';
 import 'package:resonia/trainer/exam/jury/jury_notes.dart';
 import 'package:resonia/trainer/exam/jury/jury_steps.dart';
+import 'package:resonia/trainer/koro/range_ladder.dart';
 
 import 'jury_voice.dart';
 
@@ -90,8 +92,7 @@ void main() {
         JurySection.rhythm,
         JurySection.rhythm,
         JurySection.piece,
-        for (var i = 0; i < 3; i++) JurySection.range,
-        JurySection.range,
+        JurySection.piece,
       ];
       expect(questions, hasLength(counts.length));
       for (final (i, q) in questions.indexed) {
@@ -100,7 +101,7 @@ void main() {
         final last = i == questions.length - 1;
         steps.add(switch (counts[i]) {
           _ when last => const JuryStep(
-            JurySection.range,
+            JurySection.piece,
             turn: JuryTurn.singLower,
           ),
           JurySection.singleTone => JuryStep(
@@ -118,15 +119,7 @@ void main() {
             sound: _beats(goal),
             turn: JuryTurn.clap,
           ),
-          JurySection.piece => const JuryStep(
-            JurySection.piece,
-            turn: JuryTurn.singPiece,
-          ),
-          _ => JuryStep(
-            JurySection.range,
-            sound: _notes(goal, .5),
-            turn: JuryTurn.singScale,
-          ),
+          _ => const JuryStep(JurySection.piece, turn: JuryTurn.singPiece),
         });
         final sound = q['ses'] as Map<String, dynamic>;
         readings[i] = await readJuryAnswer(
@@ -196,10 +189,30 @@ void main() {
     const JuryStep(JurySection.piece, turn: JuryTurn.singLower),
     JuryStep(
       JurySection.range,
-      sound: _notes(const [60, 62, 64, 62, 60], .5),
-      turn: JuryTurn.singScale,
+      sound: _notes(const [60], 1),
+      turn: JuryTurn.singRange,
     ),
   ];
+  double hz(num key) => 440 * pow(2, (key - 69) / 12).toDouble();
+
+  /// Climbs with a voice from [low] to [high].
+  RangeReading range(
+    int low,
+    int high, {
+    double off = 0,
+    MeasurementSource source = _mic,
+  }) {
+    var ladder = RangeLadder.start(60);
+    while (!ladder.done) {
+      final n = ladder.currentMidi;
+      ladder = ladder.record(
+        hz(n < low || n > high ? n + 3 : n + off),
+        source: source,
+      );
+    }
+    return RangeReading(ladder, source);
+  }
+
   JuryNotes notes(
     Map<int, JuryReading> readings, {
     int unheard = 0,
@@ -213,6 +226,36 @@ void main() {
     replays: replays,
   );
 
+  JuryNote width(Map<int, JuryReading> readings) =>
+      notes(readings).cards[JurySection.range]!;
+
+  test('the vocal range is told, and never counted', () async {
+    final before = notes({}), n = notes({8: range(48, 67)});
+    final card = n.cards[JurySection.range]!;
+    expect(card.measured, isTrue);
+    expect(card.percent, isNull);
+    expect(card.summary, 'Do3 – Sol4, 19 yarım ses');
+    expect(card.remarks.first, contains('en kalın Do3, en ince Sol4'));
+    expect(card.remarks.join(), isNot(contains('oktavdan')));
+    expect(card.caution, contains('genel yüzdeye katılmaz'));
+    expect(n.overall, before.overall);
+    expect(JuryResult(steps, {8: range(48, 67)}).asked, 6);
+    _sound(n);
+    Lang.en = true;
+    for (final words in _all(notes({8: range(48, 67)}))) {
+      expect(words, isNot(matches(RegExp('[ığşçöüİ]'))), reason: words);
+    }
+  });
+
+  test('a width needs two notes in their own octave, from a microphone', () {
+    for (final reading in [range(60, 60), range(48, 72, off: -12)]) {
+      final card = width({8: reading});
+      expect(card.measured, isFalse);
+      expect(card.remarks.single, contains('en az iki ses'));
+    }
+    final drawn = range(48, 67, source: MeasurementSource.synthetic);
+    expect(width({8: drawn}).measured, isFalse);
+  });
   for (final en in [false, true]) {
     test('nothing measured gives no percentage and no praise, en=$en', () {
       Lang.en = en;

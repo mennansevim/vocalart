@@ -6,6 +6,8 @@ import '../../../app/theme/resonia_theme.dart';
 import '../../../app/ui/stage_tone.dart';
 import '../../../domain/lang.dart';
 import '../../domain/music.dart' show NoteNotation, PitchClass;
+import '../../koro/range_ladder.dart';
+import '../../koro/range_visuals.dart';
 import '../../ui/kit.dart';
 import '../../ui/round_streak.dart' show ratioPercent;
 import 'jury_lines.dart';
@@ -16,6 +18,14 @@ import 'jury_steps.dart';
 
 String juryPercent(double ratio) =>
     tr('%${ratioPercent(ratio)}', '${ratioPercent(ratio)}%');
+
+/// Under an octave the fraction says little.
+String juryWidth(RangeBounds bounds) => bounds.semitones < 12
+    ? tr('${bounds.semitones} yarım ses', '${bounds.semitones} semitones')
+    : tr(
+        '${bounds.octaves.toStringAsFixed(1).replaceAll('.', ',')} oktav',
+        '${bounds.octaves.toStringAsFixed(1)} octaves',
+      );
 
 /// One part of the exam as the jury saw it. A part that was not measured
 /// says why, and keeps to one line.
@@ -77,6 +87,12 @@ class JuryNoteCard extends StatelessWidget {
               key: Key('jury_percent_${section.name}'),
               style: TT.h2.copyWith(color: colors.ink),
             ),
+          if (note.range?.bounds case final bounds?)
+            Text(
+              juryWidth(bounds),
+              key: const Key('jury_range_width'),
+              style: TT.h2.copyWith(color: colors.ink),
+            ),
         ]),
         Text(note.summary, style: TT.small),
         const SizedBox(height: 8),
@@ -86,7 +102,7 @@ class JuryNoteCard extends StatelessWidget {
           for (final words in note.remarks) _paragraph(words)
         else
           _paragraph(note.remarks.join(' ')),
-        ..._drawings(),
+        ..._drawings(colors),
         ?listen,
         if (note.caution case final words?) ...[
           const SizedBox(height: 4),
@@ -137,7 +153,7 @@ class JuryNoteCard extends StatelessWidget {
     child: Text(words, style: TT.small.copyWith(fontWeight: FontWeight.w600)),
   );
 
-  List<Widget> _drawings() {
+  List<Widget> _drawings(StageColors colors) {
     final marks = note.marks;
     switch (note.section) {
       case JurySection.singleTone:
@@ -180,18 +196,16 @@ class JuryNoteCard extends StatelessWidget {
           ),
         ];
       case JurySection.range:
+        final ladder = note.range!.ladder, bounds = ladder.bounds!;
         return [
-          JuryFold(
-            tr('Notaların tek tek yeri', 'Where each note was'),
-            children: [
-              for (final m in marks)
-                DeviationChart(
-                  asked: m.asked,
-                  tallies: m.tallies,
-                  notation: notation,
-                  cents: false,
-                ),
-            ],
+          const SizedBox(height: 6),
+          KeyboardMap(
+            low: math.max(rangeLadderNotes.first, bounds.lowMidi - 3),
+            high: math.min(rangeLadderNotes.last, bounds.highMidi + 3),
+            reached: ladder.reached,
+            notation: notation,
+            bracket: true,
+            accent: colors.ink,
           ),
         ];
       case _:
@@ -431,14 +445,10 @@ class DeviationChart extends StatelessWidget {
     required this.asked,
     required this.tallies,
     required this.notation,
-    this.cents = true,
   });
   final List<double> asked;
   final List<JuryTally> tallies;
   final NoteNotation notation;
-
-  /// Whether the cents are written under the names.
-  final bool cents;
 
   String _name(int i) => PitchClass.name(asked[i].round() % 12, notation);
 
@@ -480,7 +490,7 @@ class DeviationChart extends StatelessWidget {
         child: CustomPaint(
           size: Size(
             double.infinity,
-            _DeviationPainter.band + scaler.scale(cents ? 38 : 21),
+            _DeviationPainter.band + scaler.scale(38),
           ),
           painter: _DeviationPainter(this, _MarkInk(context), scaler),
         ),
@@ -565,7 +575,7 @@ class _DeviationPainter extends CustomPainter {
           t.hit == JuryHit.right
               ? canvas.drawCircle(Offset(x, y), 5.5, Paint()..color = ink.right)
               : ink.cross(canvas, Offset(x, y), 5);
-          if (chart.cents && t.off.abs() < 1000) {
+          if (t.off.abs() < 1000) {
             _write(
               canvas,
               DeviationChart._signed(t.off),

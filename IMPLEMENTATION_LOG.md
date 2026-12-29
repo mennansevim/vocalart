@@ -1,10 +1,31 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-29 · SINAV-JURI-01 — sonuç grafiği, tek seslerle ses genişliği, eser sonda, erken övgü (telefon geri bildirimi, commit yok)
+
+- Kullanıcı 1.0.72'yi telefonda denedi. İstekleri: şarkı en sonda; ses genişliği uygulamadaki ses aralığı testi gibi tek seslerle ölçülsün; "güzel, çok
+  iyi" gibi sözler geç geliyor; sonuç, tek seferde anlaşılan modern bir grafik olsun, ayrıntılar altta yazsın.
+- **Sıra:** karşılama → tek ses → ezgi → ritim → ses genişliği → eser → kapanış. Eserin pesten başı yine eserin hemen ardında.
+- **Ses genişliği:** beş seslik üç dizi kalktı; `RangeLadder` (dosyası değişmedi) beyaz tuşlarla birer birer çıkar, sonra iner. Her seste iki deneme,
+  ±40 sent; başka oktav erişilmiş sayılmaz. Doğru söylenen tek seslerin ortancasından başlar. "Sınırım bu" o yönü bitirir. Profildeki ses aralığı
+  yazılmaz. **Genişlik puan değil:** genel yüzde artık tek ses, ezgi ve ritmin ortalaması (önce dört bölümdü); eski sonuçlarla karşılaştırılamaz.
+- **Övgü:** cevap, ses 0,4 sn (alkışta en uzun aradan 0,15 sn fazla, en az 0,5 sn) kesilince mikrofon açıkken ölçülür. Tamamı doğruysa sıra biter ve söz
+  başlar. Eksik ya da yanlışsa eski bekleme sürer, soluk arası ezgiyi kesmez. Övgü klipleri ~0,1 sn erken konuşur. Simülatörde taklit mikrofonla son
+  sesten mikrofonun kapanmasına: tek ses ~0,5 sn, ezgi ~0,6 sn, ritim ~1,1 sn. Eski kodun beklemesi 1,1 / 1,8 / 2,6 sn artı ölçümdü.
+- **Sonuç grafiği:** `jury_result_chart.dart`: yüzdeyi saran yay, aynı ölçekte üç çubuk, ayrı koyu bantta klavye üstünde ses genişliği ve eserin süresi.
+  Ölçülmeyen bölüm boş çubuk değil, "ölçülmedi" yazan çerçevedir. Hiçbir şey ölçülmediyse eski kart. Notlar ve ayrıntılı çizimler altta.
+- P08 klibinin yalnız ilk cümlesi kaldı, P09 uygulamadan çıktı; yeni ses ya da video üretilmedi, kredi harcanmadı. Yön değişimi yalnız ekranda yazar.
+- **Denetim:** 254 jüri testi, biçim ve analiz temiz. Tam test iki parçada 3880 geçti, 16 atlandı, 2 düştü: `range_ladder_test` (paylaşım düğmesi) ve
+  `single_tone_session_test` (geç gelen ölçüm). İkisi kısa, sabit beklemelere dayanıyor, bilgisayarın yükü o sırada 60–70'ti; iki dosya tek başına üç kez
+  üst üste geçti, kodları bu işte değişmedi. Koşu, aynı klasördeki KORO-DORTSES-01 temizlik kilidini de içeriyordu. Simülatörde çizilmiş sesle iki tam sınav:
+  ilkinde (açık tema) deneme sesi 57'nin üstünü yanlışlıkla kalından söylediği için Do3–La3 ölçüldü; deneme sesi düzeltilince (koyu tema) sınırı Do3–Fa4
+  olan ses öyle ölçüldü ve bölüm 80 sn sürdü. Başka oktavın erişilmiş sayılmadığını birim testleri gösteriyor, simülatörde denenmedi.
+- **Açık:** gerçek telefon, gerçek ses, AirPods, Android, kulak ve eğitimci. Erken övgü gerçek bir odada denenmedi.
+
 ## 2026-12-29 · 1.0.72 (72) TestFlight'a yüklendi
 
 - Kullanıcı "TestFlight'a yükle" dedi. Kaynak: `koro-dort-ses` `26916b1` + çalışma klasöründeki **commit edilmemiş** değişiklikler + sürüm artışı,
   ayrı kopyada derlendi. lib, test ve assets'in git ağaç kimliği `d0d2f19260…`; aynı kod sonradan
-  `55e5b8a` ile commit edildi (push yok).
+  `55e5b8a` ile commit edildi ve dal aynı gün GitHub'a gönderildi.
 - 1.0.71'den sonra gelen: aşağıdaki SINAV-JURI-01 kaydı (oktav, üç seviye, dinleyerek teyit, sesli onay, kapı müziği). KORO-DORTSES-01 yine kapalı.
 - `verify_ios_ipa.py` geçti; 41 jüri dosyası ve kapı müziği kaynakla aynı. `Vocalart.ipa` 85644768 bayt, SHA-256
   `f2524b10265773e761d5f19d2e127a79b8cf8b7864d4fa7103110cd8b24ffb6e`; arşiviyle `build/ios/ipa-1.0.72+72/`. Geçici define dosyası silindi.
