@@ -17,9 +17,14 @@ class FakeCapture implements TakeCapture {
   var stopped = 0, cancelled = 0;
   String? vocalPath, accompanimentPath;
   Object? failStart;
+  bool failCleanup = false;
+  int started = 0;
   AudioRouteSnapshot currentRoute = const AudioRouteSnapshot.unknown();
   Completer<void>? startGate;
   Completer<void>? stopGate;
+  int routeReads = 0;
+  int? stallRouteRead;
+  final stalledRoute = Completer<AudioRouteSnapshot>();
 
   /// What the mic "heard", written on stop like a real recorder.
   Int16List recorded = Int16List(0);
@@ -31,13 +36,15 @@ class FakeCapture implements TakeCapture {
   @override
   Future<bool> requestPermission() async => true;
   @override
-  Future<AudioRouteSnapshot> route() async => currentRoute;
+  Future<AudioRouteSnapshot> route() async =>
+      ++routeReads == stallRouteRead ? stalledRoute.future : currentRoute;
   @override
   Future<int> start({
     required String vocalPath,
     String? accompanimentPath,
   }) async {
     if (failStart != null) throw failStart!;
+    started++;
     this.vocalPath = vocalPath;
     this.accompanimentPath = accompanimentPath;
     if (startGate case final pending?) await pending.future;
@@ -47,12 +54,17 @@ class FakeCapture implements TakeCapture {
   @override
   Future<void> stop() async {
     stopped++;
+    if (failCleanup) throw StateError('stop failed');
     if (stopGate case final pending?) await pending.future;
     await File(vocalPath!).writeAsBytes(encodeWav(recorded, 1000));
   }
 
   @override
-  Future<void> cancel() async => cancelled++;
+  Future<void> cancel() async {
+    cancelled++;
+    if (failCleanup) throw StateError('cancel failed');
+  }
+
   @override
   Future<void> close() async {}
 }
@@ -79,6 +91,28 @@ void main() {
     maxSeconds: 600,
     render: accompanied ? () async => part() : null,
   );
+
+  for (final stallAt in [1, 2]) {
+    test('quartet times out a stalled route probe (read=$stallAt)', () async {
+      final audio = FakeCapture()..stallRouteRead = stallAt;
+      final take = TakeController(
+        capture: audio,
+        workDirectory: dir,
+        maxSeconds: 600,
+        expectedRoute: audio.currentRoute,
+      );
+      addTearDown(take.dispose);
+      await take.begin().timeout(const Duration(seconds: 6));
+      expect(audio.started, stallAt - 1);
+      expect(take.phase, TakePhase.interrupted);
+      expect(audio.cancelled, stallAt - 1);
+      expect(take.dryVoice, isNull);
+      expect(audio.stalledRoute.isCompleted, isFalse);
+      audio.stalledRoute.complete(audio.currentRoute);
+      await pumpEventQueue();
+      expect(take.phase, TakePhase.interrupted);
+    });
+  }
 
   for (final reportsInterruption in [false, true]) {
     test(
@@ -152,6 +186,36 @@ void main() {
       expect(await File(take.resultPath).exists(), isFalse);
     },
   );
+
+  for (final interrupted in [false, true]) {
+    test(
+      'quartet locks after unconfirmed capture cleanup (interrupt=$interrupted)',
+      () async {
+        final take = TakeController(
+          capture: capture,
+          workDirectory: dir,
+          maxSeconds: 600,
+          expectedRoute: capture.currentRoute,
+        );
+        addTearDown(take.dispose);
+        await take.begin();
+        capture.failCleanup = true;
+        if (interrupted) {
+          capture.events.add(TakeInterruption.focusLost);
+          await pumpEventQueue();
+        } else {
+          await take.finish();
+        }
+        expect(take.phase, TakePhase.failed);
+        expect(take.cleanupFailed, isTrue);
+        expect(take.dryVoice, isNull);
+        capture.failCleanup = false;
+        await take.begin();
+        expect(capture.started, 1);
+        expect(take.phase, TakePhase.failed);
+      },
+    );
+  }
 
   test('an accompanied take plays the render and joins the voice', () async {
     final take = controller();

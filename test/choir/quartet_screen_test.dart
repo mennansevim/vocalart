@@ -1,5 +1,6 @@
 // KORO-DORTSES-01 slice 1 on screen: set up, consent, sing (a made-up voice
 // through a fake capture), the trial score, and the four switches.
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -35,10 +36,14 @@ const _map = {
 
 /// Hears [sing] instead of a microphone.
 class _Capture extends FakeCapture {
-  _Capture(super.output, this.sing, this.onPermission);
+  _Capture(super.output, this.sing, this.onPermission, this.pendingRoute);
   final Int16List Function() sing;
   final VoidCallback onPermission;
+  final Future<AudioRouteSnapshot>? Function() pendingRoute;
   late String _path;
+
+  @override
+  Future<AudioRouteSnapshot> route() => pendingRoute() ?? super.route();
 
   @override
   Future<bool> requestPermission() async {
@@ -66,6 +71,7 @@ void main() {
   var output = AudioRouteKind.wired;
   late Int16List Function() sing;
   VoidCallback? onPermission;
+  Completer<AudioRouteSnapshot>? stalledRoute;
 
   Int16List voice(
     ChoirPart part, {
@@ -90,6 +96,7 @@ void main() {
   setUp(() async {
     output = AudioRouteKind.wired;
     onPermission = null;
+    stalledRoute = null;
     lab = await ChoirLab.open();
     lab.work.migrated = true;
     store = await lab.phone('sef');
@@ -127,8 +134,12 @@ void main() {
     bundles: ChoirBundles(store, () async => lab.tmp),
     files: FakeFiles(),
     newPlayer: FakePlayer.new,
-    newCapture: () =>
-        _Capture(() => output, () => sing(), () => onPermission?.call()),
+    newCapture: () => _Capture(
+      () => output,
+      () => sing(),
+      () => onPermission?.call(),
+      () => stalledRoute?.future,
+    ),
     workDirectory: () async => lab.tmp,
     child: MaterialApp(
       theme: trainerTheme(),
@@ -315,6 +326,44 @@ void main() {
       expect(key('quartet_keep'), findsNothing);
     },
   );
+
+  testWidgets('a stalled route blocks capture even with confirmed headphones', (
+    tester,
+  ) async {
+    tall(tester);
+    output = AudioRouteKind.unknown;
+    await setUpQuartet(tester);
+    await tap(tester, 'quartet_next');
+    await wait(tester, key('quartet_consent'));
+    await tap(tester, 'quartet_consent');
+    await wait(tester, key('quartet_confirm_headphones'));
+    await tap(tester, 'quartet_confirm_headphones');
+    var permissions = 0;
+    onPermission = () => permissions++;
+    final oldCheck = stalledRoute = Completer<AudioRouteSnapshot>();
+    await tap(tester, 'quartet_start');
+    await tester.pump(const Duration(seconds: 2));
+    await wait(tester, key('quartet_check_route'));
+    expect(permissions, 0);
+    expect(key('take_stop'), findsNothing);
+    expect(tester.widget<BigButton>(key('quartet_start')).onPressed, isNull);
+
+    oldCheck.complete(
+      const AudioRouteSnapshot(
+        input: AudioRouteKind.builtIn,
+        output: AudioRouteKind.wired,
+      ),
+    );
+    await tester.pump();
+    expect(tester.widget<BigButton>(key('quartet_start')).onPressed, isNull);
+
+    stalledRoute = null;
+    output = AudioRouteKind.wired;
+    await tap(tester, 'quartet_check_route');
+    await wait(tester, key('take_route_ready'));
+    expect(tester.widget<BigButton>(key('quartet_start')).onPressed, isNotNull);
+    expect(permissions, 0);
+  });
 
   testWidgets('no consent, no recording; the speaker blocks it too', (
     tester,

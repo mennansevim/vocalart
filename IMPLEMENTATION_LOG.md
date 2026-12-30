@@ -1,5 +1,25 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-30 — KORO-DORTSES-01 kayıt öncesi ses çıkışı kontrolü
+
+- Dört ses ayar ekranında yanıt vermeyen çıkış sorgusu iki saniyede
+  sonlanır. Önceki kulaklık onayı süre aşımını geçersiz kılmaz;
+  mikrofon izni istenmez. Geç gelen yanıt, açık bir yeniden kontrolün
+  yerini tutmaz. Ödev kaydı ve yayın bayrağı değişmedi.
+- 30 hedefli widget/denetleyici testi, biçim ve statik analiz geçti.
+  Sahte çıkış ile sınandı; gerçek iOS ve Android telefon, kulaklık ve
+  eğitimcinin dinleme kabulü açık.
+
+## 2026-12-30 — KORO-DORTSES-01 yanıt vermeyen ses yolu sorgusu
+
+- Dört ses kayıt denetleyicisi ses yolu sorgusuna iki saniye sınır
+  uygular. Süre aşımı, önceki yol bilinmiyor olsa da reddedilir.
+  Açılmış mikrofon ve eşlik için iptal çağrılır; inceleme açılmaz.
+  Bu sınır yerel ayar ekranındaki sorguyu veya ödev kaydını değiştirmez.
+- Açılış öncesi/sonrası geciken sahte sorgular dahil 51 hedefli test,
+  biçim ve statik analiz geçti. Fiziksel kaynak kapanışı ve tam paket
+  bu koşuda doğrulanmadı.
+
 ## 2026-12-30 · SINAV-HAVUZ-01 — konservatuvar denemesinde zorluk dereceli soru havuzu
 
 - Kullanıcı: "hep aynı sorular gelmesin, bir havuz olsun, zorluk derecelerine göre random sorular gelsin".
@@ -55,6 +75,14 @@
   ilkinde (açık tema) deneme sesi 57'nin üstünü yanlışlıkla kalından söylediği için Do3–La3 ölçüldü; deneme sesi düzeltilince (koyu tema) sınırı Do3–Fa4
   olan ses öyle ölçüldü ve bölüm 80 sn sürdü. Başka oktavın erişilmiş sayılmadığını birim testleri gösteriyor, simülatörde denenmedi.
 - **Açık:** gerçek telefon, gerçek ses, AirPods, Android, kulak ve eğitimci. Erken övgü gerçek bir odada denenmedi.
+
+## 2026-12-29 — KORO-DORTSES-01 kaynak kapatma hatası
+
+- Dört ses kaydı durdurma veya iptal hatasında oturumu kilitler;
+  inceleme ve yeni kayıt açılmaz. Kesinti sırasında yinelenen
+  bitirme komutu engellenir. Ekran çıkıp yeniden açmayı söyler.
+- İki sahte kapatma hatası dahil 60 hedefli test, biçim ve statik
+  analiz geçti. Tam paket ve fiziksel ses kaynakları doğrulanmadı.
 
 ## 2026-12-29 · 1.0.72 (72) TestFlight'a yüklendi
 

@@ -2,9 +2,23 @@
 
 **Güncelleme:** 2026-10-11. Bu dosya uygulanmış altyapıyı ve henüz uygulanmamış cihaz işlerini ayırır.
 
+**2026-12-30 — KORO-DORTSES-01 kayıt öncesi çıkış kontrolü:** Sahte
+ses çıkışı sorgusunu yanıtsız bırak. İki saniye sonra, kulaklık daha
+önce onaylanmış olsa bile izin istenmemeli; geciken yanıt kayıt
+düğmesini açmamalı. Elle yeniden kontrol başarılıysa kayıt açılabilir.
+Bu, gerçek kulaklık ve cihaz doğrulaması değildir.
+
+**2026-12-30 — KORO-DORTSES-01 ses yolu zaman aşımı:** Kayıt
+açılışında yol yanıtı gecikirse kayıt/sonuç görünmemeli; kaynak
+kapatılmalı. İki sahte sorguyla sınandı; telefon ve kulaklık açık.
+
 **2026-12-30 — SINAV-HAVUZ-01 yeni sınav soruları:** Gerçek telefonda art arda üç jüri sınavı: ezgi ve ritimler değişmeli, uygulama kapatılıp
 açılınca da aynıları gelmemeli. Yeni noktalı ve senkoplu ritimlerde alkış, 5/8 kalıplarda art arda iki sekizlik ayrı duyulmalı. Çizilmiş sesle sınandı;
 gerçek ses, kulak ve eğitimci açık.
+
+**2026-12-29 — KORO-DORTSES-01 kapatma hatası:** Durdurma veya
+iptal başarısızsa aynı ekranda yeni kayıt açılamamalı. Sahte kaynakta
+sınandı; fiziksel telefonda ekrandan çıkışta kaynakların serbest kalması açık.
 
 **2026-12-29 — KORO-DORTSES-01 kapanışta kesinti:** Kaydı bitirirken
 ses odağı kaybolursa inceleme veya yüzde açılmamalı. Yol imzası aynı

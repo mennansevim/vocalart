@@ -46,6 +46,8 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
   TakeController? _take;
   Directory? _dir;
   RouteAdvice? _route;
+  var _routeTimedOut = false;
+  var _checkingRoute = false;
   var _headphonesConfirmed = false;
   var _denied = false;
   var _guided = false;
@@ -120,20 +122,30 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
     if (ok != true && mounted) Navigator.of(context).pop();
   }
 
-  Future<AudioRouteSnapshot> _checkRoute() async {
-    var route = const AudioRouteSnapshot.unknown();
+  Future<AudioRouteSnapshot?> _checkRoute() async {
+    if (_checkingRoute) return null;
+    setState(() => _checkingRoute = true);
+    AudioRouteSnapshot? route;
     try {
-      route = await _capture.route();
-    } catch (_) {}
+      route = await _capture.route().timeout(const Duration(seconds: 2));
+    } on TimeoutException {
+      // A stalled check is not an unknown route the singer can confirm.
+    } catch (_) {
+      route = const AudioRouteSnapshot.unknown();
+    }
     if (mounted) {
       setState(() {
-        _route = adviseRoute(route);
+        _checkingRoute = false;
+        _routeTimedOut = route == null;
+        _route = route == null ? null : adviseRoute(route);
       });
     }
     return route;
   }
 
-  bool get _canRecord => _allowsRecord(_route);
+  bool get _cleanupFailed => _take?.cleanupFailed ?? false;
+  bool get _canRecord =>
+      !_cleanupFailed && !_checkingRoute && _allowsRecord(_route);
 
   bool _allowsRecord(RouteAdvice? advice) => switch (advice) {
     RouteAdvice.ready || RouteAdvice.bluetoothDelay => true,
@@ -142,12 +154,16 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
   };
 
   Future<void> _start() async {
-    if (_starting) return;
+    if (_starting || _cleanupFailed) return;
     setState(() => _starting = true);
     try {
       // The last singer may have taken their headphones with them.
       final expectedRoute = await _checkRoute();
-      if (!mounted || !_allowsRecord(adviseRoute(expectedRoute))) return;
+      if (!mounted ||
+          expectedRoute == null ||
+          !_allowsRecord(adviseRoute(expectedRoute))) {
+        return;
+      }
       if (!await _capture.requestPermission()) {
         if (mounted) setState(() => _denied = true);
         return;
@@ -370,8 +386,10 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
   Widget _setup(CT text, TakePhase phase) {
     final advice = _route;
     final notices = [
+      if (_routeTimedOut) text.quartetRouteTimedOut,
       if (phase == TakePhase.interrupted) text.interrupted,
-      if (phase == TakePhase.failed) text.takeFailed,
+      if (phase == TakePhase.failed)
+        _cleanupFailed ? text.quartetCleanupFailed : text.takeFailed,
       if (_denied) text.micDenied,
     ];
     return ChoirPage(
@@ -411,12 +429,12 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
               child: Text(text.headphonesOn),
             ),
           ),
-        if (advice == RouteAdvice.speaker)
+        if (advice == RouteAdvice.speaker || _routeTimedOut)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: OutlinedButton.icon(
               key: const Key('quartet_check_route'),
-              onPressed: _checkRoute,
+              onPressed: _checkingRoute ? null : _checkRoute,
               icon: const Icon(Ic.refreshCw, size: 18),
               label: Text(text.checkAgain),
             ),

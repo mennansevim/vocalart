@@ -14,6 +14,10 @@ extension QuartetText on CT {
     'Aynı telefona sırayla söyleyin, sonra birlikte dinleyin',
     'Sing into one phone in turn, then listen together',
   );
+  String get quartetRouteTimedOut => _(
+    'Ses çıkışı kontrolü yanıt vermedi. Kulaklığı kontrol edip tekrar dene.',
+    'The audio output check did not respond. Check your headphones and try again.',
+  );
 
   // Setting up
   String get quartetIntro => _(
@@ -170,6 +174,10 @@ extension QuartetText on CT {
   String get scoreBroke => _(
     'Kayıt hazır ama puan hesaplanamadı.',
     'The recording is ready but could not be scored.',
+  );
+  String get quartetCleanupFailed => _(
+    'Ses kaynağının kapandığı doğrulanamadı. Kayıt ekranından çıkıp yeniden aç.',
+    'Audio cleanup could not be confirmed. Exit and reopen the recording screen.',
   );
 
   // Result

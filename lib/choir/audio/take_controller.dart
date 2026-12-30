@@ -49,6 +49,8 @@ class TakeController extends ChangeNotifier {
 
   /// Why the last attempt failed, for logs and tests; never shown as is.
   Object? failure;
+  bool get cleanupFailed => _cleanupFailed;
+  bool _cleanupFailed = false;
 
   /// How the correction slider reads: ms the voice is moved earlier.
   int alignmentMs = 0;
@@ -60,6 +62,7 @@ class TakeController extends ChangeNotifier {
   static const levelHistory = 46;
 
   static const alignmentRangeMs = 500;
+  static const _routeDeadline = Duration(seconds: 2);
 
   RenderedPart? _part;
   int _lagMs = 0;
@@ -104,6 +107,7 @@ class TakeController extends ChangeNotifier {
 
   /// Renders first so singing starts on time, then opens the mic.
   Future<void> begin() async {
+    if (_cleanupFailed) return;
     if (phase != TakePhase.idle &&
         phase != TakePhase.review &&
         phase != TakePhase.interrupted &&
@@ -155,7 +159,7 @@ class TakeController extends ChangeNotifier {
           interruption ??= TakeInterruption.routeChanged;
           await _stopWatching();
           startAttempted = false;
-          await capture.cancel();
+          await _checkedCleanup(capture.cancel);
           if (epoch == _epoch) _set(TakePhase.interrupted);
           return;
         }
@@ -173,7 +177,7 @@ class TakeController extends ChangeNotifier {
       if (expectedRoute != null && startAttempted) {
         // Startup may fail after acquiring the microphone.
         try {
-          await capture.cancel();
+          await _checkedCleanup(capture.cancel);
         } catch (cleanupError) {
           failure = cleanupError;
         }
@@ -182,12 +186,25 @@ class TakeController extends ChangeNotifier {
     }
   }
 
+  Future<void> _checkedCleanup(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (_) {
+      if (expectedRoute != null) _cleanupFailed = true;
+      rethrow;
+    }
+  }
+
   Future<bool> _sameRoute() async {
     final expected = expectedRoute;
     if (expected == null) return true;
     AudioRouteSnapshot actual;
     try {
-      actual = await capture.route();
+      actual = await capture.route().timeout(_routeDeadline);
+    } on TimeoutException {
+      // A stalled probe cannot verify continuity, even if the initial
+      // route was unknown. In particular, do not hold the microphone open.
+      return false;
     } catch (_) {
       actual = const AudioRouteSnapshot.unknown();
     }
@@ -217,11 +234,19 @@ class TakeController extends ChangeNotifier {
       return;
     }
     if (phase != TakePhase.recording) return;
-    _epoch++;
+    final epoch = ++_epoch;
     interruption = reason;
-    await _stopWatching();
-    await capture.cancel();
-    _set(TakePhase.interrupted);
+    _set(TakePhase.mixing);
+    try {
+      await _stopWatching();
+      if (epoch != _epoch) return;
+      await _checkedCleanup(capture.cancel);
+      if (epoch == _epoch) _set(TakePhase.interrupted);
+    } catch (e) {
+      if (epoch != _epoch) return;
+      failure = e;
+      _set(TakePhase.failed);
+    }
   }
 
   /// The singer stopped, or the piece ended.
@@ -235,7 +260,7 @@ class TakeController extends ChangeNotifier {
       try {
         if (!_finishingCapture) await _stopWatching();
         if (epoch != _epoch) return;
-        await capture.stop();
+        await _checkedCleanup(capture.stop);
         sameRoute = expectedRoute == null || await _sameRoute();
       } finally {
         if (_finishingCapture) {

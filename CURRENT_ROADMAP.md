@@ -1,5 +1,10 @@
 # Resonia — Current Roadmap
 
+**2026-12-30 — KORO-DORTSES-01 ses yolu zaman aşımı:** Kayıt
+denetleyicisi ses yolu yanıtını en çok iki saniye bekler. Açılış
+sonrası yanıt gelmezse kayıt iptal edilir; geç yanıt denemeyi
+canlandırmaz. 51 hedefli test geçti; fiziksel cihaz kabulü açık.
+
 **2026-12-30 — SINAV-HAVUZ-01 konservatuvar denemesinde soru havuzu (kodlandı):** Jüri sınavı, ezgi ve ritim istasyonları soruları üç
 zorluk derecesine ayrılmış ortak havuzdan rastgele çeker (122 ezgi, 55 ritim). Tek ses istasyonu derece ayırmadan, sesin rahat aralığından rastgele bir
 nota sorar. Sorulanlar telefonda hatırlanır, bir derecenin soruları bitmeden aynısı gelmez. **Açık:** yeni sorular eğitimci onayı bekleyen taslak; kulak ve
@@ -11,6 +16,10 @@ kaydında temizlik kilidi (kodu henüz commit edilmedi). Telefon denemesi açık
 **2026-12-29 — SINAV-JURI-01 üçüncü telefon geri bildirimi (TestFlight 1.0.73'te):** Sonuç tek kartta grafik; ses genişliği tek seslerle, uygulamadaki
 ses aralığı testinin kurallarıyla ölçülür ve puana girmez; eser en sonda; övgü cevabın hemen ardından. Yapay sesle ve simülatörde denendi. **Açık:**
 gerçek telefonda övgünün zamanı ve erken bitirme, gerçek sesle merdiven, kulak, eğitimci, AirPods, Android.
+
+**2026-12-29 — KORO-DORTSES-01 temizlik kilidi:** Mikrofon veya eşlik
+kapatılamazsa dört ses ekranı yeni kaydı engeller ve çıkıp yeniden
+açmayı söyler. 60 hedefli test geçti; fiziksel cihaz ve yayın kapısı açık değil.
 
 **2026-12-29 — 1.0.72 (72) TestFlight'a yüklendi:** Jüri sınavında oktav takibi, üç seviye, "Dinle ve karşılaştır", sesli onay ve teşekkür, kapı
 müziği. Kod sonradan `55e5b8a` olarak commit edildi. Telefon denemesi açık; App Store incelemesine gönderilmedi.
@@ -48,6 +57,10 @@ yanlış, başka oktav, eksik ve fazla sayısını gösterir. Eser söylenirken 
 yüzde verilmez, yalnız duraklar, uzun seslerdeki oynama ve aralık yazılır. "Deneme" etiketlidir, saklanmaz. Yalnız
 yapay sesle sınandı. **Açık:** gerçek telefon ve ses, eğitimci, eserin notalarının kaynağı. **Yayımdan önce:**
 sitedeki "Puansız deneme sınavı" cümlesi değişmeli.
+
+**2026-12-30 — KORO-DORTSES-01 kayıt öncesi ses çıkışı:** Yanıt
+vermeyen çıkış kontrolü iki saniyede sonlanır. Mikrofon izni
+istenmez; kayıt için çıkış yeniden kontrol edilir. Cihaz kabulü açık.
 
 **2026-12-29 — KORO-DORTSES-01 kayıt ses yolu:** Dört ses önizlemesi
 izin öncesindeki ses yolunu kayıt açılmadan ve kapandıktan sonra
