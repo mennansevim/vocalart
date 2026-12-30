@@ -13,6 +13,11 @@ Telefon denemesi açık; App Store incelemesine gönderilmedi.
 **2026-12-30 — SINAV-BUGUN-01 deneme Bugün'ün en üstünde (TestFlight 1.0.74'te):** Konservatuvar denemesi, sınav hedefi seçili olmasa da herkese, "Bugün"
 başlığının hemen altında tek ve sade bir düğme olarak görünür (kullanıcı kararı). **Açık:** telefon.
 
+**2026-12-30 — 2/3/4 ses kayıt notaları hazır:** Kayıtları kullanıcının müzisyen arkadaşı piyanoda çalacak. 69 akorun porteli
+listesi `docs/product/AKOR_KAYIT_NOTALARI_2026-12-30_v2.pdf` (20 iki ses, 28 üç ses, 21 dört ses; S8–S9 paketi 21–36). Müzisyen geri
+bildirimiyle geniş akorlar çıktı, La3'ün altına inenler bir oktav yukarı alındı (en kalın Sol3, üç kayıt). **Açık:** kayıtların kendisi, çalan
+kişinin kullanım ve dağıtım izni, eğitimci onayı. 2/3/4 ses kapalı kalır.
+
 **2026-12-30 — KORO-DORTSES-01 ses yolu zaman aşımı:** Kayıt
 denetleyicisi ses yolu yanıtını en çok iki saniye bekler. Açılış
 sonrası yanıt gelmezse kayıt iptal edilir; geç yanıt denemeyi

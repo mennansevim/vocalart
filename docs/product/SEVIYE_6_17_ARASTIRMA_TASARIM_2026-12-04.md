@@ -228,12 +228,12 @@ S13 maj7 ×2; 11–12 → S13 min7 ×2; 13–15 → Sol7 çevrimleri, ek pratik;
 |---|---|---|---|---|
 | 1 | 3 | Do eksik | Do4 – Mi♭4 – Sol♭4 | Do minör ↔ Do eksik aynı kök (program kural 11) |
 | 2 | 3 | Mi eksik | Mi4 – Sol4 – Si♭4 | Eksik için 4. kök |
-| 3 | 3 | Sol artık | Sol3 – Si3 – Re♯4 | Artık için 3. kök |
+| 3 | 3 | Sol artık | Sol4 – Si4 – Re♯5 | Artık için 3. kök |
 | 4 | 3 | Re artık | Re4 – Fa♯4 – La♯4 | Artık için 4. kök |
 | 5 | 3 | Sol majör, 1. çevrim | Si3 – Re4 – Sol4 | Majör 1. çevrim 3. kök |
 | 6 | 3 | Fa majör, 2. çevrim | Do4 – Fa4 – La4 | Majör 2. çevrim 3. kök |
 | 7 | 3 | Re minör, 1. çevrim | Fa4 – La4 – Re5 | Minör 1. çevrim 2. kök |
-| 8 | 3 | Mi minör, 1. çevrim | Sol3 – Si3 – Mi4 | Minör 1. çevrim 3. kök |
+| 8 | 3 | Mi minör, 1. çevrim | Sol4 – Si4 – Mi5 | Minör 1. çevrim 3. kök |
 | 9 | 3 | Re minör, 2. çevrim | La3 – Re4 – Fa4 | Minör 2. çevrim 2. kök |
 | 10 | 3 | Mi minör, 2. çevrim | Si3 – Mi4 – Sol4 | Minör 2. çevrim 3. kök |
 | 11 | 4 | Sol majör 7 | Sol3 – Si3 – Re4 – Fa♯4 | Maj7 için 3. kök |
@@ -245,6 +245,10 @@ S13 maj7 ×2; 11–12 → S13 min7 ×2; 13–15 → Sol7 çevrimleri, ek pratik;
 Toplam **73 kayıt** (58 + 15). Eksik 7 (°7) simetriktir; on iki tonda
 yalnız üç farklı °7 ses kümesi vardır. Si °7, Do♯ °7 ve Do °7 bu üç kümenin
 her birinden birer tanedir; böylece °7 havuzu tam kapsanır.
+
+**2026-12-30:** 58'lik listeden dört geniş akor çıktı, La3'ün altına inenler
+bir oktav yukarı alındı; güncel toplam **69** (54 + 15). Yukarıdaki dağılımda
+geniş pozisyon kayıtları (3 sesli 19–20, 4 sesli 4–5) artık yok.
 
 **Yürüyüş ve kadans kayıtları (K3, K4 kararına bağlı):** kadans bağlamı
 kayda dayanacaksa I–IV–V–I, 7 tonda (Do, Re, Mi, Fa, Sol, La, Si♭) = 7

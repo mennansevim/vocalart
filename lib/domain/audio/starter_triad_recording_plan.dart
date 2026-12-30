@@ -5,8 +5,8 @@ import 'reviewed_chord_recording_manifest.dart';
 /// This list is planning metadata, not clearance or a playable catalog.
 const starterTriadTargets = <String, List<int>>{
   '3-notes/C4-E4-G4.wav': [60, 64, 67],
-  '3-notes/F3-A3-C4.wav': [53, 57, 60],
-  '3-notes/G3-B3-D4.wav': [55, 59, 62],
+  '3-notes/F4-A4-C5.wav': [65, 69, 72],
+  '3-notes/G4-B4-D5.wav': [67, 71, 74],
   '3-notes/D4-Fs4-A4.wav': [62, 66, 69],
   '3-notes/A3-C4-E4.wav': [57, 60, 64],
   '3-notes/D4-F4-A4.wav': [62, 65, 69],
@@ -18,7 +18,7 @@ const starterTriadTargets = <String, List<int>>{
   '3-notes/F4-A4-Cs5.wav': [65, 69, 73],
   '3-notes/C4-Eb4-Gb4.wav': [60, 63, 66],
   '3-notes/E4-G4-Bb4.wav': [64, 67, 70],
-  '3-notes/G3-B3-Ds4.wav': [55, 59, 63],
+  '3-notes/G4-B4-Ds5.wav': [67, 71, 75],
   '3-notes/D4-Fs4-As4.wav': [62, 66, 70],
 };
 

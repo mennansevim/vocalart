@@ -67,6 +67,22 @@
   16 atlandı, 1 düştü (`works_screens_test`; bilgisayar yük altındaydı), o dosya tek başına 12/12 geçti. Biçim ve analiz temiz.
 - **Açık:** gerçek telefon. Açık ve koyu görünüme, 320 ve 390 genişliğe, iki kat yazıya test çiziminde bakıldı.
 
+## 2026-12-30 — 2/3/4 ses kayıtları için porteli nota PDF'i
+
+- `docs/product/AKOR_KAYIT_NOTALARI_2026-12-30_v2.pdf`: 54 kayıtlık liste
+  ve onaylı 15 ek, sol anahtarında, dosya adlarıyla; toplam 69. Kadans ve
+  yürüyüş kayıtları ile S5–S6 kataloğu dışarıda.
+- İlk sürüm 73 akordu. Müzisyen geri bildirimi: La3'ün altına inilmesin,
+  en fazla Sol3; geniş akor sınavda pek sorulmaz. Dört geniş akor çıktı.
+  La3'ün altına inenler bir oktav yukarı alındı; bir oktav yukarıda Mi5'i
+  aşacak üç dört sesli akor Sol3'te kaldı.
+- `starterTriadTargets` içinde üç dosya değişti: `F4-A4-C5`, `G4-B4-D5`,
+  `G4-B4-Ds5`. Eski adlarla gelen kayıt ön kontrolden geçmez.
+- Akor adı, yarım ses örüntüsü ve dosya adı betikle karşılaştırıldı.
+  Dizilen notanın MIDI çıktısı 69 akorda listeyle eşleşti. Akor paketine
+  bağlı testler, biçim ve analiz geçti; tam test koşulmadı. Kayıt, izin ve
+  eğitimci onayı yok; yer tutucular kapalı.
+
 ## 2026-12-30 — KORO-DORTSES-01 kayıt öncesi ses çıkışı kontrolü
 
 - Dört ses ayar ekranında yanıt vermeyen çıkış sorgusu iki saniyede
