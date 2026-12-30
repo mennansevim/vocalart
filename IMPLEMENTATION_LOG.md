@@ -1,5 +1,28 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-30 · SINAV-HAVUZ-01 — konservatuvar denemesinde zorluk dereceli soru havuzu
+
+- Kullanıcı: "hep aynı sorular gelmesin, bir havuz olsun, zorluk derecelerine göre random sorular gelsin".
+- **Neden hep aynıydı:** tek ses istasyonu her seferinde orta Do'yu soruyordu. Alkış istasyonu öğrencinin alıştırma seviyesindeki tek kalıbı, ezgi
+  istasyonu o seviyenin beş ezgisinden birini çalıyordu. Jüride seviye başına 5–10 ezgi, 3–4 ritim vardı ve sorulanlar ekran kapanınca unutuluyordu:
+  2000 çekilişte, yeni açılan sınavların %81'inde bir önceki sınavdan en az bir ezgi ya da ritim yeniden geldi.
+- **Havuz:** `lib/trainer/exam/exam_pool.dart`. Ezgi 38 / 43 / 41 (4, 6, 8 nota; adım ve üçlü → beşliye kadar atlama → en az bir dörtlü, en çok
+  oktav; majör ve minör; 1, 3, 5 ya da 8'de biter). Ritim 16 / 25 / 14 (5–7 vuruş; 8–10 vuruş, noktalı ve senkoplu; 5/8). Tek ses: sesin ortasından
+  dışa doğru üç halka. Jürinin sözleri ("biraz daha uzunu", "en uzunu", "beş sekizlik") sınırları belirledi; yeni ses ya da video yok. Aynı aralıklarla
+  duyulan iki ezgi yok (testte biri bulundu, çıkarıldı). Sorular uygulama için yazıldı, bir sınavdan ya da şarkıdan alınmadı.
+- **Seçim:** her dereceden rastgele, önce hiç sorulmamışlardan; hepsi sorulunca en eski üçte birden. `TrainerStore.examAsked` yalnız soru adlarını
+  tutar (en çok 400), cevap ya da sonuç tutmaz; soru duyulunca yazılır, kapıdan dönmek soru harcamaz. "Yeniden gir" de aynı listeyi kullanır.
+- **Sonuç:** taklit 200 öğrenci × 60 sınavda bir önceki sınavdan hiç ezgi ya da ritim gelmedi; en erken dönüş 10 sınav sonra (en küçük havuz 5/8).
+- **İstasyonlar:** tek ses istasyonu tek soru sorduğu için derece ayırmaz, üç halkanın hepsinden bir nota çeker; ezgide doğru cevaptan sonra bir üst
+  derece, "Başka ezgi"de aynı derece; ritimde kolaydan zora üç kalıp. Sınavda geçilen soru artık alıştırma seviyesini açmaz (altı notalık bir sınav ezgisi
+  yeni başlayanı 11. seviyeye atlatırdı). "Denemedeki ezgide zor geçişi çalış" havuz ezgisini tanır. Alıştırma ve derslerdeki tek ses ekranı değişmedi,
+  yine orta Do'yu sorar.
+- Alıştırma merdivenleri, düello ve sıralama içerikleri değişmedi. Tolerans, yanlış oktav kuralı ve puan hesabı aynı.
+- **Denetim:** tam test parçalar hâlinde: 3895 geçti, 16 atlandı, 3 düştü (`works_screens_test` iki, `range_ladder_test` bir test; bilgisayar çok
+  yüklüydü). Düşen iki dosya tek başına yeniden koşuldu, 34 testin hepsi geçti. Biçim ve analiz temiz. Havuzdaki her ezgi iki çeşit çizilmiş sesle (düz,
+  vibratolu; geçici denetim), her ritim üç hızda çizilmiş alkışla doğru verildiğinde tam doğru okundu.
+- **Açık:** eğitimci onayı (sorular ve zorluk sırası), kulak, gerçek ses ve telefon. Uygulama simülatörde açılıp denenmedi.
+
 ## 2026-12-29 · 1.0.73 (73) TestFlight'a yüklendi
 
 - Kullanıcı "TestFlight'a yükle" dedi. Kaynak: `koro-dort-ses` `038ea46` + çalışma klasöründeki **commit edilmemiş** KORO-DORTSES-01 temizlik kilidi

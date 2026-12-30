@@ -179,15 +179,16 @@ void main() {
     fail('no summary');
   }
 
-  testWidgets('door to summary leaves nothing behind', (tester) async {
+  testWidgets('only what was asked is kept, no answer and no result', (
+    tester,
+  ) async {
     await show(tester);
     expect(key('jury_draft_label'), findsOneWidget);
     expect(key('jury_chords_wait'), findsOneWidget);
     store.save();
     await tester.pump();
-    final before = jsonEncode(disk.document);
-    var changes = 0;
-    store.addListener(() => changes++);
+    final before = {...disk.document!};
+    expect(store.examAsked, isEmpty, reason: 'nothing is used up at the door');
     var open = 0;
     await sitThrough(
       tester,
@@ -233,10 +234,15 @@ void main() {
     expect(key('jury_practise_melody'), findsNothing);
     expect(tester.widget(key('jury_close')), isA<BigButton>());
 
-    expect(changes, 0);
-    store.save();
-    await tester.pump();
-    expect(jsonEncode(disk.document), before);
+    final asked = [
+      for (final id in store.examAsked)
+        if (!id.startsWith('exam-note-')) id,
+    ];
+    expect(store.examAsked, hasLength(9));
+    expect(asked, hasLength(6));
+    expect(disk.document!['examAsked'], store.examAsked);
+    before['examAsked'] = store.examAsked;
+    expect(jsonEncode(disk.document), jsonEncode(before));
     expect(await history.load(), isEmpty);
 
     final stopping = piano.stopping = Completer<void>();

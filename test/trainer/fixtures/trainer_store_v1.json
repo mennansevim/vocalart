@@ -65,6 +65,7 @@
   "rhythmEchoLevel": 3,
   "wrongNoteLevel": 2,
   "clapLevel": 5,
+  "examAsked": ["exam-note-60", "exam-M1231", "exam-eeqqq"],
   "clapLook": "rings",
   "passPercent": 80,
   "package": "music-intro",

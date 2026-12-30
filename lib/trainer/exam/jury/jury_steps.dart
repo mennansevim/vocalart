@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
-import '../../../domain/content/rhythm_patterns.dart';
 import '../../../domain/lang.dart';
 import '../../domain/trainers.dart';
-import '../../koro/aksak_patterns.dart';
+import '../../koro/clap_ladder.dart' show ClapRhythm;
 import '../../koro/melody_echo_levels.dart';
 import '../../koro/range_ladder.dart' show rangeLadderNotes;
+import '../exam_pool.dart';
 import 'jury_lines.dart';
 
 /// The parts of the sitting, in order.
@@ -103,7 +103,7 @@ class JuryStep {
     this.turn,
     this.count,
     this.level,
-    this.rhythmId,
+    this.questionId,
     this.afterPiece = false,
   });
   final JurySection section;
@@ -117,12 +117,14 @@ class JuryStep {
   /// Which one of how many in its section.
   final (int, int)? count;
 
-  /// How hard it is, from 1 to [levels]; null where nothing gets harder.
+  /// How hard it is, from 1 to [levels]; null where the step says its [count]
+  /// or nothing gets harder.
   final int? level;
-  static const levels = 3;
+  static const levels = examLevels;
 
-  /// The rhythm asked here, so the next sitting can ask another one.
-  final String? rhythmId;
+  /// Which question of the pool is asked here, so that later sittings ask
+  /// other ones. It stays the same in another octave.
+  final String? questionId;
 
   /// Left out when the piece just asked for was not heard: there is nothing
   /// to thank for, and no start to sing again.
@@ -149,7 +151,7 @@ class JuryStep {
       turn: turn,
       count: count,
       level: level,
-      rhythmId: rhythmId,
+      questionId: questionId,
       afterPiece: afterPiece,
     );
   }
@@ -167,11 +169,10 @@ SoundSpec _legato(List<int> notes, double stride, {double last = 1.2}) =>
         ]),
     ]);
 
-/// [pattern] on one piano key, at its own tempo.
-SoundSpec juryRhythmSpec(RhythmPattern pattern, int midi) {
-  final protocol = pattern.exercise.protocol;
-  final beat = 60 / protocol.tempoBpm;
-  final onsets = [for (final b in protocol.rhythmOnsetsBeats) b * beat];
+/// [rhythm] on one piano key, at its own tempo.
+SoundSpec juryRhythmSpec(ClapRhythm rhythm, int midi) {
+  final beat = 60 / rhythm.bpm;
+  final onsets = [for (final b in rhythm.beats) b * beat];
   return SoundSpec([
     for (final (i, at) in onsets.indexed)
       ToneEvent(
@@ -182,9 +183,8 @@ SoundSpec juryRhythmSpec(RhythmPattern pattern, int midi) {
   ]);
 }
 
-/// The lowest and highest key a question may move to: what the recorded
-/// piano has and a voice can sing.
-const juryLowestKey = 36, juryHighestKey = 84;
+/// The lowest and highest key a question may move to.
+const juryLowestKey = examLowestKey, juryHighestKey = examHighestKey;
 
 /// The white keys the vocal range is measured on. The ladder itself goes on.
 final juryRangeNotes = [
@@ -202,33 +202,15 @@ int juryRangeStart(int midi) => juryRangeNotes.lastWhere(
 /// One note of the vocal range.
 SoundSpec juryRangeSpec(int midi) => _legato([midi], 0, last: _rangeNote);
 
-/// The even rhythms the jury may ask: the ladder's middle, first five to
-/// seven claps, then the [longer] ones of eight to ten. Shorter ones are no
-/// question; those above are syncopated or meant for a single listen.
-List<RhythmPattern> juryStraightRhythms({required bool longer}) => [
-  for (final p in rhythmLadderPatterns)
-    if (p.exercise.protocol.rhythmOnsetsBeats.length case final claps
-        when p.showsBeats && claps >= 5 && (claps >= 8) == longer)
-      p,
-];
-
-/// Where the melodies of the three levels come from in [echoLevels]: four,
-/// six and eight notes, first step by step, then with leaps, then a whole
-/// phrase.
-const juryMelodyLevels = [
-  [2],
-  [10, 11],
-  [13],
-];
-
-/// The whole sitting for a voice between [range]'s two notes. The notes and
-/// rhythms are drawn anew each time; what is asked stays the same. The
-/// rhythms in [askedBefore] are left out. All of it is a developer draft
-/// waiting for an educator.
+/// The whole sitting for a voice between [range]'s two notes. The questions
+/// are drawn from the pool anew each time, one from each degree of
+/// difficulty; what kind is asked stays the same. The ones in [asked], from
+/// the oldest to the newest, wait until the others were asked. All of it is a
+/// developer draft waiting for an educator.
 List<JuryStep> buildJurySteps(
   (int, int) range,
   math.Random random, {
-  Set<String> askedBefore = const {},
+  List<String> asked = const [],
 }) {
   final (low, high) = range;
   List<int> place(List<int> steps) => placeMelody(
@@ -237,28 +219,18 @@ List<JuryStep> buildJurySteps(
     high,
     shift: random.nextInt(5) - 2,
   );
-  final singles = place(([0, 2, 4, 5, 7, 9]..shuffle(random)).take(3).toList());
+  final levels = [for (var i = 1; i <= examLevels; i++) i];
+  final singles = [
+    for (final level in levels) drawExamNote(level, range, asked, random),
+  ];
   final melodies = [
-    for (final from in juryMelodyLevels)
-      place(pickEchoMelody(random, from[random.nextInt(from.length)]).steps),
+    for (final level in levels) drawExamMelody(level, asked, random),
+  ];
+  final rhythms = [
+    for (final level in levels) drawExamRhythm(level, asked, random),
   ];
   final first = juryRangeStart(place([0]).single);
   final tap = place([0]).single;
-  RhythmPattern draw(List<RhythmPattern> all) {
-    final fresh = [
-      for (final p in all)
-        if (!askedBefore.contains(p.exercise.exercise.id)) p,
-    ];
-    final pool = fresh.isEmpty ? all : fresh;
-    return pool[random.nextInt(pool.length)];
-  }
-
-  final rhythms = [
-    draw(juryStraightRhythms(longer: false)),
-    draw(juryStraightRhythms(longer: true)),
-    // The approved words say "five-eight": no other uneven metre fits here.
-    draw(draftFiveEightPatterns),
-  ];
   return [
     const JuryStep(
       JurySection.greeting,
@@ -279,6 +251,7 @@ List<JuryStep> buildJurySteps(
         sound: _legato([note], 0, last: 1.9),
         turn: JuryTurn.singNote,
         count: (i + 1, singles.length),
+        questionId: examNoteId(note),
       ),
     for (final (i, melody) in melodies.indexed)
       JuryStep(
@@ -288,9 +261,10 @@ List<JuryStep> buildJurySteps(
           1 => const [JuryLine.s08],
           _ => const [JuryLine.s09],
         },
-        sound: _legato(melody, _melodyNote),
+        sound: _legato(place(melody.steps), _melodyNote),
         turn: JuryTurn.singMelody,
         level: i + 1,
+        questionId: melody.id,
       ),
     for (final (i, rhythm) in rhythms.indexed)
       JuryStep(
@@ -303,7 +277,7 @@ List<JuryStep> buildJurySteps(
         sound: juryRhythmSpec(rhythm, tap),
         turn: JuryTurn.clap,
         level: i + 1,
-        rhythmId: rhythm.exercise.exercise.id,
+        questionId: rhythm.id,
       ),
     // Note by note as in the range test, first up, then down. Which note
     // comes next depends on the answers: the controller asks them.

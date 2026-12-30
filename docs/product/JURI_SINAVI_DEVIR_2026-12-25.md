@@ -88,9 +88,9 @@ Tekrar istenirse P04 söylenir. A05b ve A06b 29 Aralık'ta kaldırıldı. P11–
 - Jüri kurgusaldır; klipler gelince "yapay zekâ" bilgisi girişte ve ekranda küçük bir işaretle görünür.
 - Video paketi (`video_player`) klipler gelene kadar eklenmez; jüri yeri klip adıyla anahtarlanır.
 
-**Müzik içeriği.** Yükseklik `echoRange` + `placeMelody` ile öğrencinin aralığına konur. Ezgi `echoLevels`'ın beş
-sesli düzeyinden, düz ritim `juryStraightRhythms`'ten (6–10 alkış), 5/8 `draftFiveEightPatterns`'ten (4 kalıp) her girişte
-rastgele çekilir; "Yeniden gir" az önce sorulan iki ritmi sormaz. P07 "beş sekizlik" dediği için başka aksak konmaz.
+**Müzik içeriği (2026-12-30, SINAV-HAVUZ-01).** Yükseklik `echoRange` + `placeMelody` ile öğrencinin aralığına konur. Sorular
+`lib/trainer/exam/exam_pool.dart` havuzundan, üç zorluk derecesinden rastgele çekilir: ezgi 4/6/8 nota, ritim 5–7 ve 8–10 vuruş, sonra 5/8.
+Önce hiç sorulmamışlar gelir (`TrainerStore.examAsked`). P07 "beş sekizlik" dediği için başka aksak konmaz.
 Hepsi eğitimci onayı bekleyen taslaktır. Çalma: `TrainerAudio.play(recordedPiano: true, evenLevels: true)`.
 
 **Koddan çıkan tuzaklar**

@@ -13,6 +13,7 @@ import 'package:resonia/domain/models/measurement_provenance.dart';
 import 'package:resonia/features/common/ui/resonia_ui.dart' show LevelPicker;
 import 'package:resonia/trainer/home/home_shell.dart';
 import 'package:resonia/features/rhythm_imitation/jelly_scene.dart';
+import 'package:resonia/trainer/exam/exam_pool.dart';
 import 'package:resonia/trainer/koro/clap_rhythm.dart';
 
 import 'trainer_app_test.dart' show app, memoryStore, settle, tapKey;
@@ -472,6 +473,79 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('the exam station asks new rhythms, easy to hard, and leaves '
+      'the practice level alone', (tester) async {
+    final store = memoryStore({'onboardingDone': true, 'setupDone': true});
+    await store.load();
+    await tester.pumpWidget(app(store));
+    await settle(tester);
+    final ear = _Ear();
+    Finder key(String k) => find.byKey(Key(k));
+    List<int> asked() =>
+        tester.widget<JellyScene>(find.byType(JellyScene)).onsetsMs;
+    String? open(int level) => [
+      for (final r in examRhythms(level))
+        if (r.onsetsMs.join(' ') == asked().join(' ')) r.id,
+    ].firstOrNull;
+    Future<void> enter() async {
+      Navigator.of(tester.element(find.byType(HomeShell))).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ClapRhythmScreen(
+            examMode: true,
+            random: math.Random(4),
+            player: _Player(),
+            listener: ear,
+          ),
+        ),
+      );
+      await settle(tester);
+    }
+
+    Future<void> untilTurn() async {
+      for (var i = 0; i < 300 && key('clap_mic_on').evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(key('clap_mic_on'), findsOneWidget);
+    }
+
+    await enter();
+    final first = open(1);
+    expect(first, isNotNull);
+    expect(store.examAsked, isEmpty, reason: 'not heard yet');
+    await tester.tap(key('clap_start'));
+    for (var level = 1; level <= examLevels; level++) {
+      await untilTurn();
+      final id = open(level);
+      expect(id, isNotNull, reason: 'level $level');
+      expect(store.examAsked.last, id);
+      for (final ms in asked()) {
+        ear.clap(ms + 700);
+      }
+      await tester.pump(const Duration(seconds: 3));
+      await settle(tester);
+      expect(tester.widget<Text>(key('clap_status')).data, 'Ritmi yakaladın');
+      expect(
+        key('clap_next'),
+        level < examLevels ? findsOneWidget : findsNothing,
+      );
+      if (level < examLevels) {
+        await tester.ensureVisible(key('clap_next'));
+        await tester.tap(key('clap_next'));
+      }
+    }
+    expect(store.clapLevel, 0);
+    expect(store.examAsked.toSet(), hasLength(examLevels));
+    await tester.ensureVisible(key('clap_exam_back'));
+    await tester.tap(key('clap_exam_back'));
+    await settle(tester);
+
+    // The very same chance, and still another rhythm.
+    await enter();
+    expect(open(1), isNotNull);
+    expect(open(1), isNot(first));
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('a missed first turn at the exam can be heard once more', (
     tester,

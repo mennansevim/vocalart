@@ -2,6 +2,10 @@
 
 **Güncelleme:** 2026-10-11. Bu dosya uygulanmış altyapıyı ve henüz uygulanmamış cihaz işlerini ayırır.
 
+**2026-12-30 — SINAV-HAVUZ-01 yeni sınav soruları:** Gerçek telefonda art arda üç jüri sınavı: ezgi ve ritimler değişmeli, uygulama kapatılıp
+açılınca da aynıları gelmemeli. Yeni noktalı ve senkoplu ritimlerde alkış, 5/8 kalıplarda art arda iki sekizlik ayrı duyulmalı. Çizilmiş sesle sınandı;
+gerçek ses, kulak ve eğitimci açık.
+
 **2026-12-29 — KORO-DORTSES-01 kapanışta kesinti:** Kaydı bitirirken
 ses odağı kaybolursa inceleme veya yüzde açılmamalı. Yol imzası aynı
 kalsa da kesinti reddedilir. Sahte kapanışla sınandı; telefon açık.

@@ -1,5 +1,10 @@
 # Resonia — Current Roadmap
 
+**2026-12-30 — SINAV-HAVUZ-01 konservatuvar denemesinde soru havuzu (kodlandı):** Jüri sınavı, ezgi ve ritim istasyonları soruları üç
+zorluk derecesine ayrılmış ortak havuzdan rastgele çeker (122 ezgi, 55 ritim). Tek ses istasyonu derece ayırmadan, sesin rahat aralığından rastgele bir
+nota sorar. Sorulanlar telefonda hatırlanır, bir derecenin soruları bitmeden aynısı gelmez. **Açık:** yeni sorular eğitimci onayı bekleyen taslak; kulak ve
+telefon denemesi; 2/3/4 ses hâlâ piyano kayıtlarını bekliyor.
+
 **2026-12-29 — 1.0.73 (73) TestFlight'a yüklendi:** Jüri sınavında sonuç grafiği, tek seslerle ses genişliği, eser sonda, erken övgü; ayrıca koro
 kaydında temizlik kilidi (kodu henüz commit edilmedi). Telefon denemesi açık; App Store incelemesine gönderilmedi.
 

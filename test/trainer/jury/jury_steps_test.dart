@@ -3,14 +3,13 @@ import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:resonia/domain/content/rhythm_patterns.dart';
 import 'package:resonia/trainer/audio/piano_notes.dart';
 import 'package:resonia/trainer/audio/piano_sampler.dart';
 import 'package:resonia/trainer/domain/music.dart';
+import 'package:resonia/trainer/exam/exam_pool.dart';
 import 'package:resonia/trainer/exam/jury/jury_lines.dart';
 import 'package:resonia/trainer/exam/jury/jury_marks.dart';
 import 'package:resonia/trainer/exam/jury/jury_steps.dart';
-import 'package:resonia/trainer/koro/aksak_patterns.dart';
 import 'package:resonia/trainer/koro/melody_echo_levels.dart';
 
 /// The app's own recordings, read off the disk.
@@ -179,63 +178,87 @@ void main() {
     expect(third, [JuryLine.s09]);
   });
 
-  List<JuryStep> clapsOf(int seed, {Set<String> before = const {}}) => [
-    for (final s in buildJurySteps((53, 69), Random(seed), askedBefore: before))
-      if (s.turn == JuryTurn.clap) s,
+  List<JuryStep> questionsOf(int seed, {List<String> asked = const []}) => [
+    for (final s in buildJurySteps((53, 69), Random(seed), asked: asked))
+      if (s.questionId != null) s,
   ];
 
-  test('the rhythms change and keep their own time', () {
-    final pools = [
-      juryStraightRhythms(longer: false),
-      juryStraightRhythms(longer: true),
-      draftFiveEightPatterns,
-    ];
-    final asked = [for (final _ in pools) <String>{}];
+  test('every question comes from the pool of its own difficulty', () {
     for (var seed = 0; seed < 60; seed++) {
-      for (final (i, step) in clapsOf(seed).indexed) {
-        asked[i].add(step.rhythmId!);
-        final p = pools[i]
-            .singleWhere((p) => p.exercise.exercise.id == step.rhythmId)
-            .exercise
-            .protocol;
+      final questions = questionsOf(seed);
+      expect(
+        [for (final s in questions) s.section],
+        [
+          for (final section in [
+            JurySection.singleTone,
+            JurySection.melody,
+            JurySection.rhythm,
+          ])
+            for (var i = 0; i < examLevels; i++) section,
+        ],
+      );
+      for (final (i, s) in questions.indexed) {
+        final level = i % examLevels + 1, events = s.sound!.events;
+        final notes = [for (final e in events) e.midiNotes.single];
+        switch (s.section) {
+          case JurySection.singleTone:
+            expect(examNotes(level, (53, 69)), contains(notes.single));
+            expect(s.questionId, examNoteId(notes.single));
+          case JurySection.melody:
+            final m = examMelodies(
+              level,
+            ).singleWhere((m) => m.id == s.questionId);
+            expect(
+              [for (final n in notes) n - notes.first],
+              [for (final n in m.steps) n - m.steps.first],
+            );
+          default:
+            final r = examRhythms(
+              level,
+            ).singleWhere((r) => r.id == s.questionId);
+            expect(
+              [for (final e in events) e.startSeconds],
+              [for (final b in r.beats) closeTo(b * 60 / r.bpm, 1e-9)],
+            );
+        }
+      }
+    }
+  });
+
+  test('sitting after sitting asks other questions', () {
+    final asked = <String>[];
+    // As many as the smallest pool of a melody or rhythm has questions.
+    final sittings = [
+      for (var i = 1; i <= examLevels; i++) ...[
+        examMelodies(i).length,
+        examRhythms(i).length,
+      ],
+    ].reduce(min);
+    expect(sittings, greaterThan(10));
+    var before = <String>{};
+    for (var seed = 0; seed < sittings; seed++) {
+      final now = questionsOf(seed, asked: asked);
+      for (final s in now) {
+        final id = s.questionId!;
+        // A voice has only so many notes.
         expect(
-          [for (final e in step.sound!.events) e.startSeconds],
-          [
-            for (final b in p.rhythmOnsetsBeats)
-              closeTo(b * 60 / p.tempoBpm, 1e-9),
-          ],
+          s.section == JurySection.singleTone ? before : asked,
+          isNot(contains(id)),
+          reason: 'sitting $seed',
         );
       }
-    }
-    for (final (i, pool) in pools.indexed) {
-      expect(pool.length, greaterThanOrEqualTo(3));
-      expect(asked[i], {for (final p in pool) p.exercise.exercise.id});
-    }
-  });
-
-  test('the next sitting asks other rhythms', () {
-    for (var seed = 0; seed < 60; seed++) {
-      final before = {for (final s in clapsOf(seed)) s.rhythmId!};
-      for (final s in clapsOf(seed + 1, before: before)) {
-        expect(before, isNot(contains(s.rhythmId)));
-      }
+      before = {for (final s in now) s.questionId!};
+      expect(before, hasLength(now.length));
+      asked
+        ..removeWhere(before.contains)
+        ..addAll(before);
     }
   });
 
-  test('every uneven rhythm is two bars of five-eight, as the jury says', () {
-    for (final p in draftFiveEightPatterns) {
-      final eighths = p.exercise.protocol.rhythmOnsetsBeats;
-      expect(eighths, containsAll(<double>[0, 5, 10]), reason: p.title);
-      expect(eighths.last, 10);
-      final first = [
-        for (final e in eighths)
-          if (e < 5) e,
-      ];
-      expect([
-        for (final e in eighths)
-          if (e >= 5 && e < 10) e - 5,
-      ], first);
-      expect(p.review, ContentReviewStatus.draftAwaitingEducator);
+  test('a question keeps its name in another octave', () {
+    for (final s in questionsOf(3)) {
+      expect(s.moved(-12).questionId, s.questionId);
+      expect(s.moved(-12).level, s.level);
     }
   });
 

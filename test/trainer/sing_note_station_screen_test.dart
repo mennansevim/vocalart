@@ -7,6 +7,7 @@ import 'package:resonia/application/single_tone_session.dart';
 import 'package:resonia/domain/audio/audio_capture.dart';
 import 'package:resonia/trainer/app/scope.dart';
 import 'package:resonia/trainer/audio/trainer_audio.dart';
+import 'package:resonia/trainer/exam/exam_pool.dart';
 import 'package:resonia/trainer/sing/dot_sphere.dart';
 import 'package:resonia/trainer/sing/sing_note_station_screen.dart';
 import 'package:resonia/trainer/sing/trainer_pitch_sing_session.dart';
@@ -192,7 +193,10 @@ void main() {
       }
 
       // Nothing was sung: not measured, so it costs nothing.
+      final asked = [if (exam) examNoteId(target.midi)];
+      expect(store.examAsked, isEmpty, reason: 'not heard yet');
       await attempt(_noise(1.5));
+      expect(store.examAsked, asked);
       await attempt(_answer(target.frequencyHz));
       expect(find.byKey(const Key('sing_start')), findsOneWidget);
       await attempt(_answer(target.frequencyHz));
@@ -208,6 +212,33 @@ void main() {
       await tester.pumpAndSettle();
     });
   }
+
+  testWidgets('every visit to the exam station asks another note', (
+    tester,
+  ) async {
+    final store = TrainerStore(MemoryTrainerPersistence());
+    await store.load();
+    store.koroRange = '48-67';
+    final notes = <int>[];
+    for (var i = 0; i < 12; i++) {
+      await tester.pumpWidget(
+        _app(
+          store,
+          examMode: true,
+          factory: (target) {
+            notes.add(target.midi);
+            throw StateError('no microphone here');
+          },
+        ),
+      );
+      await tester.pumpWidget(const SizedBox());
+      store.noteExamAsked(examNoteId(notes.last));
+    }
+    expect(notes.toSet(), hasLength(notes.length));
+    for (final n in notes) {
+      expect(n, inInclusiveRange(48, 67));
+    }
+  });
 
   testWidgets('the dots follow the round; a wrong octave wins no tick', (
     tester,

@@ -417,6 +417,24 @@ class TrainerStore extends ChangeNotifier {
   /// Clap-back rhythm reached (0-based, easy to hard). Practice progress only.
   int clapLevel = 0;
 
+  /// The mock exam's questions this learner has heard, by their id in the
+  /// pool, from the oldest to the newest: later sittings ask other ones first.
+  /// Only what was asked, never what was answered. See `drawExamQuestion`.
+  List<String> get examAsked => List.unmodifiable(_examAsked);
+  final List<String> _examAsked = [];
+
+  /// More than the pool has, so that ids it no longer knows die out.
+  static const maxExamAsked = 400;
+
+  void noteExamAsked(String id) {
+    if (_examAsked.lastOrNull == id) return;
+    _examAsked
+      ..remove(id)
+      ..add(id);
+    if (_examAsked.length > maxExamAsked) _examAsked.removeAt(0);
+    save();
+  }
+
   /// Look of the clapping hands the learner picked (a `ClapStyle` name),
   /// or null for the default. Cosmetic only. Replaces build 19's int
   /// `clapStyle`, which saved 0 even for learners who never picked.
@@ -907,6 +925,7 @@ class TrainerStore extends ChangeNotifier {
     rhythmEchoLevel = 0;
     wrongNoteLevel = 0;
     clapLevel = 0;
+    _examAsked.clear();
     clapLook = null;
     passPercent = 100;
     breathDay = null;
@@ -1517,6 +1536,7 @@ class TrainerStore extends ChangeNotifier {
     'rhythmEchoLevel': rhythmEchoLevel,
     'wrongNoteLevel': wrongNoteLevel,
     'clapLevel': clapLevel,
+    'examAsked': [..._examAsked],
     'clapLook': clapLook,
     'passPercent': passPercent,
     'package': packageChoice,
@@ -1701,6 +1721,14 @@ class TrainerStore extends ChangeNotifier {
     rhythmEchoLevel = (get<int>(doc, 'rhythmEchoLevel') ?? 0).clamp(0, 99);
     wrongNoteLevel = (get<int>(doc, 'wrongNoteLevel') ?? 0).clamp(0, 99);
     clapLevel = (get<int>(doc, 'clapLevel') ?? 0).clamp(0, 99);
+    _examAsked
+      ..clear()
+      ..addAll(
+        {
+          ...(get<List<Object?>>(doc, 'examAsked') ?? const [])
+              .whereType<String>(),
+        }.take(maxExamAsked),
+      );
     clapLook = get<String>(doc, 'clapLook');
     passPercent = passPercentChoices.contains(get<int>(doc, 'passPercent'))
         ? get<int>(doc, 'passPercent')!

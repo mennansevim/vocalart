@@ -26,6 +26,7 @@ import '../audio/trainer_audio.dart';
 import '../domain/kept_takes.dart';
 import '../domain/music.dart';
 import '../domain/trainers.dart';
+import '../exam/exam_pool.dart';
 import '../ui/exercise_header.dart';
 import '../ui/kit.dart';
 import '../ui/motion.dart';
@@ -106,8 +107,9 @@ class MelodyEchoScreen extends StatefulWidget {
   /// it for "practise a hard step" afterwards).
   final ValueChanged<EchoPlacement>? onPlaced;
 
-  /// Mock-exam station: no study aids (no slow listening), and each melody
-  /// can be heard once more at most.
+  /// Mock-exam station: melodies drawn from the exam's pool, easy to hard,
+  /// instead of the practice levels. No study aids (no slow listening), and
+  /// each melody can be heard once more at most.
   final bool examMode;
   final MelodyReferenceBackend Function(DiagnosticMelodyReference)?
   backendFactory;
@@ -190,7 +192,13 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
   /// The duel's take, once measured (first aligned take only).
   ({int right, int steps})? _duelScored;
   List<int> _notes = const [];
+
+  /// The practice level; for a melody of the exam's pool the first one with
+  /// as many notes.
   int _level = 0;
+
+  /// The degree of difficulty at the exam station, from 1.
+  int _examLevel = 1;
 
   /// The Premium sheet already shown in this visit.
   bool _sheetShown = false;
@@ -311,8 +319,23 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
         }
       }
     }
-    return false;
+    final asked = examMelodyById(again.melodyId);
+    if (asked == null) return false;
+    _setExamMelody(asked);
+    _notes = List.of(again.notes);
+    return true;
   }
+
+  void _setExamMelody(EchoMelody melody) {
+    _melody = melody;
+    _level = echoLevels.indexWhere(
+      (l) => l.melodies.first.steps.length >= melody.steps.length,
+    );
+  }
+
+  /// Whether this melody belongs to the practice levels: only then may it
+  /// open the next one.
+  bool get _onLadder => echoLevels[_level].melodies.contains(_melody);
 
   /// Places [MelodyEchoScreen.lessonMelodyId] in the learner's range,
   /// unshifted, so every visit of the lesson sounds alike.
@@ -333,8 +356,14 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
   void _pick() {
     final store = TrainerScope.read(context).store;
     final (low, high) = echoRange(store.koroRange, widget.part ?? store.part);
-    final melody = pickEchoMelody(_random, _level, after: _melody?.id);
-    _melody = melody;
+    final EchoMelody melody;
+    if (widget.examMode) {
+      melody = drawExamMelody(_examLevel, store.examAsked, _random);
+      _setExamMelody(melody);
+    } else {
+      melody = pickEchoMelody(_random, _level, after: _melody?.id);
+      _melody = melody;
+    }
     _measured = 0;
     _place(placeMelody(melody, low, high, shift: _random.nextInt(5) - 2));
   }
@@ -406,6 +435,10 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
         _tracker.reset();
         _end = EchoEndDetector(expectedNotes: _notes.length);
         HapticFeedback.heavyImpact();
+        // The melody has been heard: later sittings ask other ones first.
+        if (widget.examMode) {
+          TrainerScope.read(context).store.noteExamAsked(_melody!.id);
+        }
       }
     }
     final outcome = s.outcome;
@@ -474,6 +507,7 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
     if (outcome != null &&
         !_counted &&
         !widget._inLesson &&
+        _onLadder &&
         outcome.isProgressEligible &&
         _passed(outcome)) {
       _counted = true;
@@ -665,6 +699,18 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
   }
 
   void _another() {
+    if (widget.examMode) {
+      // A harder one after a right answer, else another one as hard.
+      final outcome = _session?.outcome;
+      final up = outcome != null && _passed(outcome) ? 1 : 0;
+      _retire();
+      setState(() {
+        _examLevel = math.min(examLevels, _examLevel + up);
+        _pick();
+      });
+      unawaited(_go());
+      return;
+    }
     _retire();
     final store = TrainerScope.read(context).store;
     // A reached level past the free ones stays saved; without Premium the
@@ -709,7 +755,9 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
             ExerciseHeader(
               title: tr('Ezgi tekrarı', 'Melody echo'),
               category: widget.category ?? tr('Koro · Ezgi', 'Choir · Melody'),
-              progress: (_level + 1) / echoLevels.length,
+              progress: widget.examMode
+                  ? _examLevel / examLevels
+                  : (_level + 1) / echoLevels.length,
               progressColor: exam == null ? TC.koro : null,
               onInfo: () => showExerciseInfoSheet(
                 context,
@@ -735,10 +783,15 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
               ),
               chips: [
                 ExerciseChip(
-                  tr(
-                    'SEVİYE ${_level + 1}/${echoLevels.length} · ${echoLevels[_level].title.toUpperCase()}',
-                    'LEVEL ${_level + 1}/${echoLevels.length} · ${echoLevels[_level].title.toUpperCase()}',
-                  ),
+                  widget.examMode
+                      ? tr(
+                          'SEVİYE $_examLevel/$examLevels · ${_notes.length} NOTA',
+                          'LEVEL $_examLevel/$examLevels · ${_notes.length} NOTES',
+                        )
+                      : tr(
+                          'SEVİYE ${_level + 1}/${echoLevels.length} · ${echoLevels[_level].title.toUpperCase()}',
+                          'LEVEL ${_level + 1}/${echoLevels.length} · ${echoLevels[_level].title.toUpperCase()}',
+                        ),
                   key: const Key('echo_level_chip'),
                 ),
                 ExerciseChip(
@@ -946,6 +999,17 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
         );
       }
       if (_passed(outcome)) {
+        if (widget.examMode) {
+          return _examLevel < examLevels
+              ? tr(
+                  'Bütün notalar yerinde. İstersen daha zor bir ezgi dene.',
+                  'Every note is in place. Try a harder melody if you like.',
+                )
+              : tr(
+                  'Bütün notalar yerinde. Bu, en zor seviyeydi.',
+                  'Every note is in place. That was the hardest level.',
+                );
+        }
         final store = TrainerScope.of(context).store;
         if (store.melodyEchoLevel > store.playableMelodyLevel &&
             _level == store.playableMelodyLevel) {

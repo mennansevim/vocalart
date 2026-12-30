@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -6,6 +7,8 @@ import '../../application/single_tone_session.dart';
 import '../../domain/lang.dart';
 import '../app/scope.dart';
 import '../domain/music.dart';
+import '../exam/exam_pool.dart';
+import '../koro/melody_echo_levels.dart' show echoRange;
 import '../learn/lesson_flow.dart';
 import '../learn/pitch_sing_card.dart';
 import '../ui/exercise_header.dart';
@@ -29,10 +32,12 @@ class SingNoteStationScreen extends StatefulWidget {
     this.sessionFactory,
     this.category,
     this.examMode = false,
+    this.random,
   });
 
-  /// Mock-exam station: the note can be heard once more at most. An attempt
-  /// that could not be measured does not use that up.
+  /// Mock-exam station: another note of the voice at every visit, drawn from
+  /// the exam's pool. It can be heard once more at most; an attempt that could
+  /// not be measured does not use that up.
   final bool examMode;
 
   /// Heading above the title; the mock exam's by default.
@@ -44,7 +49,10 @@ class SingNoteStationScreen extends StatefulWidget {
   final TrainerPitchSingSession Function(TrainerPitchSingTarget target)?
   sessionFactory;
 
-  /// Middle C; the learner's measured range may move it by octaves.
+  final math.Random? random;
+
+  /// In lessons and practice: middle C; the learner's measured range may move
+  /// it by octaves.
   static const referenceMidi = 60;
 
   @override
@@ -59,6 +67,7 @@ class _SingNoteStationScreenState extends State<SingNoteStationScreen>
   bool _started = false;
   SingleToneSessionOutcome? _counted;
   int _measured = 0;
+  late final int _note;
 
   @override
   void initState() {
@@ -72,13 +81,22 @@ class _SingNoteStationScreenState extends State<SingNoteStationScreen>
     if (_started) return;
     _started = true;
     final store = TrainerScope.read(context).store;
+    final range = echoRange(store.koroRange, store.part);
+    _note = widget.examMode
+        ? drawExamQuestion(
+            [for (var i = 1; i <= examLevels; i++) ...examNotes(i, range)],
+            examNoteId,
+            store.examAsked,
+            widget.random ?? math.Random(),
+          )
+        : SingNoteStationScreen.referenceMidi;
     final factory =
         widget.sessionFactory ?? createMobileTrainerPitchSingSession;
     try {
       _session = factory(
         TrainerPitchSingTarget.standalone(
           id: 'mock-exam-single-tone',
-          midi: SingNoteStationScreen.referenceMidi,
+          midi: _note,
           measuredRange: measuredRange(store.koroRange),
           timbre: store.timbre,
         ),
@@ -91,6 +109,10 @@ class _SingNoteStationScreenState extends State<SingNoteStationScreen>
   void _changed() {
     final session = _session;
     if (session == null || !mounted) return;
+    // The note has been heard: later sittings ask other ones first.
+    if (widget.examMode && session.phase == SingleToneSessionPhase.responding) {
+      TrainerScope.read(context).store.noteExamAsked(examNoteId(_note));
+    }
     final outcome = session.diagnosticOutcome;
     if (session.phase == SingleToneSessionPhase.finished &&
         outcome != null &&

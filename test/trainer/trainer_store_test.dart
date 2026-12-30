@@ -151,6 +151,35 @@ void main() {
     expect(s.stats['pitch'], isEmpty);
   });
 
+  test('asked exam questions are kept once each, oldest first', () async {
+    final p = MemoryTrainerPersistence();
+    final a = make(p);
+    for (final id in ['a', 'b', 'c', 'a', 'a']) {
+      a.noteExamAsked(id);
+    }
+    await a.flush();
+    final b = make(p);
+    await b.load();
+    expect(b.examAsked, ['b', 'c', 'a']);
+
+    for (var i = 0; i < TrainerStore.maxExamAsked; i++) {
+      b.noteExamAsked('$i');
+    }
+    expect(b.examAsked, hasLength(TrainerStore.maxExamAsked));
+    expect(b.examAsked.first, '0', reason: 'the oldest ones are forgotten');
+
+    await b.resetAll();
+    expect(b.examAsked, isEmpty);
+
+    final broken = make(
+      MemoryTrainerPersistence({
+        'examAsked': ['a', 7, null, 'a', 'b'],
+      }),
+    );
+    await broken.load();
+    expect(broken.examAsked, ['a', 'b']);
+  });
+
   test('reset wipes everything', () async {
     final p = MemoryTrainerPersistence();
     final s = make(p)..onboardingDone = true;

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:resonia/domain/models/measurement_provenance.dart';
+import 'package:resonia/trainer/exam/exam_pool.dart';
 import 'package:resonia/trainer/exam/jury/jury_marks.dart';
 import 'package:resonia/trainer/exam/jury/jury_steps.dart';
 import 'package:resonia/trainer/koro/range_ladder.dart';
@@ -224,12 +225,37 @@ void main() {
         expect(
           (spare.right, spare.extra),
           (beats.length, 1),
-          reason: '${step.rhythmId} $slower×',
+          reason: '${step.questionId} $slower×',
         );
         expect(spare.tempo, closeTo(slower, 0.02));
         expect(spare.full, isFalse, reason: 'it still is a slip');
         final short = await clapped([...beats]..removeAt(3), slower);
         expect((short.right, short.missed), (beats.length - 1, 1));
+      }
+    }
+  });
+
+  test('every rhythm of the pool can be clapped right', () async {
+    for (var level = 1; level <= examLevels; level++) {
+      for (final r in examRhythms(level)) {
+        final task = JuryTask(JuryTurn.clap, onsetsMs: r.onsetsMs);
+        for (final slower in [0.8, 1.0, 1.25]) {
+          final m =
+              await readJuryAnswer(
+                    task,
+                    JuryHeard(
+                      _clap([
+                        for (final b in r.onsetsMs) (b * slower).round() + 700,
+                      ], (r.onsetsMs.last * slower).round() + 1500),
+                      _rate,
+                      MeasurementSource.microphone,
+                    ),
+                  )
+                  as JuryMark;
+          expect(m.full, isTrue, reason: '${r.id} $slower×');
+          expect(m.unrelated, isFalse, reason: r.id);
+          expect(m.tempo, closeTo(slower, 0.02), reason: r.id);
+        }
       }
     }
   });

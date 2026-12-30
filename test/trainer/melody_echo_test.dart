@@ -13,6 +13,7 @@ import 'package:resonia/trainer/app/scope.dart';
 import 'package:resonia/trainer/domain/music.dart';
 import 'package:resonia/trainer/domain/kept_takes.dart';
 import 'package:resonia/trainer/home/home_shell.dart';
+import 'package:resonia/trainer/exam/exam_pool.dart';
 import 'package:resonia/trainer/koro/melody_echo.dart';
 import 'package:resonia/trainer/koro/melody_echo_levels.dart';
 import 'package:resonia/trainer/ranking/duel_screen.dart';
@@ -476,9 +477,12 @@ void main() {
     WidgetTester tester,
     _Backend Function() backend, {
     List<double> Function()? answer,
+    bool started = false,
   }) async {
-    await tester.tap(find.byKey(const Key('echo_start')));
-    await tester.pump();
+    if (!started) {
+      await tester.tap(find.byKey(const Key('echo_start')));
+      await tester.pump();
+    }
     backend().nextClip(List.filled(32000, 0.0));
     await tester.pump(const Duration(seconds: 2));
     await tester.pump();
@@ -790,6 +794,41 @@ void main() {
       [for (final n in placed!.notes) midiToHz(n)],
       [for (final hz in backend.reference.frequenciesHz) closeTo(hz, 1e-6)],
     );
+    // A question of the exam's pool, right at once: the practice level stays,
+    // and the next one is longer.
+    expect(examMelodies(1).map((m) => m.id), contains(placed!.melodyId));
+    expect(store.examAsked, [placed!.melodyId]);
+    expect(store.melodyEchoLevel, 0);
+    expect(find.text('SEVİYE 1/3 · 4 NOTA'), findsOneWidget);
+    final easy = placed;
+    await tester.ensureVisible(find.byKey(const Key('echo_next')));
+    await tester.tap(find.byKey(const Key('echo_next')));
+    await settle(tester);
+    expect(find.text('SEVİYE 2/3 · 6 NOTA'), findsOneWidget);
+    // The round before closes before the next melody opens.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+    expect(backend.reference.frequenciesHz, hasLength(6));
+
+    // Right again: the longest ones, and there it stays.
+    await singRound(tester, () => backend, started: true);
+    for (var i = 0; i < 2; i++) {
+      await tester.ensureVisible(find.byKey(const Key('echo_next')));
+      await tester.tap(find.byKey(const Key('echo_next')));
+      await settle(tester);
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+      expect(find.text('SEVİYE 3/3 · 8 NOTA'), findsOneWidget);
+      expect(backend.reference.frequenciesHz, hasLength(8));
+      await singRound(tester, () => backend, started: true);
+      expect(
+        find.text('Bütün notalar yerinde. Bu, en zor seviyeydi.'),
+        findsOneWidget,
+      );
+    }
+    expect(store.examAsked.toSet(), hasLength(4));
+    expect(store.melodyEchoLevel, 0);
+    placed = easy;
     final name = tester.widget<Text>(find.byKey(const Key('echo_melody'))).data;
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
@@ -814,12 +853,39 @@ void main() {
       find.byKey(Key('drill_pair_${placed!.notes.length - 2}')),
       findsOneWidget,
     );
+    expect(
+      find.byKey(Key('drill_pair_${placed!.notes.length - 1}')),
+      findsNothing,
+    );
     Navigator.of(tester.element(find.byKey(const Key('drill_title')))).pop();
     await settle(tester);
     expect(
       tester.widget<Text>(find.byKey(const Key('echo_melody'))).data,
       name,
     );
+    Navigator.of(tester.element(find.byType(MelodyEchoScreen))).pop();
+    await settle(tester);
+
+    // Sung right in practice it still opens no level it does not belong to.
+    Navigator.of(tester.element(find.byType(HomeShell))).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MelodyEchoScreen(
+          placement: placed,
+          worker: FakeRecordingPitchWorker.new,
+          backendFactory: (reference) => backend = _Backend(reference),
+        ),
+      ),
+    );
+    await settle(tester);
+    await singRound(tester, () => backend);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('echo_status'))).data,
+      'Ezgiyi tuttun',
+    );
+    expect(backend.reference.frequenciesHz, [
+      for (final n in placed!.notes) closeTo(midiToHz(n), 1e-6),
+    ]);
+    expect(store.melodyEchoLevel, 0);
     await tester.pumpWidget(const SizedBox());
     await settle(tester);
   });

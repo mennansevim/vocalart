@@ -15,6 +15,7 @@ import '../../features/common/ui/resonia_ui.dart' show LevelChoice, LevelPicker;
 import '../../features/rhythm_imitation/jelly_scene.dart';
 import '../app/scope.dart';
 import '../domain/skill_axes.dart';
+import '../exam/exam_pool.dart';
 import '../ui/beat_counts.dart';
 import '../ui/exercise_header.dart';
 import '../ui/exercise_page.dart';
@@ -45,11 +46,14 @@ class ClapRhythmScreen extends StatefulWidget {
     this.onRoundFinished,
     this.lessonRhythmId,
     this.examMode = false,
+    this.random,
   });
 
-  /// Mock-exam station: each rhythm can be heard once more at most. A turn
-  /// in which no clap was heard does not use that up.
+  /// Mock-exam station: three rhythms drawn from the exam's pool, easy to
+  /// hard, instead of the practice ladder. Each can be heard once more at
+  /// most. A turn in which no clap was heard does not use that up.
   final bool examMode;
+  final math.Random? random;
 
   /// A phrase lesson's step: this one rhythm; the clap level does not move.
   final String? lessonRhythmId;
@@ -65,7 +69,9 @@ class ClapRhythmScreen extends StatefulWidget {
 
 class _ClapRhythmScreenState extends State<ClapRhythmScreen>
     with WidgetsBindingObserver {
-  late final List<ClapRhythm> _ladder = clapLadder;
+  late final List<ClapRhythm> _ladder = widget.examMode
+      ? _examRhythms()
+      : clapLadder;
   int _level = 0;
   ClapRoundController? _controller;
   ClapRoundController get _round => _controller!;
@@ -82,6 +88,15 @@ class _ClapRhythmScreenState extends State<ClapRhythmScreen>
   bool _details = false;
 
   bool get _lesson => widget.lessonRhythmId != null;
+
+  List<ClapRhythm> _examRhythms() {
+    final asked = TrainerScope.read(context).store.examAsked;
+    final random = widget.random ?? math.Random();
+    return [
+      for (var level = 1; level <= examLevels; level++)
+        drawExamRhythm(level, asked, random),
+    ];
+  }
 
   bool get _canListenAgain => !widget.examMode || _round.plays < 2;
 
@@ -102,6 +117,8 @@ class _ClapRhythmScreenState extends State<ClapRhythmScreen>
     final lesson = _ladder.indexWhere((r) => r.id == widget.lessonRhythmId);
     _level = lesson >= 0
         ? lesson
+        : widget.examMode
+        ? 0
         : scope.store.clapLevel.clamp(0, _ladder.length - 1);
     _controller = ClapRoundController(
       rhythm: _ladder[_level],
@@ -132,8 +149,12 @@ class _ClapRhythmScreenState extends State<ClapRhythmScreen>
     if (step == _seen) return;
     _seen = step;
     // Felt before the microphone opens, never while it listens.
-    if (step == ClapStep.handover && ResoniaHapticsScope.enabled(context)) {
-      HapticFeedback.heavyImpact();
+    if (step == ClapStep.handover) {
+      if (ResoniaHapticsScope.enabled(context)) HapticFeedback.heavyImpact();
+      // The rhythm has been heard: later sittings ask other ones first.
+      if (widget.examMode) {
+        TrainerScope.read(context).store.noteExamAsked(_round.rhythm.id);
+      }
     }
     if (step == ClapStep.listening) _details = false;
     WidgetsBinding.instance.addPostFrameCallback((_) => _follow(step));
@@ -203,6 +224,7 @@ class _ClapRhythmScreenState extends State<ClapRhythmScreen>
     _streak.record(passed);
     if (passed &&
         !_lesson &&
+        !widget.examMode &&
         _level + 1 > store.clapLevel &&
         _level + 1 < _ladder.length) {
       store.clapLevel = _level + 1;
@@ -483,7 +505,7 @@ class _ClapRhythmScreenState extends State<ClapRhythmScreen>
   }
 
   String _passedText() {
-    if (_lesson) return '';
+    if (_lesson || widget.examMode) return '';
     final open = TrainerScope.of(context).store.clapLevel;
     if (open == _level + 1) {
       return tr('Seviye ${open + 1} açık.', 'Level ${open + 1} is open.');

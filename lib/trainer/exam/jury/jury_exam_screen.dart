@@ -39,7 +39,8 @@ import 'jury_steps.dart';
 /// (SINAV-JURI-01). The jury praises an answer that was right throughout and
 /// says nothing about a slip; at the end the learner reads their notes, a
 /// trial measurement, and can listen to the answers they speak of. No XP, and
-/// nothing is kept.
+/// nothing is kept but which questions were asked, so that the next sitting
+/// asks other ones.
 class JuryExamScreen extends StatefulWidget {
   const JuryExamScreen({
     super.key,
@@ -94,10 +95,7 @@ class _JuryExamScreenState extends State<JuryExamScreen>
   }
 
   /// [octave]: where the piano found this voice in the sitting before.
-  JuryController _newSitting({
-    Set<String> askedBefore = const {},
-    int octave = 0,
-  }) {
+  JuryController _newSitting({int octave = 0}) {
     final scope = TrainerScope.read(context);
     final store = scope.store;
     final (low, high) = echoRange(store.koroRange, store.part);
@@ -107,7 +105,7 @@ class _JuryExamScreenState extends State<JuryExamScreen>
       steps: buildJurySteps(
         (low + 12 * octave, high + 12 * octave),
         random,
-        askedBefore: askedBefore,
+        asked: store.examAsked,
       ),
       octave: octave,
       firstPraise: random.nextInt(JuryLine.praises.length),
@@ -133,12 +131,15 @@ class _JuryExamScreenState extends State<JuryExamScreen>
   void _changed() {
     if (!mounted) return;
     final phase = _jury.phase;
-    // Felt before the microphone opens, never while it is on.
     if (phase != _seen &&
         phase == JuryPhase.handover &&
-        _jury.step.sound != null &&
-        ResoniaHapticsScope.enabled(context)) {
-      HapticFeedback.heavyImpact();
+        _jury.step.sound != null) {
+      // Felt before the microphone opens, never while it is on.
+      if (ResoniaHapticsScope.enabled(context)) HapticFeedback.heavyImpact();
+      // The question has been heard: later sittings ask other ones first.
+      if (_jury.step.questionId case final id?) {
+        TrainerScope.read(context).store.noteExamAsked(id);
+      }
     }
     if (phase != _seen && phase == JuryPhase.summary) {
       widget.onFinished?.call(_jury.answered);
@@ -188,10 +189,8 @@ class _JuryExamScreenState extends State<JuryExamScreen>
     setState(() {
       _hard.clear();
       _seen = JuryPhase.door;
-      _controller = _newSitting(
-        askedBefore: {for (final s in old.steps) ?s.rhythmId},
-        octave: old.octave,
-      )..holdLines = MediaQuery.accessibleNavigationOf(context);
+      _controller = _newSitting(octave: old.octave)
+        ..holdLines = MediaQuery.accessibleNavigationOf(context);
     });
     // After the frame that stops showing its level.
     WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
