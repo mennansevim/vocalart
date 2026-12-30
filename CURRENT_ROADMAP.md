@@ -1,6 +1,9 @@
 # Resonia — Current Roadmap
 
-**2026-12-30 — SINAV-KALABALIK-01 jüri sınavı gerçekçi adaylarla (kodlandı, TestFlight'ta değil):** Altı yaş grubundan rastgele adaylar (geciken, yarıda
+**2026-12-30 — 1.0.75 (75) TestFlight'a yüklendi:** Jüri sınavı geç kalan, duraksayan ve baştan alan adayı daha doğru dinliyor.
+Telefon denemesi açık; App Store incelemesine gönderilmedi.
+
+**2026-12-30 — SINAV-KALABALIK-01 jüri sınavı gerçekçi adaylarla (TestFlight 1.0.75'te):** Altı yaş grubundan rastgele adaylar (geciken, yarıda
 bırakıp baştan alan, iki kez söyleyen, jüriye soru soran, susan) gerçek sınav kodunda oynatıldı ve bulunan sorunlar düzeltildi. Artık son tam deneme
 değerlendirilir, konuşmanın çoğu cevap sayılmaz, geç başlayan 12 sn beklenir, simülasyonda takılan soru kalmadı, eser 8 sn susunca kendiliğinden biter.
 Sesler çizim, alışkanlık oranları varsayım; titrek gerçek bir ses konuşma sanılabilir, denenmedi.

@@ -1,5 +1,15 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-30 · 1.0.75 (75) TestFlight'a yüklendi
+
+- Kullanıcı "TestFlight'a yükle" dedi. Kaynak: `main` `14105df` + yalnız sürüm artışı, ayrı temiz kopyada derlendi; paket git'ten yeniden üretilebilir.
+- 1.0.74'ten sonra gelen: SINAV-KALABALIK-01 (aşağıda), KORO-DORTSES-01 arka plan ve saklama düzeltmeleri, akor kayıt planında üç dosya adı.
+  Dört ses özelliği yayın derlemesinde kapalı.
+- `14105df` üzerinde tam test üç parçada: 3926 geçti, 17 atlandı; biçim ve analiz temiz.
+- `verify_ios_ipa.py` geçti; 40 jüri dosyası kaynakla aynı. `Vocalart.ipa` 84234719 bayt, SHA-256
+  `6b1c6e9bc187bd7db8c0656695af13fdc6c9b9a361beb21aebe27b384a6b18ad`; arşiviyle `build/ios/ipa-1.0.75+75/`. Geçici define dosyası silindi.
+- 23:57'de "Upload succeeded"; App Store Connect'te işleniyor. App Store incelemesine gönderilmedi; fiziksel cihaz denemesi açık.
+
 ## 2026-12-30 — SINAV-KALABALIK-01 jüri sınavında farklı yaş ve alışkanlıkta adaylar
 
 - Kullanıcı isteği: farklı yaşta, geç başlayan, soruyu anlamayan, iki kez ses veren insanları simüle et, deneyim gerçekçi olana kadar düzelt.
@@ -24,7 +34,7 @@
 - Kalıcı testler: `jury_attempts_test.dart`, 12 adaylık sabit kalabalık, işaret ve akış testleri. Geniş koşu: `flutter test --dart-define=CROWD=20
   --dart-define=CROWD_SEED=9000 test/trainer/jury/jury_crowd_test.dart`.
 - `dart tool/quality_check.dart` geçti: biçim, analiz ve 3926 test (17 atlandı).
-- Sınır: gerçek ses, mikrofon, telefon, çocuk, yaşlı ve eğitimci kapıları açık; TestFlight'a yüklenmedi.
+- Sınır: gerçek ses, mikrofon, telefon, çocuk, yaşlı ve eğitimci kapıları açık; TestFlight 1.0.75'te.
 
 ## 2026-12-30 — KORO-DORTSES-01 başarısız yerel kaydı geri al
 
