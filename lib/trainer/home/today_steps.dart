@@ -239,10 +239,10 @@ class TodayStepFrameState extends State<TodayStepFrame> {
                           children: [
                             TextSpan(
                               text: tr(
-                                'ADIM ${widget.position}/${widget.count}',
-                                'STEP ${widget.position}/${widget.count}',
+                                'Adım ${widget.position}/${widget.count}',
+                                'Step ${widget.position}/${widget.count}',
                               ),
-                              style: TT.caps,
+                              style: TT.label,
                             ),
                             if (next != null)
                               TextSpan(

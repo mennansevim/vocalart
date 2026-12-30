@@ -261,7 +261,7 @@ extension SkillAxisInfo on SkillAxis {
 /// than shown as zero. Empty when nothing was measured this week.
 List<String> weeklyReport(List<AxisSummary> axes) {
   String signed(int d) => d > 0 ? '+$d' : '$d';
-  String pct(double v) => '%${(v * 100).round()}';
+  String pct(double v) => percent(v);
   String pctEn(double v) => '${(v * 100).round()}%';
   final out = <String>[];
   for (final a in axes) {

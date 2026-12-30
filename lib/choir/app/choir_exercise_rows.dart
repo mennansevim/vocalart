@@ -182,7 +182,7 @@ class ChoirExerciseRows {
       ink: ink,
       title: title,
       subtitle: subtitle,
-      tag: tag == null ? null : text.caps(tag),
+      tag: tag,
       onTap: onTap,
     );
   }
@@ -260,7 +260,7 @@ class ChoirExerciseRows {
     ),
     _ when _byKey[item] != null => ExerciseRow.entry(
       _byKey[item]!,
-      without: text.caps(text.exDraft),
+      without: text.exDraft,
     ),
     _ => switch (allGuidedBlocks.where((b) => b.id == item).firstOrNull) {
       final b? => blockRow(b),

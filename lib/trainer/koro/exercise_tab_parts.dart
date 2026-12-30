@@ -352,7 +352,7 @@ class _Pattern extends CustomPainter {
 }
 
 /// One list row of the tab: a tinted icon square, title, one line, an
-/// optional status tag or eyebrow, and a chevron.
+/// optional status tag, and a chevron.
 class ExerciseRow extends StatelessWidget {
   const ExerciseRow({
     super.key,
@@ -363,7 +363,6 @@ class ExerciseRow extends StatelessWidget {
     required this.subtitle,
     required this.onTap,
     this.tag,
-    this.eyebrow,
     this.progress,
     this.face,
     this.trailing,
@@ -400,7 +399,6 @@ class ExerciseRow extends StatelessWidget {
   final String subtitle;
   final VoidCallback? onTap;
   final String? tag;
-  final String? eyebrow;
   final double? progress;
 
   /// Row background; null is the card colour.
@@ -439,7 +437,6 @@ class ExerciseRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (eyebrow != null) Text(eyebrow!, style: TT.heroCaps),
                     Text(title, style: TT.title),
                     Text(subtitle, style: TT.small),
                     if (progress != null) ...[

@@ -234,7 +234,7 @@ void main() {
     expect(find.text('Deneme'), findsOneWidget);
     expect(find.text('Mi yerine Re'), findsOneWidget);
     // A screen reader gets the parts one by one.
-    expect(find.semantics.byLabel('ÖLÇÜ ÖLÇÜ'), findsOne);
+    expect(find.semantics.byLabel('Ölçü ölçü'), findsOne);
     expect(find.semantics.byLabel('Ölçü 3: 1/2 doğru'), findsOne);
     expect(find.semantics.byLabel('Kaydını dinle'), findsOne);
 

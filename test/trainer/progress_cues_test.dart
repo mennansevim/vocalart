@@ -157,18 +157,18 @@ void main() {
       await settle(tester, 1200);
       expect(find.byKey(const Key('path_here')), findsOneWidget);
       expect(
-        find.text(started ? 'BURADASIN' : 'HADİ BAŞLAYALIM'),
+        find.text(started ? 'Buradasın' : 'Hadi başlayalım'),
         findsOneWidget,
       );
       expect(
-        find.text(started ? 'HADİ BAŞLAYALIM' : 'BURADASIN'),
+        find.text(started ? 'Hadi başlayalım' : 'Buradasın'),
         findsNothing,
       );
       final line = tester.widget<Text>(
         find.byKey(const Key('skill_stage_line')),
       );
       final stageSize = trainerPaths[TrainerKind.pitch]!.stageNodes(1).length;
-      expect(line.data, 'BASAMAK 1 · ${started ? 1 : 0} / $stageSize DERS');
+      expect(line.data, 'Basamak 1 · ${started ? 1 : 0} / $stageSize ders');
     });
   }
 }

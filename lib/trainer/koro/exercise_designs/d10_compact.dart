@@ -130,10 +130,10 @@ class _Head extends StatelessWidget {
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(trCaps(text), style: TT.caps),
+            child: Text(trCaps(text), style: TT.label),
           ),
         ),
-        Text('$count', style: TT.caps),
+        Text('$count', style: TT.label),
       ],
     ),
   );

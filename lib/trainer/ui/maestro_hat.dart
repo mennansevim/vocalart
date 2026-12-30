@@ -125,8 +125,8 @@ class _MaestroRevealState extends State<MaestroReveal>
             ),
           ),
           Text(
-            tr('MAESTRO ŞAPKA', 'MAESTRO HAT'),
-            style: TT.caps.copyWith(
+            tr('Maestro şapka', 'Maestro hat'),
+            style: TT.label.copyWith(
               fontFamily: 'Manrope',
               // Gold reads on the navy card, not on every stage colour.
               color: StageTheme.maybeOf(context) != null

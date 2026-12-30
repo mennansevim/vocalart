@@ -149,7 +149,7 @@ void main() {
     await openStats(tester, app(store));
     expect(find.byKey(const Key('progress_coach_own')), findsOneWidget);
     expect(find.textContaining('Aralıklar (ilk denemede %60)'), findsOneWidget);
-    expect(find.text('AI AÇIKLAMASI'), findsNothing);
+    expect(find.text('AI açıklaması'), findsNothing);
   });
 
   testWidgets('with a coach the AI text replaces it, labelled, asked once', (
@@ -163,7 +163,7 @@ void main() {
     final g = _Gateway();
     await openStats(tester, app(store, coach: CoachService(gateway: g)));
     expect(find.byKey(const Key('progress_coach_ai')), findsOneWidget);
-    expect(find.text('AI AÇIKLAMASI'), findsOneWidget);
+    expect(find.text('AI açıklaması'), findsOneWidget);
     expect(g.calls, 1);
     expect(g.lastPayload?['skill'], 'interval');
     store.notifyListeners();

@@ -241,16 +241,12 @@ class _MembershipScreenState extends State<MembershipScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            CrumbBar(crumb: tr('AYARLAR / ÜYELİK', 'SETTINGS / MEMBERSHIP')),
+            CrumbBar(crumb: tr('Profil', 'Profile')),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
                 children: [
-                  PageTitle(
-                    tr('Önce değeri gör', 'See the value first'),
-                    subtitle: tr('Şeffaf üyelik', 'Transparent membership'),
-                  ),
-                  const SizedBox(height: 10),
+                  PageTitle(tr('Üyelik', 'Membership')),
                   const SizedBox(height: 16),
                   Segmented<_Plan>(
                     key: const Key('membership_tabs'),
@@ -275,13 +271,13 @@ class _MembershipScreenState extends State<MembershipScreen> {
                         Tag(
                           ready
                               ? (entitlement!.isPremium
-                                    ? tr('AÇIK', 'ACTIVE')
-                                    : 'PREMIUM')
+                                    ? tr('Açık', 'Active')
+                                    : 'Premium')
                               : premium || choir
-                              ? tr('PLANLANIYOR', 'PLANNED')
+                              ? tr('Planlanıyor', 'Planned')
                               : tr(
-                                  'PİLOT · KONTENJANLI',
-                                  'PILOT · LIMITED PLACES',
+                                  'Pilot · kontenjanlı',
+                                  'Pilot · limited places',
                                 ),
                           color: TC.primary,
                         ),

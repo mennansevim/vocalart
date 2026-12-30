@@ -102,9 +102,8 @@ typography:
     fontWeight: 700
   eyebrow:
     fontFamily: "Inter"
-    fontSize: "10px"
-    fontWeight: 800
-    letterSpacing: "1.5px"
+    fontSize: "13px"
+    fontWeight: 700
 rounded:
   icon-chip: "10px"
   segment: "14px"
@@ -370,15 +369,27 @@ but used on no screen.
 - **Body** (Inter 400, 15 px, 1.45): all running text. 15 pt is the floor.
 - **Small** (Inter 500, 12 px): secondary lines. Medium weight keeps the
   muted colour at 4.5:1.
-- **Eyebrow** (Inter 800, 10 px, +1.5 tracking, capitals, action blue): the
-  label over page titles, section heads and hero cards.
+- **Label** (`TT.label`, Inter 700, 13 px, sentence case, muted): names a
+  group or a field. On a hero card (`TT.heroLabel`) it is action blue and
+  carries a fact, such as "Seviye 1 · Yön ve vuruş".
+- **Crumb** (`TT.crumb`, Inter 600, 14 px, muted): the parent page beside the
+  back button.
 
 ### Named Rules
 **The 15-Point Floor Rule.** Body text is never set below 15 pt on a screen,
 so older learners can read without zooming.
 
-**The Turkish Capitals Rule.** Uppercase labels go through `trCaps`, so
-i → İ and ı → I. Plain `toUpperCase()` is wrong in Turkish.
+**The Sentence Case Rule** (TASARIM-SADE-01, 2026-12-30). Labels, tags and
+crumbs are written in sentence case, with no added tracking. Small tracked
+capitals over every title made all screens look alike and were hard to read.
+
+**The No Echo Rule** (TASARIM-SADE-01). A line above a title says something
+the title does not: the parent page, the level, a date. If it only repeats
+the title or decorates it, it goes.
+
+**The Turkish Capitals Rule.** Real capitals (initials, voice letters) go
+through `trCaps`, so i → İ and ı → I. Plain `toUpperCase()` is wrong in
+Turkish.
 
 **The No Hand-Set Family Rule.** Screens use `TT` styles. `fontFamily` is
 never written on a screen.
@@ -392,7 +403,7 @@ pressing never shifts the list. `FitOrScroll` fills the screen so spacers
 work, and scrolls only when large system text or landscape needs it.
 Filters and option chips wrap onto new rows rather than needing horizontal
 scrolling. The bottom nav is a white bar on a hairline with safe-area
-padding. A soft radial `PageGlow` may sit at the top right of a page.
+padding.
 
 Five screen patterns cover the app:
 1. **Hub** (Today, Exercises; MOBILE-IA-01, 2026-11-30): shared compact
@@ -467,8 +478,8 @@ Confident but quiet: a full-width pill with a slight squeeze on press.
 - **Text (`TextLink`):** slate body, 14.5 px SemiBold.
 
 ### Chips
-- **Style (`OptionChip`):** white, hairline, 16 px radius, 12 px SemiBold
-  slate text.
+- **Style (`OptionChip`):** white, hairline, 16 px radius, 13 px SemiBold
+  slate text, at least 44 px tall.
 - **Selected:** selection-sky fill, action-blue border and text, small
   check icon.
 
@@ -478,12 +489,13 @@ Confident but quiet: a full-width pill with a slight squeeze on press.
   on press without moving the layout and is announced as one button.
 - **Hero card (`HeroCard`):** at most one per screen. A 120° hero wash,
   hero-line hairline, hero drop, 20 px padding, optional ring orbs, and
-  eyebrow-blue caps label.
+  an action-blue label when there is a fact to state.
 - **Grouped list (`RowGroup` + `GroupRow`):** one white 16 px container with
   1 px dividers. Each row has a tinted icon square, title, muted subtitle
-  and a trailing chevron when it opens something.
+  and one plain 18 px muted chevron when it opens something. The chevron
+  has no box or fill of its own.
 - **Stat tile, tip row, section head:** bold number tiles, a soft tip strip,
-  and an eyebrow + section title pair.
+  and a section title with an optional count.
 
 ### Inputs / Fields
 - **Style:** white fill, hairline border, 16 px radius, 18 × 16 px padding,
@@ -498,8 +510,8 @@ Confident but quiet: a full-width pill with a slight squeeze on press.
 - **Active:** the icon sits in a 40 × 32 px selection-sky pill (radius 10),
   and the icon and label turn action blue (pale accent in dark mode). It
   animates over 180 ms.
-- **Pushed screens:** start with a round `BackSquare`. Page eyebrows use
-  `CrumbBar`.
+- **Pushed screens:** start with a round `BackSquare`. `CrumbBar` names the
+  parent page beside it, or nothing when that would repeat the title.
 
 ### Listening Disc (signature)
 The core sound card. A liquid-glass disc (transparent bubble, coloured glass
@@ -606,14 +618,14 @@ appears on a correct answer. A user setting hides it. When it's hidden the
 - **Do** keep at most one large blue surface per screen.
 - **Do** keep one primary action per screen, and use `SoftButton` or
   `TextLink` for the second.
-- **Do** keep body text at 15 pt and route capitals through `trCaps`.
+- **Do** keep body text at 15 pt and labels in sentence case.
 - **Do** make every animation instant under Reduce Motion. In tests, use
   `pump`, not `pumpAndSettle`, around infinite orbs.
 - **Do** label measured vs unmeasured values visually (status chips such as
-  "Draft, no measurement", "INDICATIVE").
+  "Taslak, ölçüm yok", "Gösterge").
 - **Do** let wrapping replace horizontal scrolling for filters and chips.
 - **Do** keep copy lean (DESIGN-39, 2026-11-27): a page header is a title
-  plus at most an eyebrow, with no subtitle that restates it. A list row
+  with no line that restates it. A list row
   carries a subtitle only when it shows state or a value. Section headings
   get no explainer line. "How is this worked out?" text sits behind an
   info toggle. Measurement status, privacy, microphone, consent and sales

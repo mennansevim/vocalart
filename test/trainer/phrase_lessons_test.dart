@@ -141,7 +141,7 @@ void main() {
             ),
           )
           .data,
-      'SIRADAKİ',
+      'Sıradaki',
     );
 
     await tester.tap(find.byKey(const Key('phrase_go')));
@@ -163,7 +163,7 @@ void main() {
             ),
           )
           .data,
-      'SIRADAKİ',
+      'Sıradaki',
     );
 
     // The whole minute is.
@@ -182,7 +182,7 @@ void main() {
             ),
           )
           .data,
-      'YAPILDI',
+      'Yapıldı',
     );
     expect(store.breathedToday, isFalse, reason: 'not the daily breath step');
     expect(find.byKey(const Key('phrase_return')), findsOneWidget);

@@ -35,7 +35,6 @@ import '../state/trainer_store.dart';
 import '../stats/stats_tab.dart';
 import '../ranking/daily_challenge_view.dart';
 import '../stats/streak_screen.dart';
-import '../ui/glass.dart';
 import '../ui/guide_corner.dart';
 import '../ui/kit.dart';
 import '../ui/mascot_catalog.dart';
@@ -540,8 +539,8 @@ List<TodayStep> todaySteps(TrainerStore store, {required bool liveAudio}) {
           totalSeconds: route.breathSeconds,
           lessonNext: route.lesson && !lessonFirst,
           stepLabel: tr(
-            'ADIM ${lessonFirst ? 2 : 1} / ${route.stepCount}',
-            'STEP ${lessonFirst ? 2 : 1} / ${route.stepCount}',
+            'Adım ${lessonFirst ? 2 : 1} / ${route.stepCount}',
+            'Step ${lessonFirst ? 2 : 1} / ${route.stepCount}',
           ),
         ),
       ),
@@ -904,18 +903,16 @@ class _PlayTabState extends State<PlayTab> {
     // preferences sit behind the calendar button; XP lives on Progress.
     return DecoratedBox(
       decoration: BoxDecoration(gradient: softStageGradient()),
-      child: SoftHaze(
-        child: ListView(
-          // Without the mode bar (trainer-only builds) the page keeps clear
-          // of the status bar itself.
-          padding: EdgeInsets.fromLTRB(
-            20,
-            8 + MediaQuery.paddingOf(context).top,
-            20,
-            32,
-          ),
-          children: [_TodayBoard(store: store, onBegin: _beginToday)],
+      child: ListView(
+        // Without the mode bar (trainer-only builds) the page keeps clear
+        // of the status bar itself.
+        padding: EdgeInsets.fromLTRB(
+          20,
+          8 + MediaQuery.paddingOf(context).top,
+          20,
+          32,
         ),
+        children: [_TodayBoard(store: store, onBegin: _beginToday)],
       ),
     );
   }
@@ -2059,101 +2056,79 @@ class _TodayDetailsState extends State<_TodayDetails> {
           lesson: WeekPlanScreen.programmeLesson(store, 1),
         );
         final title = switch (_tab) {
-          0 => tr('Bugünkü\nplanın', 'Your plan\nfor today'),
-          1 => tr('Yarınki\nplanın', 'Your plan\nfor tomorrow'),
-          _ => tr('Bu haftanın\nplanı', 'This week’s\nplan'),
+          0 => tr('Bugünkü planın', 'Your plan for today'),
+          1 => tr('Yarınki planın', 'Your plan for tomorrow'),
+          _ => tr('Bu haftanın planı', 'This week’s plan'),
         };
         return Scaffold(
           backgroundColor: TC.canvas,
-          body: Stack(
-            children: [
-              // The one soft shape of the page.
-              Positioned(
-                right: -70,
-                top: -40,
-                child: ExcludeSemantics(
-                  child: Container(
-                    width: 220,
-                    height: 220,
-                    decoration: BoxDecoration(
-                      color: TC.primarySoft,
-                      shape: BoxShape.circle,
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+              children: [
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: BackButton(color: TC.ink),
+                ),
+                const SizedBox(height: 8),
+                Text(_dateLine(store.now), style: TT.small),
+                const SizedBox(height: 4),
+                // One line: large text shrinks to the width instead of
+                // breaking a word.
+                Semantics(
+                  header: true,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      title,
+                      key: const Key('plan_title'),
+                      style: TT.h1.copyWith(
+                        fontSize: 34,
+                        height: 1.1,
+                        letterSpacing: -0.8,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              SafeArea(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
-                  children: [
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: BackButton(color: TC.ink),
+                const SizedBox(height: 18),
+                _PlanTabBar(
+                  labels: [
+                    tr('Bugün · ${today.length}', 'Today · ${today.length}'),
+                    tr(
+                      'Yarın · ${tomorrowSteps.length}',
+                      'Tomorrow · ${tomorrowSteps.length}',
                     ),
-                    const SizedBox(height: 8),
-                    Text(_dateLine(store.now), style: TT.small),
-                    const SizedBox(height: 4),
-                    // Two short words a line; with large text the title
-                    // shrinks to the width instead of breaking a word.
-                    Semantics(
-                      header: true,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          title,
-                          key: const Key('plan_title'),
-                          style: TT.h1.copyWith(
-                            fontSize: 34,
-                            height: 1.1,
-                            letterSpacing: -0.8,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    _PlanTabBar(
-                      labels: [
-                        tr(
-                          'Bugün · ${today.length}',
-                          'Today · ${today.length}',
-                        ),
-                        tr(
-                          'Yarın · ${tomorrowSteps.length}',
-                          'Tomorrow · ${tomorrowSteps.length}',
-                        ),
-                        tr('Bu hafta', 'This week'),
-                      ],
-                      selected: _tab,
-                      onSelect: (i) => setState(() => _tab = i),
-                    ),
-                    const SizedBox(height: 18),
-                    switch (_tab) {
-                      0 => _PlanToday(
-                        store: store,
-                        tomorrowSteps: tomorrowSteps.length,
-                        onBegin: (from) => beginTodayRoute(
-                          store,
-                          Navigator.of(context),
-                          from: from,
-                        ),
-                      ),
-                      1 => _PlanTomorrow(
-                        weekday: WeekPlanScreen.weekday(tomorrow.date),
-                        goal: tomorrow.goal?.title,
-                        steps: tomorrowSteps,
-                      ),
-                      _ => const KeyedSubtree(
-                        key: Key('plan_week'),
-                        child: WeekPlanList(),
-                      ),
-                    },
-                    const SizedBox(height: 28),
-                    _RoutineList(store: store),
+                    tr('Bu hafta', 'This week'),
                   ],
+                  selected: _tab,
+                  onSelect: (i) => setState(() => _tab = i),
                 ),
-              ),
-            ],
+                const SizedBox(height: 18),
+                switch (_tab) {
+                  0 => _PlanToday(
+                    store: store,
+                    tomorrowSteps: tomorrowSteps.length,
+                    onBegin: (from) => beginTodayRoute(
+                      store,
+                      Navigator.of(context),
+                      from: from,
+                    ),
+                  ),
+                  1 => _PlanTomorrow(
+                    weekday: WeekPlanScreen.weekday(tomorrow.date),
+                    goal: tomorrow.goal?.title,
+                    steps: tomorrowSteps,
+                  ),
+                  _ => const KeyedSubtree(
+                    key: Key('plan_week'),
+                    child: WeekPlanList(),
+                  ),
+                },
+                const SizedBox(height: 28),
+                _RoutineList(store: store),
+              ],
+            ),
           ),
         );
       },
@@ -2390,7 +2365,7 @@ class _TimelineRow extends StatelessWidget {
                   tr('Şimdi', 'Now'),
                   style: TextStyle(
                     color: TC.contrastOn(TC.primary),
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -2497,10 +2472,7 @@ class _PlanTomorrow extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          trCaps(tr('Yarın · $weekday', 'Tomorrow · $weekday')),
-          style: TT.crumb,
-        ),
+        Text(tr('Yarın · $weekday', 'Tomorrow · $weekday'), style: TT.crumb),
         if (goal != null) ...[
           const SizedBox(height: 6),
           Text(goal!, style: TT.h3),
@@ -2935,7 +2907,7 @@ class _RetestCard extends StatelessWidget {
             ],
           ),
         ),
-        Icon(Ic.chevronRight, color: TC.muted),
+        Icon(Ic.chevronRight, size: 18, color: TC.muted),
       ],
     ),
   );

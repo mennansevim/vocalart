@@ -112,7 +112,7 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
         Expanded(
           child: Text(
             on ? text.reminderOn : text.reminderNeedsNotifications,
-            style: TT.small.copyWith(fontSize: 11),
+            style: TT.small.copyWith(fontSize: 12),
           ),
         ),
         Switch(
@@ -175,13 +175,13 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
             const SizedBox(height: 6),
             Text(
               text.checked(_date(f.checkedOn), f.check),
-              style: TT.small.copyWith(color: TC.muted, fontSize: 11),
+              style: TT.small.copyWith(color: TC.muted, fontSize: 12),
             ),
             if (f.isStale(now))
               Text(
                 text.festivalStale,
                 key: Key('festival_stale_${f.id}'),
-                style: TT.small.copyWith(color: TC.coralDeep, fontSize: 11),
+                style: TT.small.copyWith(color: TC.coralDeep, fontSize: 12),
               ),
             if (days != null && ChoirScope.maybeOf(context) != null)
               _watch(f, text),

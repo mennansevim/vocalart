@@ -419,7 +419,7 @@ class _SmallCard extends StatelessWidget {
         children: [
           Icon(icon, color: TC.primary, size: 22),
           const SizedBox(height: 10),
-          Text(trCaps(eyebrow), style: TT.caps.copyWith(color: TC.primary)),
+          Text(trCaps(eyebrow), style: TT.label.copyWith(color: TC.primary)),
           const SizedBox(height: 4),
           Text(title, style: TT.title.copyWith(height: 1.3)),
           if (detail != null) ...[

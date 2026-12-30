@@ -364,7 +364,7 @@ class _OnlineChoirSectionState extends State<OnlineChoirSection> {
         ...main,
         const SizedBox(height: 12),
         ...deviceChoirs,
-        Caption(text.caps(text.account)),
+        Caption(text.account),
         RowGroup(
           children: [
             GroupRow(

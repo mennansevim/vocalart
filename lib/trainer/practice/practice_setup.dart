@@ -163,11 +163,7 @@ class _PracticeSetupScreenState extends State<PracticeSetupScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            CrumbBar(
-              crumb: trCaps(
-                tr('${kind.title} / Serbest', '${kind.title} / Free'),
-              ),
-            ),
+            CrumbBar(crumb: kind.title),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
@@ -175,7 +171,7 @@ class _PracticeSetupScreenState extends State<PracticeSetupScreen> {
                   PageTitle(tr('Kendin ayarla', 'Set it up yourself')),
                   const SizedBox(height: 10),
                   if (kind == TrainerKind.pitch) ...[
-                    _Section(tr('DİZİ', 'SCALE')),
+                    _Section(tr('Dizi', 'Scale')),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
@@ -200,11 +196,11 @@ class _PracticeSetupScreenState extends State<PracticeSetupScreen> {
                     ),
                   ],
                   _Section(switch (kind) {
-                    TrainerKind.pitch => tr('NOTALAR (ÖZEL)', 'NOTES (CUSTOM)'),
-                    TrainerKind.interval => tr('ARALIKLAR', 'INTERVALS'),
-                    TrainerKind.chord => tr('AKORLAR', 'CHORDS'),
-                    TrainerKind.scale => tr('DİZİLER', 'SCALES'),
-                    TrainerKind.progression => tr('YÜRÜYÜŞLER', 'PROGRESSIONS'),
+                    TrainerKind.pitch => tr('Notalar (özel)', 'Notes (custom)'),
+                    TrainerKind.interval => tr('Aralıklar', 'Intervals'),
+                    TrainerKind.chord => tr('Akorlar', 'Chords'),
+                    TrainerKind.scale => tr('Diziler', 'Scales'),
+                    TrainerKind.progression => tr('Yürüyüşler', 'Progressions'),
                   }),
                   LayoutBuilder(
                     builder: (context, c) {
@@ -229,7 +225,7 @@ class _PracticeSetupScreenState extends State<PracticeSetupScreen> {
                     },
                   ),
                   if (kind == TrainerKind.interval) ...[
-                    _Section(tr('YÖN', 'DIRECTION')),
+                    _Section(tr('Yön', 'Direction')),
                     Segmented<IntervalDirection>(
                       joined: true,
                       color: color,
@@ -259,7 +255,7 @@ class _PracticeSetupScreenState extends State<PracticeSetupScreen> {
                     }, style: TT.small),
                   ],
                   if (kind == TrainerKind.progression) ...[
-                    _Section(tr('AKOR DİZİLİŞİ', 'CHORD VOICING')),
+                    _Section(tr('Akor dizilişi', 'Chord voicing')),
                     Segmented<bool>(
                       joined: true,
                       color: color,
@@ -284,7 +280,7 @@ class _PracticeSetupScreenState extends State<PracticeSetupScreen> {
                       style: TT.small,
                     ),
                   ],
-                  _Section(tr('BÖLGE', 'REGISTER')),
+                  _Section(tr('Bölge', 'Register')),
                   Segmented<Register>(
                     color: color,
                     values: Register.values,
@@ -292,7 +288,7 @@ class _PracticeSetupScreenState extends State<PracticeSetupScreen> {
                     label: (r) => r.label,
                     onChanged: (r) => setState(() => _register = r),
                   ),
-                  _Section(tr('SORU BAŞINA SÜRE', 'TIME PER QUESTION')),
+                  _Section(tr('Soru başına süre', 'Time per question')),
                   Segmented<int?>(
                     joined: true,
                     color: color,
@@ -309,8 +305,8 @@ class _PracticeSetupScreenState extends State<PracticeSetupScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              tr('REFERANS NOTA', 'REFERENCE NOTE'),
-                              style: TT.caps,
+                              tr('Referans nota', 'Reference note'),
+                              style: TT.label,
                             ),
                           ),
                           _Chip(
@@ -366,7 +362,7 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 18, bottom: 10),
-    child: Text(text, style: TT.caps),
+    child: Text(text, style: TT.label),
   );
 }
 

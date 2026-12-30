@@ -244,8 +244,20 @@ class _RingPage extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // What kind of figure it is, on the card itself: the
+                      // sources list under the card is folded.
                       Text(
-                        a.title,
+                        indicator
+                            ? tr(
+                                '${a.title} · gösterge',
+                                '${a.title} · indicator',
+                              )
+                            : span != null && v == null
+                            ? tr(
+                                '${a.title} · deneysel',
+                                '${a.title} · experimental',
+                              )
+                            : a.title,
                         style: TT.title.copyWith(color: TC.ink),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -398,18 +410,9 @@ class _SummaryPage extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(Ic.sparkles, size: 16, color: TC.primary),
-            const SizedBox(width: 6),
-            Text(
-              tr('Genel yorum', 'Overall'),
-              style: TT.small.copyWith(
-                color: TC.ink,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
+        Text(
+          tr('Genel yorum', 'Overall'),
+          style: TT.small.copyWith(color: TC.ink, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 4),
         Expanded(

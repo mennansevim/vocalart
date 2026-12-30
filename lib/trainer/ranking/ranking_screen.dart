@@ -163,7 +163,7 @@ class _RankingScreenState extends State<RankingScreen> {
         child: Column(
           children: [
             CrumbBar(
-              crumb: trCaps(tr('Gelişim / Sıralama', 'Progress / Rankings')),
+              crumb: tr('Gelişim', 'Progress'),
               onBack: () => Navigator.of(context).pop(),
             ),
             Expanded(

@@ -51,8 +51,8 @@ class _ChoirRoutineScreenState extends State<ChoirRoutineScreen> {
   Future<void> _open() async {
     final i = _next;
     final label = tr(
-      'RUTİN ${i + 1} / ${_items.length}',
-      'ROUTINE ${i + 1} / ${_items.length}',
+      'Rutin ${i + 1} / ${_items.length}',
+      'Routine ${i + 1} / ${_items.length}',
     );
     final screen = switch (_items[i]) {
       RoutineBlock(:final block) => GuidedBlockScreen(
@@ -82,7 +82,7 @@ class _ChoirRoutineScreenState extends State<ChoirRoutineScreen> {
         child: Column(
           children: [
             ExerciseHeader(
-              category: tr('HAZIR RUTİN', 'READY ROUTINE'),
+              category: tr('Hazır rutin', 'Ready routine'),
               title: tr(
                 '${widget.routine.minutes} dakikalık rutin',
                 '${widget.routine.minutes}-minute routine',

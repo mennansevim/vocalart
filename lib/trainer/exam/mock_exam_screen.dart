@@ -258,17 +258,17 @@ class _StationCard extends StatelessWidget {
     final closed = station.awaitsRecordings;
     final (soft, ink) = familyTint(StageTone.exam);
     final (tag, color) = closed
-        ? (tr('KAYIT BEKLENİYOR', 'AWAITING RECORDINGS'), TC.muted)
+        ? (tr('Kayıt bekleniyor', 'Awaiting recordings'), TC.muted)
         : switch (state) {
             ExamStationState.done => (
-              tr('YAPILDI', 'DONE'),
+              tr('Yapıldı', 'Done'),
               StageTone.done(dark: TC.isDark),
             ),
-            ExamStationState.skipped => (tr('ATLANDI', 'SKIPPED'), TC.warn),
+            ExamStationState.skipped => (tr('Atlandı', 'Skipped'), TC.warn),
             ExamStationState.pending =>
               current
-                  ? (tr('SIRADAKİ', 'NEXT'), ink)
-                  : (tr('BEKLİYOR', 'WAITING'), TC.muted),
+                  ? (tr('Sıradaki', 'Next'), ink)
+                  : (tr('Bekliyor', 'Waiting'), TC.muted),
           };
     return AppCard(
       key: Key('exam_${station.name}'),

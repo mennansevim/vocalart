@@ -31,9 +31,7 @@ class _HumanReviewPreviewScreenState extends State<HumanReviewPreviewScreen> {
     body: SafeArea(
       child: Column(
         children: [
-          CrumbBar(
-            crumb: tr('PLUS / EĞİTİMCİ YORUMU', 'PLUS / EDUCATOR REVIEW'),
-          ),
+          const CrumbBar(crumb: 'Plus'),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(24, 4, 24, 28),

@@ -785,12 +785,12 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
                 ExerciseChip(
                   widget.examMode
                       ? tr(
-                          'SEVİYE $_examLevel/$examLevels · ${_notes.length} NOTA',
-                          'LEVEL $_examLevel/$examLevels · ${_notes.length} NOTES',
+                          'Seviye $_examLevel/$examLevels · ${_notes.length} nota',
+                          'Level $_examLevel/$examLevels · ${_notes.length} notes',
                         )
                       : tr(
-                          'SEVİYE ${_level + 1}/${echoLevels.length} · ${echoLevels[_level].title.toUpperCase()}',
-                          'LEVEL ${_level + 1}/${echoLevels.length} · ${echoLevels[_level].title.toUpperCase()}',
+                          'Seviye ${_level + 1}/${echoLevels.length} · ${echoLevels[_level].title}',
+                          'Level ${_level + 1}/${echoLevels.length} · ${echoLevels[_level].title}',
                         ),
                   key: const Key('echo_level_chip'),
                 ),

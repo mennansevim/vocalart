@@ -30,6 +30,8 @@ Bu belgede **hedef** diye işaretli maddeler kodda henüz yoktur.
 > orb (ses modu). Mor palet, arama çubuğu ve AI sohbeti alınmadı. Köşe ışığı
 > (`SoftHaze`) metin arkasında kontrast denetimini bozabilir; Egzersizler'de
 > yok. Onay gelene kadar `DESIGN.md`'ye normatif olarak işlenmedi.
+> **2026-12-30 (TASARIM-SADE-01):** `SoftHaze`, cam orb ve yay gösterge
+> koddan kaldırıldı; `lib/trainer/ui/glass.dart` artık yok.
 
 > **DESIGN-45 (kullanıcı isteği 2026-11-28): Saat ekranı kalıpları.**
 > X'teki iki paylaşımdan (24 saat ekranı seti ve görev uygulaması) yalnız
@@ -331,7 +333,8 @@ Manrope'u tutar. Geniş bir yeniden adlandırma yerine açıklamaları düzeltil
 
 - Başlıklar Manrope ExtraBold: `TT.h1` 30 (sayfa), `TT.display` 22 (kart),
   `TT.serifTitle` 30 (akış adımı), `TT.section`, `TT.title`.
-- Gövde Inter: `TT.body` 13, `TT.small`; küçük başlık `TT.caps`.
+- Gövde Inter: `TT.body` 13, `TT.small`; küçük başlık `TT.label` 13 (cümle düzeni;
+  büyük harf ve harf aralığı yok, TASARIM-SADE-01).
 - Sayılar kalın. Ekranlarda elle `fontFamily` yazılmaz; DM Serif Display
   artık hiçbir ekranda kullanılmaz (karşılama başlığı DESIGN-17'de
   `TT.serifTitle`'a bağlandı; font dosyası varlıklarda duruyor).

@@ -150,7 +150,7 @@ class _RhythmTrackState extends State<RhythmTrack>
               lit: widget.lit,
               goodMs: widget.goodMs,
               windowMs: widget.windowMs,
-              youLabel: widget.youLabel ?? tr('SEN', 'YOU'),
+              youLabel: widget.youLabel ?? tr('Sen', 'You'),
               beatMs: widget.beatMs,
               reveal: _reveal,
             ),
@@ -260,7 +260,7 @@ class _TrackPainter extends CustomPainter {
 
     _text(
       canvas,
-      tr('REFERANS', 'REFERENCE'),
+      tr('Referans', 'Reference'),
       Offset(size.width / 2, 9),
       TC.muted,
       bold: true,

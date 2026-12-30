@@ -163,7 +163,7 @@ void main() {
     expect(find.byKey(const Key('exercise_header_title')), findsOneWidget);
     expect(find.byKey(const Key('echo_stage')), findsOneWidget);
     expect(find.byKey(const Key('echo_draft_label')), findsOneWidget);
-    expect(find.textContaining('SEVİYE 1/14'), findsOneWidget);
+    expect(find.textContaining('Seviye 1/14'), findsOneWidget);
     expect(find.byKey(const Key('echo_start')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('exercise_info')));
@@ -307,7 +307,7 @@ void main() {
       ),
     );
     await settle(tester);
-    expect(find.textContaining('SEVİYE 14/14'), findsOneWidget);
+    expect(find.textContaining('Seviye 14/14'), findsOneWidget);
     expect(find.textContaining('8 nota.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -694,7 +694,7 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('echo_melody'))).data,
       melody.name,
     );
-    expect(find.textContaining('SEVİYE 3/'), findsOneWidget);
+    expect(find.textContaining('Seviye 3/'), findsOneWidget);
     await tester.tap(find.byKey(const Key('echo_start')));
     await tester.pump();
     expect(backend.reference.frequenciesHz, [
@@ -799,12 +799,12 @@ void main() {
     expect(examMelodies(1).map((m) => m.id), contains(placed!.melodyId));
     expect(store.examAsked, [placed!.melodyId]);
     expect(store.melodyEchoLevel, 0);
-    expect(find.text('SEVİYE 1/3 · 4 NOTA'), findsOneWidget);
+    expect(find.text('Seviye 1/3 · 4 nota'), findsOneWidget);
     final easy = placed;
     await tester.ensureVisible(find.byKey(const Key('echo_next')));
     await tester.tap(find.byKey(const Key('echo_next')));
     await settle(tester);
-    expect(find.text('SEVİYE 2/3 · 6 NOTA'), findsOneWidget);
+    expect(find.text('Seviye 2/3 · 6 nota'), findsOneWidget);
     // The round before closes before the next melody opens.
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pump();
@@ -818,7 +818,7 @@ void main() {
       await settle(tester);
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump();
-      expect(find.text('SEVİYE 3/3 · 8 NOTA'), findsOneWidget);
+      expect(find.text('Seviye 3/3 · 8 nota'), findsOneWidget);
       expect(backend.reference.frequenciesHz, hasLength(8));
       await singRound(tester, () => backend, started: true);
       expect(

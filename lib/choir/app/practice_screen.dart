@@ -271,7 +271,7 @@ class _PracticeScreenState extends State<PracticeScreen>
               },
             ),
       children: [
-        Text(text.caps(text.partLabel), style: TT.caps),
+        Text(text.partLabel, style: TT.label),
         const SizedBox(height: 8),
         Wrap(
           spacing: 7,
@@ -318,7 +318,7 @@ class _PracticeScreenState extends State<PracticeScreen>
                 key: const Key('practice_tempo'),
                 label: text.tempoCaption,
                 value: (_tempo - 50) / 70,
-                shown: '%$_tempo',
+                shown: text.tempoPercent(_tempo),
                 divisions: 14,
                 onChanged: (v) =>
                     _changed(() => _tempo = 50 + (v * 14).round() * 5),
@@ -443,10 +443,10 @@ class _Steps extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(text.caps(text.stepsTitle), style: TT.caps),
+          Text(text.stepsTitle, style: TT.label),
           const SizedBox(height: 6),
           Text(enabled ? text.stepsBody : text.chooseOwnPart, style: TT.small),
-          const SizedBox(height: 10),
+          // The bars are thin; the finger gets a 44 pt row around them.
           Row(
             children: [
               for (final p in PartStep.values)
@@ -457,17 +457,22 @@ class _Steps extends StatelessWidget {
                     label: '${text.stepCount(p)}: ${text.stepName(p)}',
                     child: GestureDetector(
                       key: Key('practice_step_${p.name}'),
+                      behavior: HitTestBehavior.opaque,
                       onTap: enabled ? () => onStep(p) : null,
                       child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 2),
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: !enabled
-                              ? TC.line
-                              : s != null && p.index <= s.index
-                              ? TC.primary
-                              : TC.line,
-                          borderRadius: BorderRadius.circular(4),
+                        height: 44,
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Container(
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: !enabled
+                                ? TC.line
+                                : s != null && p.index <= s.index
+                                ? TC.primary
+                                : TC.line,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
                         ),
                       ),
                     ),
@@ -476,7 +481,6 @@ class _Steps extends StatelessWidget {
             ],
           ),
           if (enabled) ...[
-            const SizedBox(height: 10),
             Text(
               s == null
                   ? text.ownMix
@@ -702,7 +706,7 @@ class _Level extends StatelessWidget {
             child: Text(label, style: TT.body.copyWith(color: TC.ink)),
           ),
           Text(
-            shown ?? '%${(value * 100).round()}',
+            shown ?? CT.of(context).tempoPercent((value * 100).round()),
             style: TextStyle(
               color: TC.primary,
               fontWeight: FontWeight.w600,

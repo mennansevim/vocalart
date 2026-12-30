@@ -12,6 +12,8 @@
 // kind of the programme on its own page. A step whose target is gone, or a
 // picture identical to an earlier one, fails the tour: the app moved on and
 // the step has to follow it (the old tour skipped 17 steps silently).
+// Next to the pictures olcum.json holds what each screen asks of the reader
+// (page length, words, touch areas, capital labels; see ScreenMetrics).
 // Sound is silent, the clap listener is a mock and the sing pages have no
 // microphone: these pictures say nothing about device or audio quality.
 import 'dart:async';
@@ -46,6 +48,7 @@ import 'package:resonia/trainer/stats/streak_screen.dart';
 import 'package:resonia/trainer/state/trainer_store.dart';
 
 import '../support/fake_clip_player.dart';
+import '../support/screen_metrics.dart';
 import '../support/tour_fonts.dart';
 
 const _dir = String.fromEnvironment('TOUR_DIR');
@@ -88,7 +91,7 @@ void main() {
       _Tour.newStore({'onboardingDone': true, 'setupDone': true}),
     );
     await _rhythmStages(tour);
-    tour.finish();
+    tour.finish('olcum_ritim');
   });
 }
 
@@ -183,6 +186,10 @@ Future<void> _exercises(_Tour t) async {
   await t.tap('tab_1');
   await t.toTop();
   await t.shot('exercises');
+  await t.tap('side_free');
+  await t.shot('exercises_free');
+  await t.toTop();
+  await t.tap('side_programme');
   await t.tap('pkg_path');
   await t.shot('exercises_programme');
   await t.popToRoot();
@@ -409,6 +416,12 @@ Future<void> _catalogue(_Tour t) async {
   await t.tap('tab_1');
   await t.toTop();
   await t.shot('catalogue');
+  for (final area in ['ear', 'rhythm', 'voice', 'exam']) {
+    await t.toTop();
+    await t.tap('cat_$area');
+    await t.shot('catalogue_$area');
+    await t.popToRoot();
+  }
   for (final (label, page) in <(String, Widget)>[
     ('skill_interval', const SkillScreen(trainer: TrainerKind.interval)),
     (
@@ -433,11 +446,13 @@ class _Tour {
   final boundary = GlobalKey();
   final player = FakeClipPlayer();
   late TrainerStore store;
+  late SemanticsHandle _semantics;
   var _n = 0;
   final _missing = <String>[];
   final _overflows = <String>[];
   final _hashes = <String, String>{};
   final _repeats = <String>[];
+  final _metrics = ScreenMetrics(_dir);
 
   static TrainerStore newStore([Map<String, Object?>? doc]) => TrainerStore(
     MemoryTrainerPersistence({
@@ -450,6 +465,8 @@ class _Tour {
 
   Future<void> setUp() async {
     await tester.runAsync(loadTourFonts);
+    // The touch areas are read from the semantics tree.
+    _semantics = tester.ensureSemantics();
     final view = tester.view;
     final height = _width < 360 ? 640 : 844;
     view.devicePixelRatio = 3;
@@ -584,6 +601,8 @@ class _Tour {
   Future<void> toTop() async {
     for (final e in find.byType(Scrollable).evaluate()) {
       final st = (e as StatefulElement).state as ScrollableState;
+      // Sideways pages (the day's deck) stand where the app put them.
+      if (st.axisDirection != AxisDirection.down) continue;
       if (st.position.pixels != 0) st.position.jumpTo(0);
     }
     await pumpFor(300);
@@ -613,6 +632,7 @@ class _Tour {
       _hashes[hash] = file;
       File('$_dir/$file').writeAsBytesSync(bytes);
     });
+    _metrics.add(tester, file);
   }
 
   /// A long page is shot in parts: scroll by most of a screen until the
@@ -636,7 +656,9 @@ class _Tour {
     await toTop();
   }
 
-  void finish() {
+  void finish([String metrics = 'olcum']) {
+    _metrics.write('$metrics.json');
+    _semantics.dispose();
     // ignore: avoid_print
     print(
       'TOUR ${_width}px text ${_textScale.isEmpty ? 1 : _textScale} '

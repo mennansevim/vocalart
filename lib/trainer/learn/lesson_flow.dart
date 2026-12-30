@@ -578,9 +578,9 @@ class _LessonFlowState extends State<LessonFlow> with WidgetsBindingObserver {
       children: [
         LessonHero(
           eyebrow: switch (node.kind) {
-            NodeKind.checkpoint => tr('ARA DURAK', 'CHECKPOINT'),
-            NodeKind.finalExam => tr('KONSER PROVASI', 'DRESS REHEARSAL'),
-            _ => tr('BASAMAK $stage', 'STAGE $stage'),
+            NodeKind.checkpoint => tr('Ara durak', 'Checkpoint'),
+            NodeKind.finalExam => tr('Konser provası', 'Dress rehearsal'),
+            _ => tr('Basamak $stage', 'Stage $stage'),
           },
           title: node.title,
           body: node.subtitle,
@@ -620,7 +620,6 @@ class _LessonFlowState extends State<LessonFlow> with WidgetsBindingObserver {
   Widget _introPage(IntroSlide s) {
     final steps = s.notes != null;
     const stepIcons = [Ic.headphones, Ic.mic, Ic.target];
-    const pointIcons = [Ic.lightbulb, Ic.ear, Ic.sparkles, Ic.route];
     // DESIGN-40: an open page, not a stack of cards. The header says
     // which page this is, the helper and a large title lead, the points follow as
     // one grouped list (numbered only when they are steps in order).
@@ -681,10 +680,18 @@ class _LessonFlowState extends State<LessonFlow> with WidgetsBindingObserver {
                           ),
                         )
                       else
-                        Icon(
-                          pointIcons[i % pointIcons.length],
-                          size: 22,
-                          color: color,
+                        // A plain dot: icons picked by position said nothing
+                        // about the line beside them.
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8, left: 4),
+                          child: Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
                         ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -1064,12 +1071,12 @@ class ScaleLadder extends StatelessWidget {
             Positioned(
               left: 0,
               bottom: 0,
-              child: Text(tr('KÖK', 'ROOT'), style: TT.caps),
+              child: Text(tr('Kök', 'Root'), style: TT.label),
             ),
             Positioned(
               right: 0,
               bottom: 0,
-              child: Text(tr('OKTAV', 'OCTAVE'), style: TT.caps),
+              child: Text(tr('Oktav', 'Octave'), style: TT.label),
             ),
           ],
         );
@@ -1408,7 +1415,7 @@ class LessonHero extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(eyebrow, style: TT.caps.copyWith(color: TC.eyebrow)),
+                    Text(eyebrow, style: TT.label.copyWith(color: TC.eyebrow)),
                     const SizedBox(height: 8),
                     Text(title, style: TT.serifTitle),
                   ],

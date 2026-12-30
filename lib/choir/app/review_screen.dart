@@ -375,12 +375,7 @@ class _ReviewScreenState extends State<ReviewScreen> with ChoirRefreshHold {
               Flexible(child: TiltTag(piece.title, color: TC.primarySoft)),
             const SizedBox(width: 8),
             if (assignment != null)
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: TiltTag(assignment.title, color: TC.card),
-                ),
-              ),
+              Flexible(child: TiltTag(assignment.title, color: TC.card)),
           ],
         ),
         const SizedBox(height: 12),
@@ -405,13 +400,8 @@ class _ReviewScreenState extends State<ReviewScreen> with ChoirRefreshHold {
                 children: [
                   Expanded(
                     child: Text(
-                      text.caps('$name · ${text.sentRecording}'),
-                      style: TextStyle(
-                        color: TC.heroMuted,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.5,
-                      ),
+                      '$name · ${text.sentRecording}',
+                      style: TT.label.copyWith(color: TC.heroMuted),
                     ),
                   ),
                   Icon(Ic.headphones, color: TC.sunInk, size: 20),
@@ -490,7 +480,7 @@ class _ReviewScreenState extends State<ReviewScreen> with ChoirRefreshHold {
           icon: const Icon(Ic.plus, size: 18),
           label: Text(text.addMomentNote),
         ),
-        Caption(text.caps(text.feedbackHeading)),
+        Caption(text.feedbackHeading),
         TextField(
           key: const Key('review_comment'),
           controller: _comment,

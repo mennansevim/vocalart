@@ -1204,7 +1204,14 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Bir gün daha temiz yap · %50'), findsOneWidget);
-      expect(find.text('Sıradaki · %0'), findsOneWidget);
+      // Nothing done yet: the row says it is next, without an empty "%0".
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('pkg_ex_music-intro.l1.s2')),
+          matching: find.text('Sıradaki'),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.text('Bu seviyedeki 5 çalışmayı ve kontrolü gör'),
         findsNothing,
@@ -1479,7 +1486,7 @@ void main() {
       await tester.pumpWidget(app(store));
       await settle(tester);
       await tapKey(tester, 'tab_1');
-      expect(find.text('SEVİYE 1 · TEKRAR'), findsOneWidget);
+      expect(find.text('Seviye 1 · tekrar'), findsOneWidget);
       expect(find.textContaining('Aralıklı tekrar'), findsOneWidget);
       expect(find.byKey(const Key('pkg_know')), findsNothing);
       expect(find.byKey(const Key('pkg_daily_challenge')), findsNothing);
@@ -1548,7 +1555,7 @@ void main() {
           .getSemanticsData();
       expect(card.flagsCollection.isButton, isTrue);
       expect(card.hasAction(SemanticsAction.tap), isTrue);
-      expect(card.label, contains('SEVİYE 1'));
+      expect(card.label, contains('Seviye 1'));
 
       final node = tester.getSemantics(find.byKey(const Key('pkg_path')));
       node.owner!.performAction(node.id, SemanticsAction.increase);
@@ -1571,7 +1578,7 @@ void main() {
 
       await tapKey(tester, 'tab_1');
       // One ladder: no "start the next package" step, Seviye 3 is next.
-      expect(find.text('SEVİYE 3 · TAM SES, YARIM SES'), findsOneWidget);
+      expect(find.text('Seviye 3 · Tam ses, yarım ses'), findsOneWidget);
       await tapKey(tester, 'pkg_continue');
       expect(store.activePackage!.id, stepsLeapsId);
       // The optional warm-up is skipped: the first step is the new one.
@@ -1684,7 +1691,7 @@ void main() {
       // The music comes first; the breathing guide follows.
       await tapKey(tester, 'today_begin');
       expect(find.byType(ListenChoiceScreen), findsOneWidget);
-      expect(find.textContaining('ADIM 1/2'), findsOneWidget);
+      expect(find.textContaining('Adım 1/2'), findsOneWidget);
       await tapKey(tester, 'today_step_skip');
       expect(find.byType(BreathScreen), findsOneWidget);
     });
@@ -1900,7 +1907,7 @@ void main() {
         findsOneWidget,
       );
       await tapKey(tester, 'pkg_continue');
-      expect(find.textContaining('SEVİYE'), findsNothing);
+      expect(find.textContaining('Seviye '), findsNothing);
       expect(find.byKey(const Key('rhythm_level_picker')), findsNothing);
       expect(find.textContaining('BPM'), findsNothing);
       expect(find.textContaining('yavaş tempo'), findsOneWidget);

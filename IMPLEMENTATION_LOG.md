@@ -20,6 +20,40 @@
   biçim ve statik analiz geçti. Fiziksel kaynak kapanışı ve tam paket
   bu koşuda doğrulanmadı.
 
+## 2026-12-30 · TASARIM-SADE-01 — bütün ekranlarda sadeleştirme ve yerleşim
+
+Kullanıcı isteği: mobil tasarımı bütünüyle incele, "AI slop" kalıplarını gider, kullanıcı deneyimini ölç, yerleşimi düzelt.
+
+- **Ölçüm:** Ekran turu testleri artık her karede sayfa boyunu, kelimeyi, büyük harfli etiketi, dokunma alanını ve en küçük yazıyı yazar
+  (`test/support/screen_metrics.dart`). Turlar: 390, 320, 2 kat yazı, koyu, İngilizce, koro. Bu bir çizim ölçümüdür; gerçek kullanıcı denemesi
+  değildir. `docs/product/VOCALART_USABILITY_PROTOCOL_2026-11-09.md` uygulanmadı.
+- **Yazı:** Büyük harfli ve aralıklı etiketler cümle düzenine geçti (`TT.caps` → `TT.label`, `TT.heroCaps` → `TT.heroLabel`, `TT.crumb`). Başlığı
+  tekrar eden üst satırlar kalktı. `test/trainer/label_case_test.dart` geri gelmesini engeller.
+- **Süs:** `SoftHaze`, `PageGlow`, plan sayfasındaki köşe dairesi, parıltı simgeleri ve sıraya göre seçilen madde simgeleri kaldırıldı;
+  `lib/trainer/ui/glass.dart` silindi. Liste oku tek biçim. Koroda "Çalışmanın yanında dursun" kartı kalktı.
+- **Gelişim:** Üç sayı kutusu "Son 7 gün" kartında birleşti, değerlerin kaynağı bir dokunuşla açılıyor. Taslak ve gösterge etiketleri duruyor.
+- **Seviyeler:** Kilitli seviyeler kuralı bir kez söyleyen kısa liste oldu; başlanmamış adımda boş "%0" çubuğu yok.
+- **Yerleşim:** Koroda sekme, seçenek ve basamak çubuğu en az 44 nokta. 2 kat yazıda ayar satırları, plan özeti, üyelik sekmeleri ve nefes yazısı
+  kesilmiyor. İlk açılışta "Şimdilik atla" soluk. Aralık cevapları tam adla ("Tam 4'lü"). İngilizcede yüzde "8%". Nefes ekranı başlamadan "Hazır mısın?" der.
+- **Sayılar (önce → sonra):** büyük harfli etiket 390'da 75 → 0, koroda 72 → 0; 44 noktadan küçük hedef koroda 26 → 1; 12 puntodan küçük yazı
+  olan kare 390'da 50 → 9, koroda 33 → 3; Gelişim 3,19 → 2,32 ekran. Sayfa başına ortalama kelime neredeyse aynı (51 → 50).
+- **Uzayan sayfalar:** koroda MIDI çalışması 1,40 → 1,63, şef ödev takibi 1,37 → 1,43, aralık sıralaması 2,95 → 3,01. 2 kat yazıda aralık
+  basamakları 7,17 → 7,77, seviyeler sayfasının ilk karesi 5,37 → 6,13 (sonraki kareler kısaldı), Egzersizler 2,92 → 3,00, plan özeti
+  1,76 → 1,83. Koronun en uzun sayfaları (festivaller yaklaşık 5 ekran, aralık sıralaması 3) kısaltılmadı.
+- **Dokunuş sayısı (Bugün'den):** sıradaki aralık dersi 5 → 3 (kullanıcı onayı, aynı gün). Ötekiler değişmedi: bugünün adımı 1, günlük süreyi
+  değiştirmek 3, ses aralığı testi 2; ilk açılıştan ilk sese 3.
+- **Kısa yol:** "Serbest çalışma" sayfasında "Derse hemen başla" satırı beş konunun sıradaki dersini açar (`openNextLesson`). Premium kilidi ve
+  bitmiş yol eskisi gibi davranır. Ders yolları "Son açtıkların" listesine artık yazılmaz. "Konuya göre" başlığı "Çalışma türü" oldu. Sayfa 390'da
+  1,09 → 1,27, 320'de 1,60 → 1,94 ekrana uzadı. "Canın ne çalışmak istiyor?" satırı sekme varken gizli:
+  sekmeye basınca düğmeler kayıyordu. 2 kat yazıda ortada duran kartlar tam genişliğe geldi. Uzun yol ve "Kendin ayarla" duruyor. iPhone 17 Pro
+  simülatöründe Egzersizler → Serbest çalışma → Aralıklar üçüncü dokunuşta "Başlarken" dersini açtı. Ekran turu artık bu sayfayı ve dört çalışma listesini de çiziyor.
+- **Kontrol:** format ve analyze temiz. Tam test: 3898 geçti, 16 atlandı, 0 düştü. Kısa yoldan sonra iki tam koşu: 3903 ve 3904 geçti, her
+  birinde başka bir test düştü (`works_screens_test`, `range_result_share_test`); ikisi de tek başına üç kez geçti.
+  Önceki turlarda `test/choir/works_screens_test.dart` yük altında ara sıra düştü; değişiklikten önceki kodda da düşüyor, tek başına geçiyor. iOS simülatöründe dört ana sekme açıldı.
+- **Açık:** gerçek telefon, Android, eğitimci ve gerçek kullanıcı denemesi. iOS simülatöründe yalnız yeni hesap hali görüldü; verili Gelişim sayfası
+  test çiziminde. 2 kat yazıda nefes başlığı üç noktayla kısalıyor. Giriş sayfasında iki ana düğme, koro liginde bir küçük hedef duruyor.
+  Yayınlanmadı.
+
 ## 2026-12-30 · SINAV-HAVUZ-01 — konservatuvar denemesinde zorluk dereceli soru havuzu
 
 - Kullanıcı: "hep aynı sorular gelmesin, bir havuz olsun, zorluk derecelerine göre random sorular gelsin".

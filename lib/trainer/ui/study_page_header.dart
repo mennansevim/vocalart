@@ -163,13 +163,17 @@ class SoftPageHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 titleText,
-                const SizedBox(height: 4),
-                Text(subtitle, style: TT.body.copyWith(color: TC.body)),
+                if (subtitle.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(subtitle, style: TT.body.copyWith(color: TC.body)),
+                ],
               ],
             );
             if (roomy) {
               return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: subtitle.isEmpty
+                    ? CrossAxisAlignment.center
+                    : CrossAxisAlignment.start,
                 children: [
                   if (leading != null) ...[leading!, const SizedBox(width: 10)],
                   Expanded(child: text),

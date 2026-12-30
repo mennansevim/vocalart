@@ -37,7 +37,7 @@ class DailyGoalCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(tr('GÜNLÜK HEDEF', 'DAILY GOAL'), style: TT.caps),
+                    Text(tr('Günlük hedef', 'Daily goal'), style: TT.label),
                     const SizedBox(height: 4),
                     Text(
                       reached
@@ -67,8 +67,8 @@ class DailyGoalCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  tr('GÜNÜN GÖREVLERİ', 'TODAY\'S QUESTS'),
-                  style: TT.caps,
+                  tr('Günün görevleri', 'Today\'s quests'),
+                  style: TT.label,
                 ),
               ),
               Text(

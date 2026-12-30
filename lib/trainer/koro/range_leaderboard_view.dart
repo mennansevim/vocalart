@@ -232,7 +232,7 @@ class _TestRow extends StatelessWidget {
               ),
               Text(
                 tr('Puan', 'Points'),
-                style: TT.small.copyWith(fontSize: 11, color: TC.muted),
+                style: TT.small.copyWith(fontSize: 12, color: TC.muted),
               ),
             ],
           ),
@@ -357,10 +357,10 @@ class RangeLeaderboardCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     tr(
-                      'LİDERLİK · KENDİ TESTLERİN',
-                      'LEADERBOARD · YOUR TESTS',
+                      'Liderlik · kendi testlerin',
+                      'Leaderboard · your tests',
                     ),
-                    style: TT.caps,
+                    style: TT.label,
                   ),
                 ),
               ],

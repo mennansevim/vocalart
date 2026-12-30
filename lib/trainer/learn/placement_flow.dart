@@ -188,7 +188,7 @@ class _PlacementFlowState extends State<PlacementFlow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(tr('SEVİYE TESTİ', 'PLACEMENT'), style: TT.caps),
+        Text(tr('Seviye testi', 'Placement'), style: TT.label),
         const SizedBox(height: 4),
         Text(
           tr('Bildiklerini atlayalım', 'Let\'s skip what you know'),

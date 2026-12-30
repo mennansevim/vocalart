@@ -689,7 +689,7 @@
       },
       "eyebrow": {
         "displayName": "Eyebrow",
-        "purpose": "Blue tracked capitals over titles (TT.crumb/heroCaps)."
+        "purpose": "Sentence-case label for a group or field, no tracking (TT.label/heroLabel)."
       }
     },
     "shadows": [
@@ -770,16 +770,16 @@
       "kind": "card",
       "refersTo": "card-deck",
       "description": "DeckCard: pressable card on a hard 5px ledge; sinks onto it without moving the layout.",
-      "html": "<div class=\"ds-deck-wrap\"><button class=\"ds-deck\"><span class=\"ds-deck-eyebrow\">NEXT LESSON · STEP 1</span><span class=\"ds-deck-title\">Hear the difference</span><span class=\"ds-deck-sub\">Two notes, which is higher?</span></button></div>",
-      "css": ".ds-deck-wrap { padding-bottom: 5px; max-width: 340px; } .ds-deck { font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; padding: 16px; background: #fff; border: 1px solid #D5E0F0; border-radius: 18px; box-shadow: 0 5px 0 #DCE6F5; cursor: pointer; transition: transform 90ms ease-out, box-shadow 90ms ease-out; } .ds-deck:active { transform: translateY(5px); box-shadow: 0 0 0 #DCE6F5; } .ds-deck:focus-visible { outline: 2px solid #2458BB; outline-offset: 2px; } .ds-deck-eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; color: #2458BB; } .ds-deck-title { font-family: Manrope, Inter, sans-serif; font-size: 16px; font-weight: 800; color: #121F3D; letter-spacing: -0.3px; } .ds-deck-sub { font-size: 12px; font-weight: 500; color: #526382; }"
+      "html": "<div class=\"ds-deck-wrap\"><button class=\"ds-deck\"><span class=\"ds-deck-eyebrow\">Next lesson · Step 1</span><span class=\"ds-deck-title\">Hear the difference</span><span class=\"ds-deck-sub\">Two notes, which is higher?</span></button></div>",
+      "css": ".ds-deck-wrap { padding-bottom: 5px; max-width: 340px; } .ds-deck { font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; padding: 16px; background: #fff; border: 1px solid #D5E0F0; border-radius: 18px; box-shadow: 0 5px 0 #DCE6F5; cursor: pointer; transition: transform 90ms ease-out, box-shadow 90ms ease-out; } .ds-deck:active { transform: translateY(5px); box-shadow: 0 0 0 #DCE6F5; } .ds-deck:focus-visible { outline: 2px solid #2458BB; outline-offset: 2px; } .ds-deck-eyebrow { font-size: 13px; font-weight: 800; color: #2458BB; } .ds-deck-title { font-family: Manrope, Inter, sans-serif; font-size: 16px; font-weight: 800; color: #121F3D; letter-spacing: -0.3px; } .ds-deck-sub { font-size: 12px; font-weight: 500; color: #526382; }"
     },
     {
       "name": "Hero Card",
       "kind": "card",
       "refersTo": "card-hero",
       "description": "HeroCard: the single hero of a screen; 120° sky wash, hairline, diffuse drop.",
-      "html": "<div class=\"ds-hero\"><span class=\"ds-hero-caps\">TODAY</span><span class=\"ds-hero-title\">10 minutes: ear + voice</span><span class=\"ds-hero-pill\">3 STEPS</span></div>",
-      "css": ".ds-hero { font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; max-width: 340px; padding: 20px; border-radius: 18px; background: linear-gradient(110deg, #F0F5FF, #E1ECFE); border: 1px solid #CCDDF6; box-shadow: 0 8px 24px -6px rgba(0,0,0,0.12); } .ds-hero-caps { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; color: #2458BB; } .ds-hero-title { font-family: Manrope, Inter, sans-serif; font-size: 22px; font-weight: 800; color: #121F3D; letter-spacing: -0.2px; line-height: 1.2; } .ds-hero-pill { padding: 5px 9px; border-radius: 99px; background: rgba(255,255,255,0.55); color: #121F3D; font-size: 11px; font-weight: 800; letter-spacing: 0.8px; }"
+      "html": "<div class=\"ds-hero\"><span class=\"ds-hero-caps\">Today</span><span class=\"ds-hero-title\">10 minutes: ear + voice</span><span class=\"ds-hero-pill\">3 steps</span></div>",
+      "css": ".ds-hero { font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; max-width: 340px; padding: 20px; border-radius: 18px; background: linear-gradient(110deg, #F0F5FF, #E1ECFE); border: 1px solid #CCDDF6; box-shadow: 0 8px 24px -6px rgba(0,0,0,0.12); } .ds-hero-caps { font-size: 13px; font-weight: 800; color: #2458BB; } .ds-hero-title { font-family: Manrope, Inter, sans-serif; font-size: 22px; font-weight: 800; color: #121F3D; letter-spacing: -0.2px; line-height: 1.2; } .ds-hero-pill { padding: 5px 9px; border-radius: 99px; background: rgba(255,255,255,0.55); color: #121F3D; font-size: 11px; font-weight: 800; }"
     },
     {
       "name": "Option Chip",
@@ -846,7 +846,7 @@
       },
       {
         "name": "The Turkish Capitals Rule",
-        "body": "Uppercase labels go through `trCaps`, so i → İ and ı → I. Plain `toUpperCase()` is wrong in Turkish.",
+        "body": "Real capitals (initials, voice letters) go through `trCaps`, so i → İ and ı → I. Plain `toUpperCase()` is wrong in Turkish.",
         "section": "typography"
       },
       {
@@ -874,7 +874,7 @@
       "Do read every colour from `TC` and every text style from `TT`. Add new tokens to both palettes first.",
       "Do give pressable cards the 5 px deck ledge, and keep status cards flat.",
       "Do keep one primary blue action per screen, and use `SoftButton` or `TextLink` for the second.",
-      "Do keep body text at 15 pt and route capitals through `trCaps`.",
+      "Do keep body text at 15 pt and labels in sentence case.",
       "Do make every animation instant under Reduce Motion. In tests, use `pump`, not `pumpAndSettle`, around infinite orbs.",
       "Do label measured vs unmeasured values visually (status chips such as \"Draft, no measurement\", \"INDICATIVE\").",
       "Do let wrapping replace horizontal scrolling for filters and chips."

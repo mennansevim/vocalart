@@ -225,7 +225,7 @@ class _QuartetScoreViewState extends State<QuartetScoreView>
             child: Text(text.mixFailed, style: TT.body),
           ),
         if (percent != null) ...[
-          Semantics(container: true, child: Caption(text.caps(text.byBar))),
+          Semantics(container: true, child: Caption(text.byBar)),
           Wrap(
             spacing: 6,
             runSpacing: 6,

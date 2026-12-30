@@ -90,39 +90,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ),
         const SizedBox(height: 20),
         if (browsing) ...[
-          HeroCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        text.caps(text.archiveEyebrow),
-                        style: TextStyle(
-                          color: TC.sunInk,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.5,
-                        ),
-                      ),
-                    ),
-                    Icon(Ic.library, color: TC.sunInk, size: 28),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  text.archiveHeadline,
-                  style: TT.display.copyWith(
-                    color: TC.onHero,
-                    fontSize: 30,
-                    height: 1.15,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Caption(text.caps(text.resourceTypes)),
+          Caption(text.resourceTypes),
           for (final k in ResourceKind.values)
             ChoirRow(
               key: Key('library_type_${k.name}'),

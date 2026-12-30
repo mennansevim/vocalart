@@ -5,6 +5,10 @@ denetleyicisi ses yolu yanıtını en çok iki saniye bekler. Açılış
 sonrası yanıt gelmezse kayıt iptal edilir; geç yanıt denemeyi
 canlandırmaz. 51 hedefli test geçti; fiziksel cihaz kabulü açık.
 
+**2026-12-30 — TASARIM-SADE-01 bütün ekranlarda sadeleştirme (kodlandı):** Başlık üstündeki büyük harfli etiketler, başlığı tekrar
+eden satırlar, süs parıltıları ve bulanık zeminler kalktı. Gelişim sayfası kısaldı, 44 noktadan küçük dokunma alanları büyüdü, büyük yazıda bölünen
+kelimeler düzeldi. Bugün'den bir konunun sıradaki dersine 5 yerine 3 dokunuş. Ölçüm test ortamında çizilen ekranlardan; gerçek kullanıcıyla denenmedi. **Açık:** telefon, Android, eğitimci ve kullanıcı denemesi.
+
 **2026-12-30 — SINAV-HAVUZ-01 konservatuvar denemesinde soru havuzu (kodlandı):** Jüri sınavı, ezgi ve ritim istasyonları soruları üç
 zorluk derecesine ayrılmış ortak havuzdan rastgele çeker (122 ezgi, 55 ritim). Tek ses istasyonu derece ayırmadan, sesin rahat aralığından rastgele bir
 nota sorar. Sorulanlar telefonda hatırlanır, bir derecenin soruları bitmeden aynısı gelmez. **Açık:** yeni sorular eğitimci onayı bekleyen taslak; kulak ve

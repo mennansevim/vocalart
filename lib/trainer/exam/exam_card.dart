@@ -45,16 +45,16 @@ class ExamCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                days == null
-                    ? trCaps(tr('Deneme sınavı', 'Mock exam'))
-                    : days == 0
-                    ? tr('SINAV BUGÜN', 'EXAM TODAY')
-                    : tr('SINAVA $days GÜN', '$days DAYS TO THE EXAM'),
-                key: days == null ? null : const Key('exam_days_left'),
-                style: TT.heroCaps.copyWith(color: colors.action),
-              ),
-              const SizedBox(height: 6),
+              if (days != null) ...[
+                Text(
+                  days == 0
+                      ? tr('Sınav bugün', 'Exam today')
+                      : tr('Sınava $days gün', '$days days to the exam'),
+                  key: const Key('exam_days_left'),
+                  style: TT.heroLabel.copyWith(color: colors.action),
+                ),
+                const SizedBox(height: 6),
+              ],
               Text(
                 tr('Konservatuvar denemesi', 'Conservatory mock exam'),
                 style: TT.h3.copyWith(color: Colors.white),
@@ -62,8 +62,10 @@ class ExamCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 tr(
-                  'İki kişilik jüri önünde, yaklaşık 5 dakika. Puan yok.',
-                  'In front of a jury of two, about 5 minutes. No mark.',
+                  'İki kişilik jüri önünde, yaklaşık 5 dakika. Sonunda soru '
+                      'soru yüzdeni görürsün; sınav notu değildir.',
+                  'In front of a jury of two, about 5 minutes. You see a '
+                      'percentage per question at the end; it is no exam mark.',
                 ),
                 style: TT.small.copyWith(color: Colors.white),
               ),

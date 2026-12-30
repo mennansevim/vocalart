@@ -888,7 +888,7 @@ class _RangeTestScreenState extends State<RangeTestScreen>
                   ),
                 )
               : const VoiceScene(mood: VoiceMood.rest),
-          room: 300,
+          room: 312,
           title: tr('Ses aralığını bul', 'Find your range'),
           body: tr(
             'Başla\'ya basınca rahat bir "yaa" söyle. Mikrofon gerekir.',
@@ -1972,7 +1972,7 @@ class _RangeIntroSteps extends StatelessWidget {
         ),
       ),
     ];
-    // The how-to steps are shown once, in a "Biliyor musunuz?" box; the
+    // The how-to steps are shown once, in a "Nasıl yapılır?" box; the
     // privacy and scoring rules below stay on every visit.
     return Column(
       key: const Key('range_intro_steps'),

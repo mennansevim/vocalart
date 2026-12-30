@@ -102,7 +102,7 @@ class ChoirWeekCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(text.caps(text.partName(part)), style: TT.crumb),
+                  Text(text.partName(part), style: TT.crumb),
                   const SizedBox(height: 4),
                   Text(
                     text.weekTask(task, rowFor('part')?.title ?? ''),

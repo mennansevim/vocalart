@@ -259,14 +259,14 @@ void main() {
     await tapKey(tester, 'tab_1');
     await tapKey(tester, 'cat_ear');
     await tapKey(tester, 'skill_interval');
-    expect(find.text('BASAMAK 1'), findsOneWidget);
+    expect(find.text('Basamak 1'), findsOneWidget);
     expect(find.text('Başlarken'), findsWidgets);
     await tester.tap(find.byTooltip('Geri').first);
     await settle(tester);
 
     await tapKey(tester, 'skill_chord');
     await tapKey(tester, 'skill_free');
-    expect(find.text('AKORLAR'), findsOneWidget);
+    expect(find.text('Akorlar'), findsOneWidget);
     expect(find.byKey(const Key('practice_now')), findsOneWidget);
   });
 
@@ -383,7 +383,7 @@ void main() {
     await tester.tap(find.byTooltip('Geri').last);
     await settle(tester);
     await tapKey(tester, 'cat_exam');
-    expect(find.text('YAKINDA'), findsOneWidget);
+    expect(find.text('Yakında'), findsOneWidget);
     await tester.tap(find.byTooltip('Geri').last);
     await settle(tester);
     await tapKey(tester, 'cat_ear');
@@ -455,7 +455,7 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     expect(find.text('Ölçülmedi'), findsOneWidget);
-    expect(find.text('TASLAK ÖLÇÜM'), findsNothing);
+    expect(find.text('Taslak ölçüm'), findsNothing);
     // Nine answers are not enough evidence for a suggestion.
     expect(find.byKey(const Key('stats_suggest')), findsNothing);
   });
@@ -478,7 +478,7 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('TASLAK ÖLÇÜM'), findsOneWidget);
+    expect(find.text('Taslak ölçüm'), findsOneWidget);
     expect(find.text('Ölçülmedi'), findsNothing);
     expect(find.textContaining('%50'), findsWidgets);
   });
@@ -506,8 +506,9 @@ void main() {
       expect(find.text(day), findsOneWidget);
     }
     await tapKey(tester, 'open_settings');
-    expect(find.text('SESİN'), findsOneWidget);
-    expect(find.text('KORO'), findsNothing);
+    expect(find.text('Sesin'), findsOneWidget);
+    // Only the mode switch names the choir; no section of its own.
+    expect(find.text('Koro'), findsOneWidget);
     expect(find.text('Alto'), findsWidgets);
     expect(find.text('Çalışma aralığım'), findsOneWidget);
   });

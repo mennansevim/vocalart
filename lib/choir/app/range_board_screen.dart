@@ -212,14 +212,14 @@ class _RangeBoardScreenState extends State<RangeBoardScreen> {
                   ),
                   Text(
                     text.rangeSortName(_sort),
-                    style: TT.small.copyWith(fontSize: 11, color: TC.muted),
+                    style: TT.small.copyWith(fontSize: 12, color: TC.muted),
                   ),
                 ],
               ),
             ),
           ),
         if (board.isNotEmpty && leaders.medals.isNotEmpty) ...[
-          Caption(text.caps(text.rangeMedals)),
+          Caption(text.rangeMedals),
           for (final m in RangeMedal.values)
             if (leaders.medals[m] case final holders?)
               ChoirRow(
@@ -244,7 +244,7 @@ class _RangeBoardScreenState extends State<RangeBoardScreen> {
               ),
         ],
         if (badges.isNotEmpty) ...[
-          Caption(text.caps(text.rangeBadges)),
+          Caption(text.rangeBadges),
           for (final part in badges.entries)
             for (final badge in part.value.entries)
               ChoirRow(

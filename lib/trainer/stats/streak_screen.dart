@@ -31,10 +31,7 @@ class StreakScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            CrumbBar(
-              crumb: trCaps(tr('Gelişim / Seri', 'Progress / Streak')),
-              onBack: () => Navigator.of(context).pop(),
-            ),
+            CrumbBar(onBack: () => Navigator.of(context).pop()),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
@@ -323,7 +320,7 @@ class _MonthCard extends StatelessWidget {
               mainAxisSpacing: 6,
               crossAxisSpacing: 6,
               children: [
-                for (final h in heads) Center(child: Text(h, style: TT.caps)),
+                for (final h in heads) Center(child: Text(h, style: TT.label)),
                 for (var i = 0; i < lead; i++) const SizedBox.shrink(),
                 for (var d = 1; d <= daysInMonth; d++)
                   _DayDot(
@@ -405,7 +402,7 @@ class _Milestones extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(tr('SERİ ROZETLERİ', 'STREAK BADGES'), style: TT.caps),
+        Text(tr('Seri rozetleri', 'Streak badges'), style: TT.label),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,

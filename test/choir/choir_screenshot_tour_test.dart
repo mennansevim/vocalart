@@ -43,6 +43,7 @@ import 'package:resonia/trainer/home/home_shell.dart';
 import 'package:resonia/trainer/state/trainer_store.dart';
 import 'package:resonia/trainer/ui/kit.dart';
 
+import '../support/screen_metrics.dart';
 import '../support/tour_fonts.dart';
 
 const _dir = String.fromEnvironment('TOUR_DIR');
@@ -149,6 +150,8 @@ class TourFiles implements ChoirFiles {
 void main() {
   testWidgets('choir screenshot tour', skip: _dir.isEmpty, (tester) async {
     await tester.runAsync(loadTourFonts);
+    final semantics = tester.ensureSemantics();
+    final metrics = ScreenMetrics(_dir);
     final view = tester.view;
     view.physicalSize = const Size(1170, 2532);
     view.devicePixelRatio = 3;
@@ -345,6 +348,7 @@ void main() {
           '$_dir/${(++n).toString().padLeft(2, '0')}_$name.png',
         ).writeAsBytesSync(png!.buffer.asUint8List());
       });
+      metrics.add(tester, '${n.toString().padLeft(2, '0')}_$name.png');
     }
 
     Future<void> shotLong(String name) async {
@@ -670,5 +674,7 @@ void main() {
     await shotLong('festivaller_turkiye');
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(() => tmp.delete(recursive: true));
+    metrics.write('olcum.json');
+    semantics.dispose();
   });
 }

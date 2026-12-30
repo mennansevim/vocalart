@@ -436,7 +436,7 @@ void main() {
       );
       expect(onPodium('ece'), findsOneWidget);
       expect(onPodium(store.myId), findsOneWidget);
-      expect(onPodium('SEN'), findsOneWidget);
+      expect(onPodium('Sen'), findsOneWidget);
       expect(onPodium('ayse'), findsOneWidget);
       expect(onPodium('bora'), findsNothing);
       // My place on the banner: a rank on the visible board, no percentile.

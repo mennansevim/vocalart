@@ -137,8 +137,8 @@ void main() {
     await tapKey(tester, 'cat_exam');
     await tapKey(tester, 'lib_mock_exam');
     // The list builds lazily; the model test pins all three closed stations.
-    expect(find.text('KAYIT BEKLENİYOR'), findsWidgets);
-    expect(find.text('SIRADAKİ'), findsOneWidget);
+    expect(find.text('Kayıt bekleniyor'), findsWidgets);
+    expect(find.text('Sıradaki'), findsOneWidget);
 
     // Closed chord station does not open anything.
     await tapKey(tester, 'exam_twoVoices');
@@ -149,7 +149,7 @@ void main() {
     await tapKey(tester, 'piece_action');
     await tapKey(tester, 'piece_check_0');
     await tapKey(tester, 'piece_action');
-    expect(find.text('YAPILDI'), findsOneWidget);
+    expect(find.text('Yapıldı'), findsOneWidget);
 
     await tapKey(tester, 'exam_finish');
     expect(find.byKey(const Key('exam_summary')), findsOneWidget);

@@ -757,27 +757,32 @@ abstract final class TT {
     color: TC.muted,
     height: 1.4,
   );
-  static TextStyle get caps => TextStyle(
-    fontSize: 10,
+
+  /// Names a group of rows, a field or a column. Sentence case, no tracking:
+  /// the 10 pt capitals it replaced were the smallest text of the app
+  /// (TASARIM-SADE-01).
+  static TextStyle get label => TextStyle(
+    fontSize: 13,
     fontWeight: FontWeight.w700,
     color: TC.muted,
-    letterSpacing: 1.5,
+    height: 1.3,
   );
 
-  /// Eyebrow over a page title: blue capitals, widely tracked (DESIGN-19).
+  /// Beside the back arrow: the page the arrow leads to, or whose page this
+  /// is (a choir, a skill).
   static TextStyle get crumb => TextStyle(
-    fontSize: 10,
-    fontWeight: FontWeight.w800,
-    color: TC.eyebrow,
-    letterSpacing: 1.5,
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: TC.muted,
+    height: 1.3,
   );
 
-  /// The label at the top of a hero card: eyebrow blue (DESIGN-19).
-  static TextStyle get heroCaps => TextStyle(
-    fontSize: 10,
-    fontWeight: FontWeight.w800,
+  /// State on top of a hero card ("Seviye 1 · tekrar").
+  static TextStyle get heroLabel => TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
     color: TC.eyebrow,
-    letterSpacing: 1.5,
+    height: 1.3,
   );
 }
 
@@ -1072,6 +1077,7 @@ class SoftButton extends StatelessWidget {
         // On an exercise page it takes the family's soft colour.
         backgroundColor: StageTheme.maybeOf(context)?.soft ?? TC.navPill,
         minimumSize: const Size.fromHeight(50),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       ),
       child: Text(
@@ -1218,9 +1224,8 @@ class HeroPill extends StatelessWidget {
       text,
       style: TextStyle(
         color: TC.onHero,
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: FontWeight.w800,
-        letterSpacing: 0.8,
       ),
     ),
   );
@@ -1265,18 +1270,18 @@ class BackSquare extends StatelessWidget {
   );
 }
 
-/// Top line of a pushed screen: the back arrow and where you are, in
-/// violet capitals. Pass [crumb] already capitalised.
+/// Top line of a pushed screen: the back arrow and, when it says more than
+/// the title under it, where the arrow leads or whose page this is.
 class CrumbBar extends StatelessWidget {
   const CrumbBar({
     super.key,
-    required this.crumb,
+    this.crumb,
     this.onBack,
     this.backIcon = Ic.arrowLeft,
     this.backLabel,
     this.trailing,
   });
-  final String crumb;
+  final String? crumb;
   final VoidCallback? onBack;
   final IconData backIcon;
   final String? backLabel;
@@ -1287,9 +1292,10 @@ class CrumbBar extends StatelessWidget {
     child: Row(
       children: [
         BackSquare(onTap: onBack, icon: backIcon, label: backLabel),
+        const SizedBox(width: 4),
         Expanded(
           child: Text(
-            crumb,
+            crumb ?? '',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TT.crumb,
@@ -1376,8 +1382,8 @@ class VocalartWordmark extends StatelessWidget {
   );
 }
 
-/// Header of a focused pushed screen: back arrow, where you are in violet
-/// capitals, optional progress.
+/// Header of a focused pushed screen: back arrow, the screen's name,
+/// optional progress.
 class TopBar extends StatelessWidget {
   const TopBar({
     super.key,
@@ -1408,12 +1414,13 @@ class TopBar extends StatelessWidget {
           child: Row(
             children: [
               leading ?? BackSquare(onTap: onBack),
+              const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  trCaps(title ?? ''),
+                  title ?? '',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TT.crumb,
+                  style: TT.section,
                 ),
               ),
               ?trailing,
@@ -1635,7 +1642,7 @@ class TiltTag extends StatelessWidget {
       style: TextStyle(
         // Read against its own fill: the accent is a dark blue now.
         color: TC.contrastOn(color),
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: FontWeight.w600,
       ),
     ),
@@ -1677,13 +1684,14 @@ class OptionChip extends StatelessWidget {
           tapHaptic(context);
           onTap();
         },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (selected) ...[
-                Icon(Ic.check, color: TC.primary, size: 12),
+                Icon(Ic.check, color: TC.primary, size: 14),
                 const SizedBox(width: 5),
               ],
               Flexible(
@@ -1691,7 +1699,7 @@ class OptionChip extends StatelessWidget {
                   label,
                   style: TextStyle(
                     color: selected ? TC.primary : TC.body,
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -1882,14 +1890,20 @@ class Segmented<T> extends StatelessWidget {
                         : TC.card,
                     borderRadius: BorderRadius.circular(joined ? 10 : 14),
                   ),
-                  child: Text(
-                    label(v),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: v == selected
-                          ? (_color == null ? TC.ink : TC.contrastOn(color))
-                          : TC.ink,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  // The parts share one line: large text shrinks to its
+                  // part instead of being cut ("Premiu").
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label(v),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        color: v == selected
+                            ? (_color == null ? TC.ink : TC.contrastOn(color))
+                            : TC.ink,
+                      ),
                     ),
                   ),
                 ),
@@ -2335,7 +2349,7 @@ class RowGroup extends StatelessWidget {
 }
 
 /// One row of a [RowGroup]: tinted icon, title, muted line, trailing
-/// (an arrow by default when it opens something).
+/// (a chevron by default when it opens something).
 class GroupRow extends StatelessWidget {
   const GroupRow({
     super.key,
@@ -2415,7 +2429,7 @@ class GroupRow extends StatelessWidget {
                     trailing ??
                     (onTap == null
                         ? const SizedBox.shrink()
-                        : Icon(Ic.arrowRight, size: 18, color: TC.muted)),
+                        : Icon(Ic.chevronRight, size: 18, color: TC.muted)),
               ),
             ],
           ),
@@ -2425,65 +2439,21 @@ class GroupRow extends StatelessWidget {
   );
 }
 
-/// DESIGN-19 section head: blue eyebrow, sentence-case title, an optional
-/// count on the right.
+/// Head of a section: its title and an optional count on the right.
 class SectionHead extends StatelessWidget {
-  const SectionHead({
-    super.key,
-    required this.eyebrow,
-    required this.title,
-    this.count,
-  });
-  final String eyebrow;
+  const SectionHead({super.key, required this.title, this.count});
   final String title;
   final String? count;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    child: Row(
       children: [
-        Text(trCaps(eyebrow), style: TT.crumb),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(title, style: TT.section),
-              ),
-            ),
-            if (count != null)
-              Text(
-                count!,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: TC.muted,
-                ),
-              ),
-          ],
+        Expanded(
+          child: Semantics(header: true, child: Text(title, style: TT.section)),
         ),
+        if (count != null) Text(count!, style: TT.label),
       ],
-    ),
-  );
-}
-
-/// The soft blue glow at the top right of a page (DESIGN-19).
-class PageGlow extends StatelessWidget {
-  const PageGlow({super.key});
-  @override
-  Widget build(BuildContext context) => Positioned.fill(
-    child: IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0.6, -0.75),
-            radius: 0.7,
-            colors: [TC.glow, Color(0x003F7FE8)],
-          ),
-        ),
-      ),
     ),
   );
 }

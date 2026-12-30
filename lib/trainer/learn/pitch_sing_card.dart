@@ -272,7 +272,7 @@ class _PitchSingCardState extends State<PitchSingCard> {
                 ),
               ),
               const SizedBox(width: 8),
-              Tag(tr('PUANSIZ', 'UNSCORED'), color: TC.muted),
+              Tag(tr('Puansız', 'Unscored'), color: TC.muted),
             ],
           ),
           const SizedBox(height: 18),

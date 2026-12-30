@@ -66,12 +66,12 @@ void main() {
       'are acknowledged, never turned into an accuracy', () {
     final ear = _of(_axes(), SkillAxis.ear);
     expect(axisLine(ear), contains('Henüz cevap yok'));
-    expect(axisStatusLabel(ear), 'VERİ YOK');
+    expect(axisStatusLabel(ear), 'Veri yok');
     final afterLesson = axisLine(ear, lessonAnswers: true);
     expect(afterLesson, contains('Ders soruların haftaya sayıldı'));
     expect(afterLesson, isNot(contains('Henüz cevap yok')));
     expect(afterLesson, isNot(contains('%')));
-    expect(axisStatusLabel(ear, lessonAnswers: true), 'ÖLÇÜM YOK');
+    expect(axisStatusLabel(ear, lessonAnswers: true), 'Ölçüm yok');
     expect(ear.accuracy, isNull);
     // Only the tap axis reads the flag.
     final memory = _of(_axes(), SkillAxis.memory);
@@ -163,9 +163,9 @@ void main() {
     expect(rhythm.steps.map((s) => s.level), [3, 0]);
     expect(axisLine(rhythm), contains('basamak 4'));
     expect(axisLine(rhythm), contains('puan değil'));
-    expect(axisStatusLabel(rhythm), 'ÖLÇÜLMÜYOR');
+    expect(axisStatusLabel(rhythm), 'Ölçülmüyor');
     expect(_of(a, SkillAxis.memory).status, AxisStatus.practiceOnly);
-    expect(axisStatusLabel(_of(_axes(), SkillAxis.memory)), 'ÖLÇÜLMÜYOR');
+    expect(axisStatusLabel(_of(_axes(), SkillAxis.memory)), 'Ölçülmüyor');
   });
 
   test('store summary reads only the five listening trainers', () async {
@@ -213,7 +213,7 @@ void main() {
     expect(rhythm.steps, hasLength(2), reason: 'ladder steps are kept');
     expect(axisLine(rhythm), contains('5 mikrofon turu'));
     expect(axisLine(rhythm), contains('cihazda doğrulanmadı'));
-    expect(axisStatusLabel(rhythm), 'GÖSTERGE');
+    expect(axisStatusLabel(rhythm), 'Gösterge');
 
     final memory = _of(a, SkillAxis.memory);
     expect(memory.status, AxisStatus.indicator);
@@ -291,6 +291,10 @@ void main() {
           ),
         );
     await settle(tester, 1000);
+    // Folded under the picture; one tap says where each value comes from.
+    expect(find.byKey(const Key('axis_memory')), findsNothing);
+    await tester.tap(find.byKey(const Key('axis_sources')));
+    await settle(tester);
     await tester.scrollUntilVisible(
       find.byKey(const Key('axis_memory')),
       200,
@@ -299,9 +303,9 @@ void main() {
     for (final a in SkillAxis.values) {
       expect(find.byKey(Key('axis_${a.name}')), findsOneWidget);
     }
-    expect(find.text('ÖLÇÜLDÜ'), findsOneWidget);
-    expect(find.text('GÖSTERGE'), findsOneWidget);
-    expect(find.text('ÖLÇÜLMÜYOR'), findsNWidgets(2));
+    expect(find.text('Ölçüldü'), findsOneWidget);
+    expect(find.text('Gösterge'), findsOneWidget);
+    expect(find.text('Ölçülmüyor'), findsNWidgets(2));
     expect(find.textContaining('12 yarım ses'), findsWidgets);
     expect(find.textContaining('10 cevap'), findsWidgets);
   });

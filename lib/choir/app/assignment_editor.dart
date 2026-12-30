@@ -204,14 +204,14 @@ class _AssignmentEditorState extends State<AssignmentEditor> {
         ),
       ),
       children: [
-        Text(text.caps(text.assignmentTitle), style: TT.caps),
+        Text(text.assignmentTitle, style: TT.label),
         const SizedBox(height: 8),
         TextField(
           key: const Key('assignment_title'),
           controller: _title,
           decoration: choirField(text.assignmentTitle),
         ),
-        Caption(text.caps(text.parts)),
+        Caption(text.parts),
         PartChips(
           selected: _parts,
           onTap: (p) {
@@ -224,7 +224,7 @@ class _AssignmentEditorState extends State<AssignmentEditor> {
             });
           },
         ),
-        Caption(text.caps(text.dueDate)),
+        Caption(text.dueDate),
         ChoirRow(
           key: const Key('assignment_due'),
           icon: Ic.calendarDays,
@@ -240,7 +240,7 @@ class _AssignmentEditorState extends State<AssignmentEditor> {
             key: const Key('assignment_no_due'),
             onTap: () => setState(() => _due = null),
           ),
-        Caption(text.caps(text.pieces)),
+        Caption(text.pieces),
         Text(text.piecesHint, style: TT.small),
         const SizedBox(height: 8),
         for (final (i, p) in _pieces.indexed)
@@ -268,7 +268,7 @@ class _AssignmentEditorState extends State<AssignmentEditor> {
           icon: const Icon(Ic.plus, size: 18),
           label: Text(text.addPiece),
         ),
-        Caption(text.caps(text.workNote)),
+        Caption(text.workNote),
         TextField(
           key: const Key('assignment_note'),
           controller: _note,
@@ -644,7 +644,7 @@ class _PieceEditorState extends State<PieceEditor> {
                                         .where((t) => t.notes.isNotEmpty)
                                         .length,
                                   ),
-                            style: TT.small.copyWith(fontSize: 11, height: 1.5),
+                            style: TT.small.copyWith(fontSize: 12, height: 1.5),
                           ),
                         ],
                       ),
@@ -674,14 +674,14 @@ class _PieceEditorState extends State<PieceEditor> {
             ),
           ),
         ],
-        Caption(text.caps(text.pieceTitle)),
+        Caption(text.pieceTitle),
         TextField(
           key: const Key('piece_title'),
           controller: _title,
           onChanged: (_) => setState(() {}),
           decoration: choirField(text.pieceTitle),
         ),
-        Caption(text.caps(text.voicingTitle)),
+        Caption(text.voicingTitle),
         Wrap(
           spacing: 7,
           runSpacing: 7,
@@ -696,7 +696,7 @@ class _PieceEditorState extends State<PieceEditor> {
           ],
         ),
         if (!locked) ...[
-          Caption(text.caps(text.howSung)),
+          Caption(text.howSung),
           Wrap(
             spacing: 7,
             runSpacing: 7,
@@ -712,7 +712,7 @@ class _PieceEditorState extends State<PieceEditor> {
           ),
           const SizedBox(height: 6),
           Text(text.modeHint(_mode), style: TT.small),
-          Caption(text.caps(text.rangeHeading)),
+          Caption(text.rangeHeading),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -720,7 +720,7 @@ class _PieceEditorState extends State<PieceEditor> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(text.caps(text.rangeStart), style: TT.caps),
+                    Text(text.rangeStart, style: TT.label),
                     const SizedBox(height: 8),
                     TextField(
                       key: const Key('piece_from'),
@@ -736,7 +736,7 @@ class _PieceEditorState extends State<PieceEditor> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(text.caps(text.rangeEnd), style: TT.caps),
+                    Text(text.rangeEnd, style: TT.label),
                     const SizedBox(height: 8),
                     TextField(
                       key: const Key('piece_to'),
@@ -767,7 +767,7 @@ class _PieceEditorState extends State<PieceEditor> {
             title: Text(text.withAccompaniment, style: TT.title),
             subtitle: Text(text.accompanimentHint, style: TT.small),
           ),
-          Caption(text.caps(text.partMap)),
+          Caption(text.partMap),
           if (_reused case final ref?)
             Text(
               '${text.reusedMap}: '
@@ -812,7 +812,7 @@ class _PieceEditorState extends State<PieceEditor> {
                   ],
                 ),
               ),
-          Caption(text.caps(text.rightsTitle)),
+          Caption(text.rightsTitle),
           for (final r in RightsDeclaration.values)
             ChoiceTile(
               key: Key('rights_${r.name}'),

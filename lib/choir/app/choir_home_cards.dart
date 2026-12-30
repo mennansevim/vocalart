@@ -185,7 +185,7 @@ class _NextEventCardState extends State<NextEventCard> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Icon(Ic.chevronRight, size: 20, color: TC.muted),
+                      Icon(Ic.chevronRight, size: 18, color: TC.muted),
                     ],
                   ),
                 ),

@@ -377,16 +377,6 @@ class _TakeScreenState extends State<TakeScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  text.caps(text.setupCaption),
-                  style: TextStyle(
-                    color: TC.heroMuted,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
                   text.onePhoneHeadline,
                   // Serif like every other hero headline.
                   style: TT.display.copyWith(color: TC.onHero),
@@ -510,13 +500,8 @@ class _TakeScreenState extends State<TakeScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                text.caps(text.yourTake),
-                style: TextStyle(
-                  color: TC.heroMuted,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.5,
-                ),
+                text.yourTake,
+                style: TT.label.copyWith(color: TC.heroMuted),
               ),
               const SizedBox(height: 12),
               if (_peaks.isNotEmpty)
@@ -555,7 +540,7 @@ class _TakeScreenState extends State<TakeScreen>
           ),
         ),
         if (take.accompanied) ...[
-          Caption(text.caps(text.alignHeading)),
+          Caption(text.alignHeading),
           Text(text.alignExplain, style: TT.body.copyWith(color: TC.muted)),
           const SizedBox(height: 18),
           AppCard(
@@ -595,8 +580,8 @@ class _TakeScreenState extends State<TakeScreen>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(text.earlier, style: TT.small.copyWith(fontSize: 10)),
-                    Text(text.later, style: TT.small.copyWith(fontSize: 10)),
+                    Text(text.earlier, style: TT.small),
+                    Text(text.later, style: TT.small),
                   ],
                 ),
               ],

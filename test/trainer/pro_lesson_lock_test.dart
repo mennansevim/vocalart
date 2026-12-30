@@ -184,7 +184,7 @@ void main() {
     ) async {
       await open(tester, LessonFlow(node: paid), gate: true);
       expect(find.text('Yolun devam ediyor'), findsOneWidget);
-      expect(find.text('BASAMAK 2 · PREMIUM'), findsOneWidget);
+      expect(find.text('Basamak 2 · Premium'), findsOneWidget);
       // The stage's new intervals, by name, before the action.
       final adds = find.byKey(const Key('pro_lock_adds'));
       expect(adds, findsOneWidget);
@@ -210,11 +210,11 @@ void main() {
         gate: false,
       );
       await tester.scrollUntilVisible(
-        find.text('BASAMAK 2'),
+        find.text('Basamak 2'),
         300,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.byKey(const Key('stage_premium_BASAMAK 2')), findsNothing);
+      expect(find.byKey(const Key('stage_premium_Basamak 2')), findsNothing);
     });
 
     testWidgets('STRAT-04: with the gate on, paid stages carry the tag', (
@@ -225,13 +225,13 @@ void main() {
         const SkillScreen(trainer: TrainerKind.interval),
         gate: true,
       );
-      expect(find.byKey(const Key('stage_premium_BASAMAK 1')), findsNothing);
+      expect(find.byKey(const Key('stage_premium_Basamak 1')), findsNothing);
       await tester.scrollUntilVisible(
-        find.text('BASAMAK 2'),
+        find.text('Basamak 2'),
         300,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.byKey(const Key('stage_premium_BASAMAK 2')), findsOneWidget);
+      expect(find.byKey(const Key('stage_premium_Basamak 2')), findsOneWidget);
     });
 
     testWidgets('the lesson list shows the Premium mark with the gate on', (

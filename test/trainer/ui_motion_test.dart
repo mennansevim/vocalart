@@ -122,7 +122,7 @@ void main() {
     await tapKey(tester, 'ob_continue');
     await tapKey(tester, 'minutes_15');
     await tapKey(tester, 'ob_continue');
-    expect(find.text('HAZIRSIN, ADA!'), findsOneWidget);
+    expect(find.text('Hazırsın, Ada!'), findsOneWidget);
     expect(find.text('Planın kuruldu'), findsOneWidget);
     expect(cues, contains('success'));
     // Let the one-shot celebration finish before the test ends.

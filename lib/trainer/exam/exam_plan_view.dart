@@ -116,7 +116,7 @@ class ExamFocusCard extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: Tag(
-                tr('BU HAFTANIN ODAĞI', 'THIS WEEK’S FOCUS'),
+                tr('Bu haftanın odağı', 'This week’s focus'),
                 color: familyTint(StageTone.exam).$2,
               ),
             ),

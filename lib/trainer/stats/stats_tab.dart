@@ -14,7 +14,6 @@ import '../learn/skill_screen.dart';
 import '../state/trainer_store.dart';
 import '../settings/premium_sheet.dart';
 import '../settings/settings_tab.dart';
-import '../ui/glass.dart';
 import '../ranking/ranking_screen.dart';
 import '../koro/kept_takes_view.dart';
 import '../ui/kit.dart';
@@ -44,167 +43,120 @@ class StatsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = TrainerScope.of(context).store;
     final empty = _isEmpty(store);
-    // DESIGN-47: the soft corner light of the Today page.
-    return SoftHaze(
-      child: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            _Header(
-              tr('Çalışmaların', 'Your practice'),
-              tr('Gelişim', 'Progress'),
-              '',
-              const ProfileButton(),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (empty) ...[
-                    _EmptyProgress(onStart: onStart),
-                    const SizedBox(height: 24),
-                  ] else ...[
-                    // 0. PROGRESS-RADAR: the vocal muscles, weakest named.
-                    SkillRadarCard(
-                      axes: store.skillAxisSummary,
-                      onAxisTap: (axis) => switch (axis) {
-                        SkillAxis.ear => () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const EarTrendScreen(),
-                          ),
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          _Header(tr('Gelişim', 'Progress'), '', const ProfileButton()),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (empty) ...[
+                  _EmptyProgress(onStart: onStart),
+                  const SizedBox(height: 24),
+                ] else ...[
+                  // 0. PROGRESS-RADAR: the vocal muscles, weakest named.
+                  SkillRadarCard(
+                    axes: store.skillAxisSummary,
+                    onAxisTap: (axis) => switch (axis) {
+                      SkillAxis.ear => () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const EarTrendScreen(),
                         ),
-                        SkillAxis.voice => () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const RangeTestScreen(),
-                          ),
-                        ),
-                        _ => null,
-                      },
-                    ),
-                    const SizedBox(height: 18),
-                    // 1. What to do next.
-                    if (_suggestion(store) case final k?) ...[
-                      Text(
-                        tr('Sana önerilen', 'Suggested for you'),
-                        style: TT.section,
                       ),
-                      const SizedBox(height: 8),
-                      _SuggestionCard(store: store, kind: k),
-                      const SizedBox(height: 24),
-                    ],
-                    // 2. This week.
+                      SkillAxis.voice => () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const RangeTestScreen(),
+                        ),
+                      ),
+                      _ => null,
+                    },
+                  ),
+                  // The same axes as a list: value, source and status.
+                  _AxisSources(store: store),
+                  const SizedBox(height: 16),
+                  // 1. What to do next, and why.
+                  if (_suggestion(store) case final k?) ...[
                     SectionHead(
-                      eyebrow: tr('Alışkanlık', 'Routine'),
-                      title: tr('Bu hafta', 'This week'),
+                      title: tr('Sana önerilen', 'Suggested for you'),
                     ),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: StatTile(
-                            // The last seven days, like the chart below;
-                            // was the all-time count under "Bu hafta".
-                            value: '${store.questionsInLastDays(7)}',
-                            label: tr('soru', 'questions'),
-                            icon: Ic.circleCheck,
-                            tint: 1,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: StatTile(
-                            value: '${store.streak}',
-                            label: tr('gün seri', 'day streak'),
-                            icon: Ic.flame,
-                            tint: 3,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: StatTile(
-                            value: '${store.activeDaysInLast(7)}',
-                            label: tr('aktif gün', 'active days'),
-                            icon: Ic.calendarDays,
-                            tint: 0,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    _WeekChart(store: store),
+                    _SuggestionCard(store: store, kind: k),
                     const SizedBox(height: 24),
-                    // 3. Skills: the four axes and, under them, the lesson
-                    // paths; one section instead of two separate lists.
-                    _AxisSummary(store: store),
-                    const SizedBox(height: 16),
-                    _SkillMap(store: store),
-                    const SizedBox(height: 16),
+                  ],
+                  // Nothing to compare yet: the ring card above already says
+                  // how many answers are missing.
+                  if (store.progressInsight.hasEvidence) ...[
                     ProgressCoachCard(store: store),
                     const SizedBox(height: 24),
                   ],
-                  // P3: two kept takes, by ear. Shown once a take is kept.
-                  const TwoTakesCard(),
-                  // 4. Effort: level and badges.
-                  SectionHead(
-                    eyebrow: tr('Emeklerin', 'Your effort'),
-                    title: tr('Seviye ve rozetler', 'Level and badges'),
-                  ),
-                  _LevelCard(store: store),
-                  const SizedBox(height: 16),
-                  BadgeShelf(store: store),
-                  const SizedBox(height: 16),
-                  // 5. Others: rankings, the weekly league and friends.
-                  AppCard(
-                    key: const Key('stats_rankings'),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const RankingScreen(),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Ic.trophy, color: TC.primary, size: 26),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                tr(
-                                  'Sıralama ve arkadaşlar',
-                                  'Rankings and friends',
-                                ),
-                                style: TT.title,
-                              ),
-                              Text(
-                                tr(
-                                  'Haftalık lig, en iyi sonuçların, '
-                                      'arkadaş kodu',
-                                  'Weekly league, your bests, friend code',
-                                ),
-                                style: TT.small,
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(Ic.chevronRight, color: TC.muted),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    tr(
-                      'Çalışmaların bu cihazda saklanır.',
-                      'Your practice is saved on this device.',
-                    ),
-                    style: TT.small,
-                  ),
+                  // 2. The week, once: bars, then the days behind them.
+                  _WeekCard(store: store),
+                  const SizedBox(height: 24),
+                  // 3. The lesson paths and the range.
+                  _SkillMap(store: store),
+                  const SizedBox(height: 24),
                 ],
-              ),
+                // P3: two kept takes, by ear. Shown once a take is kept.
+                const TwoTakesCard(),
+                // 4. Effort: level and badges.
+                SectionHead(title: tr('Seviye', 'Level')),
+                _LevelCard(store: store),
+                const SizedBox(height: 16),
+                BadgeShelf(store: store),
+                const SizedBox(height: 24),
+                // 5. Others: rankings, the weekly league and friends.
+                AppCard(
+                  key: const Key('stats_rankings'),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const RankingScreen(),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Ic.trophy, color: TC.primary, size: 26),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              tr(
+                                'Sıralama ve arkadaşlar',
+                                'Rankings and friends',
+                              ),
+                              style: TT.title,
+                            ),
+                            Text(
+                              tr(
+                                'Haftalık lig, en iyi sonuçların, '
+                                    'arkadaş kodu',
+                                'Weekly league, your bests, friend code',
+                              ),
+                              style: TT.small,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Ic.chevronRight, size: 18, color: TC.muted),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  tr(
+                    'Çalışmaların bu cihazda saklanır.',
+                    'Your practice is saved on this device.',
+                  ),
+                  style: TT.small,
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -335,10 +287,10 @@ class _LevelCard extends StatelessWidget {
                   children: [
                     Text(
                       tr(
-                        'PRATİK SEVİYESİ ${i + 1} · $xp XP',
-                        'PRACTICE LEVEL ${i + 1} · $xp XP',
+                        'Pratik seviyesi ${i + 1} · $xp XP',
+                        'Practice level ${i + 1} · $xp XP',
                       ),
-                      style: TT.heroCaps,
+                      style: TT.heroLabel,
                     ),
                     const SizedBox(height: 8),
                     Row(
@@ -346,9 +298,13 @@ class _LevelCard extends StatelessWidget {
                         Icon(level.$3, color: TC.sunInk, size: 22),
                         const SizedBox(width: 8),
                         Flexible(
-                          child: Text(
-                            level.$2,
-                            style: TT.display.copyWith(fontSize: 26),
+                          // One word: large text shrinks, never splits it.
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              level.$2,
+                              style: TT.display.copyWith(fontSize: 26),
+                            ),
                           ),
                         ),
                       ],
@@ -451,12 +407,17 @@ class _LadderTrack extends StatelessWidget {
 
         final labels = <int, String>{
           at: tr('Şimdi', 'Now'),
-          if (at + 1 < n) at + 1: levels[at + 1].$2,
-          if (at + 1 < n - 1) n - 1: levels[n - 1].$2,
+          // Large text has room for one label; the line below names the rest.
+          if (MediaQuery.textScalerOf(context).scale(1) <= 1.4) ...{
+            if (at + 1 < n) at + 1: levels[at + 1].$2,
+            if (at + 1 < n - 1) n - 1: levels[n - 1].$2,
+          },
         };
         return SizedBox(
           height: node + 8 + labelHeight,
           child: Stack(
+            // The first node's glow reaches past the edge.
+            clipBehavior: Clip.none,
             children: [
               for (var k = 0; k + 1 < n; k++)
                 Positioned(
@@ -587,7 +548,7 @@ class _RangeCard extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Ic.chevronRight, color: TC.muted),
+            Icon(Ic.chevronRight, size: 18, color: TC.muted),
           ],
         ),
       );
@@ -603,7 +564,7 @@ class _RangeCard extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text('${name(lo)} – ${name(hi)}', style: TT.h3)),
-              Tag(tr('TASLAK ÖLÇÜM', 'DRAFT MEASUREMENT'), color: TC.koro),
+              Tag(tr('Taslak ölçüm', 'Draft measurement'), color: TC.koro),
             ],
           ),
           const SizedBox(height: 8),
@@ -698,15 +659,14 @@ class _SuggestionCard extends StatelessWidget {
             ],
           ),
         ),
-        Icon(Ic.chevronRight, color: TC.primary),
+        Icon(Ic.chevronRight, size: 18, color: TC.muted),
       ],
     ),
   );
 }
 
 class _Header extends StatelessWidget {
-  const _Header(this.eyebrow, this.title, this.subtitle, this.trailing);
-  final String eyebrow;
+  const _Header(this.title, this.subtitle, this.trailing);
   final String title;
   final String subtitle;
   final Widget? trailing;
@@ -721,8 +681,6 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(trCaps(eyebrow), style: TT.crumb),
-              const SizedBox(height: 6),
               // One line, shrunk to fit: at large text sizes a long title
               // ("Egzersizler") must not break inside the word.
               Semantics(
@@ -746,20 +704,16 @@ class _Header extends StatelessWidget {
   );
 }
 
-/// Shared tab header: a violet eyebrow, the tab's title, one muted line and
-/// an optional widget top right (the profile button on tabs).
-Widget tabHeader(
-  String eyebrow,
-  String title,
-  String subtitle, {
-  Widget? trailing,
-}) => _Header(eyebrow, title, subtitle, trailing);
+/// Shared tab header: the tab's title, one muted line and an optional widget
+/// top right (the profile button on tabs).
+Widget tabHeader(String title, String subtitle, {Widget? trailing}) =>
+    _Header(title, subtitle, trailing);
 
-/// DESIGN-19 week card: questions answered on each of the last seven
-/// days, today in blue. Questions, not minutes: practice time is not
-/// measured.
-class _WeekChart extends StatelessWidget {
-  const _WeekChart({required this.store});
+/// The last seven days: questions answered on each, today in blue, then the
+/// active days, the streak and what changed. Questions, not minutes:
+/// practice time is not measured.
+class _WeekCard extends StatelessWidget {
+  const _WeekCard({required this.store});
   final TrainerStore store;
   @override
   Widget build(BuildContext context) {
@@ -772,6 +726,8 @@ class _WeekChart extends StatelessWidget {
       for (final d in week) store.days[dayKey(d)]?.questions ?? 0,
     ];
     final total = counts.fold(0, (a, b) => a + b);
+    final active = store.activeDaysInLast(7);
+    final report = weeklyReport(store.skillAxisSummary);
     final peak = counts.fold(1, math.max);
     final labels = Lang.en
         ? const ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
@@ -787,21 +743,14 @@ class _WeekChart extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(tr('Son 7 gün', 'Last 7 days'), style: TT.section),
-              ),
-              Text(
-                tr(
-                  '$total soru',
-                  total == 1 ? '1 question' : '$total questions',
-                ),
-                style: TT.small.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ],
+          SectionHead(
+            title: tr('Son 7 gün', 'Last 7 days'),
+            count: tr(
+              '$total soru',
+              total == 1 ? '1 question' : '$total questions',
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 6),
           Semantics(
             label: [
               for (var i = 0; i < 7; i++)
@@ -893,6 +842,28 @@ class _WeekChart extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 14),
+          Text(
+            tr(
+              '$active gün çalıştın · seri ${store.streak} gün',
+              '${active == 1 ? '1 active day' : '$active active days'} · '
+                  '${store.streak}-day streak',
+            ),
+            key: const Key('week_days'),
+            style: TT.title,
+          ),
+          if (report.isNotEmpty)
+            Column(
+              key: const Key('weekly_report'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final l in report)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(l, style: TT.small),
+                  ),
+              ],
+            ),
         ],
       ),
     );
@@ -903,80 +874,90 @@ class _WeekChart extends StatelessWidget {
 /// as the suggestion below.
 const _skillFloor = 10;
 
-/// Musical skill map: first-try accuracy per listening skill, apart from
-/// how much was practised, and the draft range. A skill with too few
-/// answers stays unmeasured; nothing here is a voice or talent score.
-/// ADR-047 four-axis summary. Every axis says where its value comes from;
-/// nothing is averaged across sources and unmeasured axes stay unmeasured.
-class _AxisSummary extends StatelessWidget {
-  const _AxisSummary({required this.store});
+/// ADR-047 four-axis summary, folded under the ring card that shows the same
+/// four axes. Every axis says where its value comes from; nothing is averaged
+/// across sources and unmeasured axes stay unmeasured.
+class _AxisSources extends StatefulWidget {
+  const _AxisSources({required this.store});
   final TrainerStore store;
+
+  @override
+  State<_AxisSources> createState() => _AxisSourcesState();
+}
+
+class _AxisSourcesState extends State<_AxisSources> {
+  var _open = false;
+
+  TrainerStore get store => widget.store;
 
   @override
   Widget build(BuildContext context) => Column(
     key: const Key('axis_summary'),
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      SectionHead(
-        eyebrow: tr('Beceriler', 'Skills'),
-        title: tr('Müzikal profil', 'Musical profile'),
-      ),
-      const SizedBox(height: 4),
-      RowGroup(
-        children: [
-          for (final a in store.skillAxisSummary)
-            KeyedSubtree(
-              key: Key('axis_${a.axis.name}'),
-              child: GroupRow(
-                title: a.axis.title,
-                leading: TintIcon(_axisIcon(a.axis), tone: axisTone(a.axis)),
-                subtitle: axisLine(a, lessonAnswers: store.totalQuestions > 0),
-                subtitleMaxLines: null,
-                onTap: switch (a.axis) {
-                  SkillAxis.ear => () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const EarTrendScreen(),
-                    ),
-                  ),
-                  // No range yet: the row opens the test itself.
-                  SkillAxis.voice => () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const RangeTestScreen(),
-                    ),
-                  ),
-                  _ => null,
-                },
-                trailing: Tag(
-                  axisStatusLabel(a, lessonAnswers: store.totalQuestions > 0),
-                  color: switch (a.status) {
-                    AxisStatus.measured => TC.primary,
-                    AxisStatus.indicator => TC.warn,
-                    _ => TC.body,
-                  },
-                ),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Semantics(
+          button: true,
+          expanded: _open,
+          child: TextButton.icon(
+            key: const Key('axis_sources'),
+            onPressed: () => setState(() => _open = !_open),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: EdgeInsets.zero,
+            ),
+            iconAlignment: IconAlignment.end,
+            icon: Icon(_open ? Ic.chevronUp : Ic.chevronDown, size: 18),
+            label: Text(
+              tr(
+                'Bu değerler nereden geliyor?',
+                'Where do these figures come from?',
               ),
             ),
-        ],
-      ),
-      if (weeklyReport(store.skillAxisSummary) case final lines
-          when lines.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        AppCard(
-          key: const Key('weekly_report'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(tr('BU HAFTA', 'THIS WEEK'), style: TT.caps),
-              const SizedBox(height: 6),
-              for (final l in lines)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(l, style: TT.body),
-                ),
-            ],
           ),
         ),
-      ],
+      ),
+      if (_open)
+        RowGroup(
+          children: [
+            for (final a in store.skillAxisSummary)
+              KeyedSubtree(
+                key: Key('axis_${a.axis.name}'),
+                child: GroupRow(
+                  title: a.axis.title,
+                  leading: TintIcon(_axisIcon(a.axis), tone: axisTone(a.axis)),
+                  subtitle: axisLine(
+                    a,
+                    lessonAnswers: store.totalQuestions > 0,
+                  ),
+                  subtitleMaxLines: null,
+                  onTap: switch (a.axis) {
+                    SkillAxis.ear => () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const EarTrendScreen(),
+                      ),
+                    ),
+                    // No range yet: the row opens the test itself.
+                    SkillAxis.voice => () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const RangeTestScreen(),
+                      ),
+                    ),
+                    _ => null,
+                  },
+                  trailing: Tag(
+                    axisStatusLabel(a, lessonAnswers: store.totalQuestions > 0),
+                    color: switch (a.status) {
+                      AxisStatus.measured => TC.primary,
+                      AxisStatus.indicator => TC.warn,
+                      _ => TC.body,
+                    },
+                  ),
+                ),
+              ),
+          ],
+        ),
     ],
   );
 }
@@ -1043,8 +1024,6 @@ class _ProgressCoachCardState extends State<ProgressCoachCard> {
         children: [
           Row(
             children: [
-              Icon(Ic.sparkles, size: 18, color: TC.primary),
-              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   tr('Güçlü ve zayıf yönler', 'Strengths and weaknesses'),
@@ -1052,7 +1031,7 @@ class _ProgressCoachCardState extends State<ProgressCoachCard> {
                 ),
               ),
               if (ai != null)
-                Tag(tr('AI AÇIKLAMASI', 'AI EXPLANATION'), color: TC.primary),
+                Tag(tr('AI açıklaması', 'AI explanation'), color: TC.primary),
             ],
           ),
           const SizedBox(height: 8),
@@ -1210,16 +1189,16 @@ IconData _axisIcon(SkillAxis a) => switch (a) {
 @visibleForTesting
 String axisStatusLabel(AxisSummary a, {bool lessonAnswers = false}) =>
     switch (a.status) {
-      AxisStatus.measured => tr('ÖLÇÜLDÜ', 'MEASURED'),
-      AxisStatus.notEnoughData => tr('AZ VERİ', 'LITTLE DATA'),
-      AxisStatus.indicator => tr('GÖSTERGE', 'INDICATOR'),
-      AxisStatus.practiceOnly => tr('ÖLÇÜLMÜYOR', 'NOT MEASURED'),
+      AxisStatus.measured => tr('Ölçüldü', 'Measured'),
+      AxisStatus.notEnoughData => tr('Az veri', 'Little data'),
+      AxisStatus.indicator => tr('Gösterge', 'Indicator'),
+      AxisStatus.practiceOnly => tr('Ölçülmüyor', 'Not measured'),
       AxisStatus.none =>
         a.source == AxisSource.practiceLadder
-            ? tr('ÖLÇÜLMÜYOR', 'NOT MEASURED')
+            ? tr('Ölçülmüyor', 'Not measured')
             : a.source == AxisSource.tap && lessonAnswers
-            ? tr('ÖLÇÜM YOK', 'NOT MEASURED YET')
-            : tr('VERİ YOK', 'NO DATA'),
+            ? tr('Ölçüm yok', 'Not measured yet')
+            : tr('Veri yok', 'No data'),
     };
 
 /// One line under an axis: the value with its source, or why there is none.
@@ -1311,6 +1290,9 @@ String axisLine(AxisSummary a, {bool lessonAnswers = false}) {
   }
 }
 
+/// The lesson paths: first-try accuracy per listening skill, apart from how
+/// much was practised, then the draft range. A skill with too few answers
+/// stays unmeasured; nothing here is a voice or talent score.
 class _SkillMap extends StatelessWidget {
   const _SkillMap({required this.store});
   final TrainerStore store;
@@ -1319,31 +1301,7 @@ class _SkillMap extends StatelessWidget {
     key: const Key('skill_map'),
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Semantics(
-        header: true,
-        child: Text(tr('Ders yolları', 'Lesson paths'), style: TT.section),
-      ),
-      const SizedBox(height: 4),
-      // DESIGN-30: what the badge on the right says, once; folded away so
-      // the list stays readable.
-      _InfoNote(
-        toggleKey: const Key('path_level_info'),
-        noteKey: const Key('path_level_note'),
-        label: tr('Bu nasıl hesaplanır?', 'How is this worked out?'),
-        text: tr(
-          'Oran, en az $_skillFloor cevaptan sonra görünür ve çalışma '
-              'miktarından bağımsızdır. Sağdaki seviye ders yolundaki '
-              'ilerlemendir (0–$maxPathLevel); $maxPathLevel, final '
-              'sınavının iki ayrı günde geçilmesidir. Düşmez; tekrar zamanı '
-              'gelen beceride kırmızı nokta çıkar.',
-          'The share appears after $_skillFloor answers and does not depend '
-              'on how much you practise. The level on the right is your '
-              'progress on the lesson path (0–$maxPathLevel); $maxPathLevel '
-              'means the final exam passed on two separate days. It never '
-              'drops; a red dot marks a skill whose review is due.',
-        ),
-      ),
-      const SizedBox(height: 16),
+      SectionHead(title: tr('Ders yolları', 'Lesson paths')),
       RowGroup(
         children: [
           for (final k in TrainerKind.values)
@@ -1355,12 +1313,17 @@ class _SkillMap extends StatelessWidget {
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    PathLevelBadge(
-                      key: Key('path_level_${k.id}'),
-                      level: store.pathLevelOf(k),
-                      fading: store.dueCountOf(k) > 0,
-                    ),
-                    const SizedBox(width: 6),
+                    // A lone "0" beside "no answers yet" explains nothing: the
+                    // level shows once the path is started.
+                    if (store.pathLevelOf(k) > 0 ||
+                        store.dueCountOf(k) > 0) ...[
+                      PathLevelBadge(
+                        key: Key('path_level_${k.id}'),
+                        level: store.pathLevelOf(k),
+                        fading: store.dueCountOf(k) > 0,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
                     Icon(Ic.chevronRight, size: 18, color: TC.muted),
                   ],
                 ),
@@ -1374,9 +1337,27 @@ class _SkillMap extends StatelessWidget {
             ),
         ],
       ),
-      const SizedBox(height: 16),
-      Text(tr('Ses aralığı', 'Vocal range'), style: TT.section),
-      const SizedBox(height: 8),
+      // DESIGN-30: what the badge on the right says, once; folded away so
+      // the list stays readable.
+      _InfoNote(
+        toggleKey: const Key('path_level_info'),
+        noteKey: const Key('path_level_note'),
+        label: tr('Bu nasıl hesaplanır?', 'How is this worked out?'),
+        text: tr(
+          'Oran, en az $_skillFloor cevaptan sonra görünür ve çalışma '
+              'miktarından bağımsızdır. Yola başlayınca sağda çıkan sayı '
+              'yoldaki seviyendir (en çok $maxPathLevel); $maxPathLevel, final '
+              'sınavının iki ayrı günde geçilmesidir. Düşmez; tekrar zamanı '
+              'gelen beceride kırmızı nokta çıkar.',
+          'The share appears after $_skillFloor answers and does not depend '
+              'on how much you practise. The number on the right, once you have '
+              'started, is your level on the path (at most $maxPathLevel); $maxPathLevel '
+              'means the final exam passed on two separate days. It never '
+              'drops; a red dot marks a skill whose review is due.',
+        ),
+      ),
+      const SizedBox(height: 12),
+      SectionHead(title: tr('Ses aralığı', 'Vocal range')),
       _RangeCard(store: store),
     ],
   );
@@ -1446,7 +1427,7 @@ class TrainerStatsScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            CrumbBar(crumb: tr('İLERLEME / BECERİ', 'PROGRESS / SKILL')),
+            CrumbBar(crumb: tr('Gelişim', 'Progress')),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(24, 4, 24, 32),
@@ -1484,10 +1465,10 @@ class TrainerStatsScreen extends StatelessWidget {
                         const SizedBox(height: 20),
                         Text(
                           tr(
-                            'ÖĞE BAZINDA · ZAYIFTAN GÜÇLÜYE',
-                            'BY ITEM · WEAKEST TO STRONGEST',
+                            'Öğe bazında · zayıftan güçlüye',
+                            'By item · weakest to strongest',
                           ),
-                          style: TT.caps,
+                          style: TT.label,
                         ),
                         const SizedBox(height: 8),
                         AppCard(

@@ -353,7 +353,7 @@ class _SetupState extends State<_Setup> {
           OutlinedButton(onPressed: _open, child: Text(text.tryAgain)),
         ],
         if (_files.length > 1) ...[
-          Caption(text.caps(text.workMidi)),
+          Caption(text.workMidi),
           for (final f in _files)
             ChoiceTile(
               key: Key('quartet_midi_${f.id}'),
@@ -369,7 +369,7 @@ class _SetupState extends State<_Setup> {
             ),
         ],
         if (_midi != null) ...[
-          Caption(text.caps(text.quartetPassage)),
+          Caption(text.quartetPassage),
           Row(
             children: [
               bar('quartet_from', text.firstBar, _from),
@@ -400,7 +400,7 @@ class _SetupState extends State<_Setup> {
               ),
             ),
           ),
-          Caption(text.caps(text.quartetTempo)),
+          Caption(text.quartetTempo),
           Wrap(
             spacing: 7,
             children: [
@@ -418,7 +418,7 @@ class _SetupState extends State<_Setup> {
           ),
         ],
         if (check != null && !_badBars) ...[
-          Caption(text.caps(text.quartetParts)),
+          Caption(text.quartetParts),
           Text(text.quartetPartsHint, style: TT.small),
           const SizedBox(height: 10),
           for (final p in ChoirPart.values) _partRow(text, p, check.parts[p]),

@@ -17,6 +17,16 @@ Future<void> openSkill(BuildContext context, TrainerKind kind) => Navigator.of(
   context,
 ).push<void>(MaterialPageRoute(builder: (_) => SkillScreen(trainer: kind)));
 
+/// Starts a skill's next lesson; the skill's page once every lesson is done.
+/// [LessonFlow] shows the Premium lock itself, wherever it is opened from.
+Future<void> openNextLesson(BuildContext context, TrainerKind kind) async {
+  final next = TrainerScope.read(context).store.nextNode(kind);
+  if (next == null) return openSkill(context, kind);
+  await Navigator.of(
+    context,
+  ).push<bool>(MaterialPageRoute(builder: (_) => LessonFlow(node: next)));
+}
+
 /// One skill: summary, the next lesson, free practice and the lesson list
 /// grouped into stages ("Basamak") split by checkpoints ("Ara durak").
 class SkillScreen extends StatefulWidget {
@@ -37,8 +47,8 @@ class _SkillScreenState extends State<SkillScreen> {
     final nodes = path.stageNodes(stage);
     final done = nodes.where((n) => store.progressOf(n.id) != null).length;
     return tr(
-      'BASAMAK $stage · $done / ${nodes.length} DERS',
-      'STAGE $stage · $done / ${nodes.length} LESSONS',
+      'Basamak $stage · $done / ${nodes.length} ders',
+      'Stage $stage · $done / ${nodes.length} lessons',
     );
   }
 
@@ -68,7 +78,7 @@ class _SkillScreenState extends State<SkillScreen> {
         if (nodes[j].kind == NodeKind.checkpoint) break;
       }
       return _StageHeader(
-        tr('BASAMAK $stage', 'STAGE $stage'),
+        tr('Basamak $stage', 'Stage $stage'),
         adds: [
           for (final n in stageNodes)
             for (final id in n.newItems) itemLabel(kind, id, long: true),
@@ -121,12 +131,6 @@ class _SkillScreenState extends State<SkillScreen> {
         child: Column(
           children: [
             CrumbBar(
-              crumb: trCaps(
-                tr(
-                  'Beceriler / ${kind.shortTitle}',
-                  'Skills / ${kind.shortTitle}',
-                ),
-              ),
               trailing: IconButton(
                 key: const Key('skill_stats'),
                 tooltip: tr('İstatistik', 'Statistics'),
@@ -203,13 +207,13 @@ class _Summary extends StatelessWidget {
       children: [
         Text(
           next == null
-              ? tr('TÜM DERSLER TAMAM', 'ALL LESSONS DONE')
+              ? tr('Tüm dersler tamam', 'All lessons done')
               : stageLine == null
-              ? tr('SIRADAKİ DERS', 'NEXT LESSON')
+              ? tr('Sıradaki ders', 'Next lesson')
               // DESIGN-40: the stage alone; the button says it is next.
               : stageLine!,
           key: const Key('skill_stage_line'),
-          style: TT.heroCaps,
+          style: TT.heroLabel,
         ),
         const SizedBox(height: 14),
         Text(
@@ -267,11 +271,11 @@ class _StageHeader extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(text, style: TT.caps),
+            Text(text, style: TT.label),
             if (premium) ...[
               const SizedBox(width: 8),
               Tag(
-                tr('PREMIUM', 'PREMIUM'),
+                tr('Premium', 'Premium'),
                 key: Key('stage_premium_$text'),
                 color: TC.amber,
               ),
@@ -547,9 +551,9 @@ class _PathNode extends StatelessWidget {
                       ),
                       child: Text(
                         starting
-                            ? tr('HADİ BAŞLAYALIM', 'LET’S GET STARTED')
-                            : tr('BURADASIN', 'YOU ARE HERE'),
-                        style: TT.caps.copyWith(color: TC.primary),
+                            ? tr('Hadi başlayalım', 'Let’s get started')
+                            : tr('Buradasın', 'You are here'),
+                        style: TT.label.copyWith(color: TC.primary),
                       ),
                     ),
                   ),

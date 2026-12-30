@@ -1010,7 +1010,12 @@ class _QuizViewState extends State<QuizView> {
       keyOf: (i) => Key('quiz_option_${_q.options[i]}'),
       options: [
         for (final id in _q.options)
-          (label: _label(id), icon: null, shape: null),
+          (
+            // "Tam 4'lü", as on the setup page, not "P4".
+            label: _label(id, long: _q.trainer == TrainerKind.interval),
+            icon: null,
+            shape: null,
+          ),
       ],
       stateOf: (i) {
         final id = _q.options[i];
@@ -1165,7 +1170,7 @@ class _QuizViewState extends State<QuizView> {
                 _diagram(ids.single),
                 const SizedBox(height: 16),
               ],
-              Text(tr('ADLAR NASIL OKUNUR', 'HOW NAMES READ'), style: TT.caps),
+              Text(tr('Adlar nasıl okunur', 'How names read'), style: TT.label),
               const SizedBox(height: 6),
               for (final rule in _namingRules)
                 Padding(

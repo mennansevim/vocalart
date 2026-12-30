@@ -1420,17 +1420,14 @@ class _NextStepCard extends StatelessWidget {
         children: [
           Padding(
             padding: EdgeInsets.only(top: 2),
-            child: Icon(Ic.sparkles, color: TC.primary, size: 22),
+            child: Icon(Ic.route, color: TC.primary, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  tr('SONRAKİ ADIM', 'NEXT STEP'),
-                  style: TT.caps.copyWith(fontSize: 10),
-                ),
+                Text(tr('Sonraki adım', 'Next step'), style: TT.label),
                 const SizedBox(height: 2),
                 Text(
                   title,

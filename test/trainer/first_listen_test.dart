@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:resonia/trainer/app/scope.dart';
 import 'package:resonia/trainer/state/trainer_store.dart';
-import 'package:resonia/trainer/ui/kit.dart' show BigButton;
+import 'package:resonia/trainer/ui/kit.dart' show BigButton, TC;
 
 import '../support/tour_fonts.dart';
 import 'trainer_app_test.dart' show app, memoryStore, settle, tapKey;
@@ -19,6 +19,11 @@ Future<TrainerStore> _open(WidgetTester tester) async {
 
 String _next(WidgetTester tester) =>
     tester.widget<BigButton>(find.byKey(const Key('ob_continue'))).label;
+
+/// The skip is pale, so the question on the page leads (TASARIM-SADE-01).
+bool _pale(WidgetTester tester) =>
+    tester.widget<BigButton>(find.byKey(const Key('ob_continue'))).color ==
+    TC.primarySoft;
 
 String _note(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const Key('ob_listen_note'))).data!;
@@ -42,6 +47,7 @@ void main() {
     await tapKey(tester, 'ob_listen_higher');
     expect(find.textContaining('Doğru'), findsNothing);
     expect(_next(tester), 'Şimdilik atla');
+    expect(_pale(tester), isTrue);
 
     await tester.tap(find.byKey(const Key('ob_listen_play')));
     taps++;
@@ -52,6 +58,7 @@ void main() {
     await tapKey(tester, 'ob_listen_higher');
     expect(_note(tester), startsWith('Doğru, ikinci nota daha tizdi.'));
     expect(_next(tester), 'Devam');
+    expect(_pale(tester), isFalse);
 
     // It shows what a lesson is like and leaves no trace of itself.
     expect(store.xp, 0);

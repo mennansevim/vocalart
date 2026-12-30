@@ -43,14 +43,7 @@ class ProLockScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            CrumbBar(
-              crumb: trCaps(
-                tr(
-                  'Beceriler / ${node.trainer.shortTitle}',
-                  'Skills / ${node.trainer.shortTitle}',
-                ),
-              ),
-            ),
+            const CrumbBar(),
             Expanded(
               child: ListView(
                 key: const Key('pro_lock'),
@@ -71,10 +64,10 @@ class ProLockScreen extends StatelessWidget {
                             children: [
                               Text(
                                 tr(
-                                  'BASAMAK $stageNo · PREMIUM',
-                                  'STAGE $stageNo · PREMIUM',
+                                  'Basamak $stageNo · Premium',
+                                  'Stage $stageNo · Premium',
                                 ),
-                                style: TT.heroCaps,
+                                style: TT.heroLabel,
                               ),
                               const SizedBox(height: 10),
                               Text(
@@ -113,8 +106,8 @@ class ProLockScreen extends StatelessWidget {
                   if (adds.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     Text(
-                      tr('BU BASAMAKTA YENİ', 'NEW IN THIS STAGE'),
-                      style: TT.caps,
+                      tr('Bu basamakta yeni', 'New in this stage'),
+                      style: TT.label,
                     ),
                     const SizedBox(height: 10),
                     Wrap(

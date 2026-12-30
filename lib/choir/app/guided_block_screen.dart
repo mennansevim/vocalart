@@ -39,11 +39,11 @@ class _GuidedBlockScreenState extends State<GuidedBlockScreen> {
 
   GuidedBlock get _block => widget.block;
   String get _areaLabel => switch (_block.area) {
-    BlockArea.prepare => tr('HAZIRLA', 'PREPARE'),
-    BlockArea.voice => tr('SES KALİTESİ', 'VOICE QUALITY'),
-    BlockArea.diction => tr('SÖZ', 'WORDS'),
-    BlockArea.part => tr('PARTİM', 'MY PART'),
-    BlockArea.rhythm => tr('RİTİM', 'RHYTHM'),
+    BlockArea.prepare => tr('Hazırla', 'Prepare'),
+    BlockArea.voice => tr('Ses kalitesi', 'Voice quality'),
+    BlockArea.diction => tr('Söz', 'Words'),
+    BlockArea.part => tr('Partim', 'My part'),
+    BlockArea.rhythm => tr('Ritim', 'Rhythm'),
   };
   int get _checkPage => _block.steps.length;
   int get _finishPage => _block.selfCheck ? _checkPage + 1 : _checkPage;

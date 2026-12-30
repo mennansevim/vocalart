@@ -129,7 +129,7 @@ class ReviewEnd extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
                 children: [
-                  Text(tr('TEKRAR KARTLARI', 'REVIEW CARDS'), style: TT.crumb),
+                  Text(tr('Tekrar kartları', 'Review cards'), style: TT.crumb),
                   const SizedBox(height: 6),
                   Text(
                     tr(

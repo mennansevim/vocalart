@@ -508,7 +508,7 @@ class _MinutesDetail extends StatelessWidget {
         ),
         if (minutes >= deepSessionMinutes)
           _fact(
-            Ic.sparkles,
+            Ic.circlePlus,
             tr('Ek pratik', 'Extra practice'),
             tr('en zayıf becerine', 'on your weakest skill'),
           ),
@@ -523,13 +523,16 @@ class _Frame extends StatelessWidget {
     required this.child,
     this.subtitle,
     this.onNext,
-    this.nextLabel,
+    this.skippable = false,
   });
   final String title;
   final String? subtitle;
   final Widget child;
   final VoidCallback? onNext;
-  final String? nextLabel;
+
+  /// Nothing answered yet: the button skips the step and stays pale, so the
+  /// question on the page leads, not the way around it.
+  final bool skippable;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -559,7 +562,11 @@ class _Frame extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         child: BigButton(
           key: const Key('ob_continue'),
-          label: nextLabel ?? tr('Devam', 'Continue'),
+          label: skippable
+              ? tr('Şimdilik atla', 'Skip for now')
+              : tr('Devam', 'Continue'),
+          color: skippable ? TC.primarySoft : null,
+          foreground: skippable ? TC.primary : null,
           onPressed: onNext,
         ),
       ),
@@ -1019,7 +1026,7 @@ class _ListenStepState extends State<_ListenStep> {
           );
     return _Frame(
       onNext: widget.onNext,
-      nextLabel: answered ? null : tr('Şimdilik atla', 'Skip for now'),
+      skippable: !answered,
       title: tr(
         'İkinci nota daha tiz mi, daha pes mi?',
         'Is the second note higher or lower?',
@@ -1186,7 +1193,7 @@ class _NameStepState extends State<_NameStep> {
     final empty = _text.text.trim().isEmpty;
     return _Frame(
       onNext: _done,
-      nextLabel: empty ? tr('Şimdilik atla', 'Skip for now') : null,
+      skippable: empty,
       title: tr('Sana nasıl seslenelim?', 'What should we call you?'),
       subtitle: tr(
         'İstersen boş bırak. Adın yalnız bu cihazda kalır.',
@@ -1670,6 +1677,8 @@ class _ReadyState extends State<_Ready> {
         ),
     ];
     final pending = goal?.pendingContent;
+    // Large text: each name above its value, so no word breaks in two.
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.4;
     return Stack(
       children: [
         FitOrScroll(
@@ -1703,16 +1712,14 @@ class _ReadyState extends State<_Ready> {
                             index: 1,
                             child: Text(
                               name.isEmpty
-                                  ? tr('HAZIR', 'READY')
-                                  : trCaps(
-                                      tr(
-                                        'Hazırsın, $name!',
-                                        'You\'re all set, $name!',
-                                      ),
+                                  ? tr('Hazır', 'Ready')
+                                  : tr(
+                                      'Hazırsın, $name!',
+                                      'You\'re all set, $name!',
                                     ),
                               key: const Key('ob_ready_caps'),
                               textAlign: TextAlign.center,
-                              style: TT.caps,
+                              style: TT.label,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -1742,11 +1749,21 @@ class _ReadyState extends State<_Ready> {
                               children: [
                                 Icon(icon, color: TC.primary),
                                 const SizedBox(width: 12),
-                                SizedBox(
-                                  width: 70,
-                                  child: Text(label, style: TT.small),
+                                if (!stacked)
+                                  SizedBox(
+                                    width: 70,
+                                    child: Text(label, style: TT.small),
+                                  ),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      if (stacked) Text(label, style: TT.small),
+                                      Text(value, style: TT.title),
+                                    ],
+                                  ),
                                 ),
-                                Expanded(child: Text(value, style: TT.title)),
                               ],
                             ),
                           ),

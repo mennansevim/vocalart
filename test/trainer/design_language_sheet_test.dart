@@ -49,7 +49,7 @@ class _Head extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 18, bottom: 8),
-    child: Text('$n  $title'.toUpperCase(), style: TT.caps),
+    child: Text('$n  $title'.toUpperCase(), style: TT.label),
   );
 }
 
@@ -141,7 +141,7 @@ void main() {
             'Gövde: Inter 15. Ölçülen ve ölçülmeyen ayrı yazılır.',
             style: TT.body,
           ),
-          Text('KÜÇÜK BAŞLIK · MANROPE', style: TT.caps),
+          Text('KÜÇÜK BAŞLIK · MANROPE', style: TT.label),
           const _Head('4', 'İlerleme'),
           const ProgressBar(value: 0.38),
         ],

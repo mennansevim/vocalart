@@ -35,12 +35,6 @@ class CT {
   String _(String tr, String english) =>
       en ? translateEnglish(english, language) : tr;
 
-  /// Section labels in capitals. Dart's toUpperCase ignores Turkish, where
-  /// i capitalises to İ and ı to I.
-  String caps(String label) => en
-      ? label.toUpperCase()
-      : label.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
-
   // Hub
   String get tabLabel => _('Koro', 'Choir');
   String get hubSubtitle => _(
@@ -222,7 +216,6 @@ class CT {
   String get crumbNeedsHeadphones =>
       _('Kayıt / Kulaklık gerekli', 'Recording / Headphones needed');
   String get crumbBluetooth => _('Kayıt / Bluetooth', 'Recording / Bluetooth');
-  String get setupCaption => _('Kayıt hazırlığı', 'Recording setup');
   String get onePhoneHeadline =>
       _('Tek telefon yeter.', 'One phone is enough.');
   String get onePhoneBody => _(
@@ -293,9 +286,6 @@ class CT {
       _('Bu an için not (isteğe bağlı)', 'A note for this moment (optional)');
   String get searchLibrary => _('Kaynaklarda ara', 'Search the library');
   String get filterAll => _('Tümü', 'All');
-  String get archiveEyebrow => _('Koro arşivi', 'Choir archive');
-  String get archiveHeadline =>
-      _('Çalışmanın\nyanında dursun.', 'Keep it close\nto your practice.');
   String get resourceTypes => _('Kaynak türleri', 'Resource types');
   String get addResourceCta => _('Kaynak ekle', 'Add a resource');
   String get noMatches => _('Eşleşen kaynak yok.', 'Nothing matches.');
@@ -361,7 +351,7 @@ class CT {
       _('Yorumun (isteğe bağlı)', 'Your comment (optional)');
   String get titleExample => _('Örn: Kasım 1. hafta', 'For example: Week 1');
   String get publishShort => _('Ödevi yayınla', 'Publish assignment');
-  String tempoPercent(int p) => '%$p';
+  String tempoPercent(int p) => _('%$p', '$p%');
   String get tempoCaption => _('Hız', 'Tempo');
   String get otherParts => _('Diğer partiler', 'Other parts');
   String get noDue => _('Son tarih yok', 'No due date');

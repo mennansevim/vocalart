@@ -235,7 +235,7 @@ void main() {
     expect(find.text('3. Pipet'), findsOneWidget);
     await tapKey(tester, 'routine_next');
     // The first item is the body block, labelled as a routine step.
-    expect(find.text('RUTİN 1 / 3'), findsOneWidget);
+    expect(find.text('Rutin 1 / 3'), findsOneWidget);
     await tapKey(tester, 'guided_start');
     for (var i = 0; i < bodyBlock.steps.length; i++) {
       await tapKey(tester, 'guided_next');

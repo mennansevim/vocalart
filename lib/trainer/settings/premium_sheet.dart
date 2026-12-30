@@ -42,7 +42,7 @@ extension ProFeatureText on ProFeature {
 
   IconData get icon => switch (this) {
     ProFeature.lessonPath => Ic.route,
-    ProFeature.coach => Ic.sparkles,
+    ProFeature.coach => Ic.speech,
     ProFeature.melodyEcho => Ic.music,
     ProFeature.rhythmLadder => Ic.hand,
     ProFeature.mockExam => Ic.graduationCap,

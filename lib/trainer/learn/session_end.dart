@@ -197,8 +197,8 @@ class SessionEnd extends StatelessWidget {
       _EvidenceRow(
         key: const Key('evidence_measured'),
         status: measured
-            ? tr('BU TURDA', 'THIS ROUND')
-            : tr('PUANSIZ', 'UNSCORED'),
+            ? tr('Bu turda', 'This round')
+            : tr('Puansız', 'Unscored'),
         statusColor: measured ? TC.green : TC.muted,
         title: !measured
             ? tr('Dinleme yanıtları', 'Listening answers')
@@ -236,7 +236,7 @@ class SessionEnd extends StatelessWidget {
       if (sang)
         _EvidenceRow(
           key: const Key('evidence_sing'),
-          status: tr('DENEYSEL', 'EXPERIMENTAL'),
+          status: tr('Deneysel', 'Experimental'),
           statusColor: TC.amber,
           title: tr('Söyle adımı', 'Singing step'),
           body: tr(
@@ -249,7 +249,7 @@ class SessionEnd extends StatelessWidget {
       if (store.breathedToday)
         _EvidenceRow(
           key: const Key('evidence_breath'),
-          status: tr('PUANSIZ', 'UNSCORED'),
+          status: tr('Puansız', 'Unscored'),
           statusColor: TC.muted,
           title: tr('Nefes', 'Breath'),
           body: tr('Nefes çalışması bitti.', 'Breathing guidance completed.'),
@@ -355,10 +355,10 @@ class SessionEnd extends StatelessWidget {
                   childrenPadding: const EdgeInsets.symmetric(horizontal: 4),
                   title: Text(
                     tr(
-                      'AYRINTILI KANIT · SORU BAZINDA',
-                      'DETAILED EVIDENCE · BY QUESTION',
+                      'Ayrıntılı kanıt · soru bazında',
+                      'Detailed evidence · by question',
                     ),
-                    style: TT.caps,
+                    style: TT.label,
                   ),
                   subtitle: Text(
                     tr(
@@ -546,16 +546,13 @@ class _NextStep extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
       child: Row(
         children: [
-          Icon(Ic.sparkles, color: ink, size: 22),
+          Icon(Ic.route, color: ink, size: 22),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  tr('SONRAKİ ADIM', 'NEXT STEP'),
-                  style: TT.caps.copyWith(fontSize: 10),
-                ),
+                Text(tr('Sonraki adım', 'Next step'), style: TT.label),
                 const SizedBox(height: 2),
                 Text(
                   title,
@@ -615,7 +612,7 @@ class _EvidenceRow extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(status, style: TT.caps.copyWith(fontSize: 10, color: statusColor)),
+        Text(status, style: TT.label.copyWith(color: statusColor)),
         const SizedBox(height: 3),
         Text(title, style: TT.title.copyWith(fontSize: 14.5)),
         const SizedBox(height: 1),
@@ -736,7 +733,7 @@ class _DayGoal extends StatelessWidget {
                     Expanded(
                       child: Column(
                         children: [
-                          Text(heads[i], style: TT.caps),
+                          Text(heads[i], style: TT.label),
                           const SizedBox(height: 4),
                           _WeekDot(
                             active: store.activeOn(

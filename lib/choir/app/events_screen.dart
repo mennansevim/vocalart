@@ -204,13 +204,8 @@ class _EventScreenState extends State<EventScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      text.caps(text.eventKind(e.kind)),
-                      style: TextStyle(
-                        color: TC.heroMuted,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.5,
-                      ),
+                      text.eventKind(e.kind),
+                      style: TT.label.copyWith(color: TC.heroMuted),
                     ),
                   ),
                   TiltTag(text.eventIn(store.now, e.startsAt)),
@@ -257,7 +252,7 @@ class _EventScreenState extends State<EventScreen> {
         if (conductor)
           _Answers(event: e, choir: choir)
         else ...[
-          Caption(text.caps(text.areYouComing)),
+          Caption(text.areYouComing),
           Wrap(
             spacing: 7,
             runSpacing: 7,
@@ -331,7 +326,7 @@ class _Answers extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Caption(text.caps(text.answers)),
+        Caption(text.answers),
         Text(
           text.rsvpSummary(
             of(RsvpAnswer.coming).length,
@@ -475,28 +470,28 @@ class _EventEditorState extends State<EventEditor> {
               ),
           ],
         ),
-        Caption(text.caps(text.eventTitle)),
+        Caption(text.eventTitle),
         TextField(
           key: const Key('event_title'),
           controller: _title,
           maxLength: ChoirEvent.maxTitle,
           decoration: choirField(text.eventTitleHint),
         ),
-        Caption(text.caps(text.eventWhen)),
+        Caption(text.eventWhen),
         ChoirRow(
           key: const Key('event_when'),
           icon: Ic.calendarDays,
           title: at == null ? text.chooseWhen : _when(context, at),
           onTap: _pickWhen,
         ),
-        Caption(text.caps(text.eventPlace)),
+        Caption(text.eventPlace),
         TextField(
           key: const Key('event_place'),
           controller: _place,
           maxLength: ChoirEvent.maxPlace,
           decoration: choirField(text.eventPlaceHint),
         ),
-        Caption(text.caps(text.eventNote)),
+        Caption(text.eventNote),
         TextField(
           key: const Key('event_note'),
           controller: _note,

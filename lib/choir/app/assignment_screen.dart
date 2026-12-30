@@ -154,13 +154,8 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      text.caps(text.workingOnPiece),
-                      style: TextStyle(
-                        color: TC.heroMuted,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.5,
-                      ),
+                      text.workingOnPiece,
+                      style: TT.label.copyWith(color: TC.heroMuted),
                     ),
                   ),
                   Flexible(
@@ -231,7 +226,7 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
           FeedbackView(feedback: feedback),
         ],
         if (others.isNotEmpty) ...[
-          Caption(text.caps(text.otherPieces)),
+          Caption(text.otherPieces),
           for (final p in others)
             ChoirRow(
               key: Key('piece_${p.id}'),
@@ -246,7 +241,7 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
         ],
         if (store.partTakes(a.id, piece.id) case final peers
             when peers.isNotEmpty) ...[
-          Caption(text.caps(text.partTakesTitle)),
+          Caption(text.partTakesTitle),
           Text(text.partTakesHint, style: TT.small),
           const SizedBox(height: 8),
           for (final t in peers)
@@ -400,7 +395,9 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
           ),
         ],
         const SizedBox(height: 20),
-        Row(
+        // Large text puts the second tag on its own line.
+        Wrap(
+          spacing: 8,
           children: [
             _ViewTab(
               key: const Key('tab_submissions'),
@@ -408,7 +405,6 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
               selected: !_showInfo,
               onTap: () => setState(() => _showInfo = false),
             ),
-            const SizedBox(width: 8),
             _ViewTab(
               key: const Key('tab_info'),
               label: text.workInfo,
@@ -475,7 +471,15 @@ class _ViewTab extends StatelessWidget {
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: TiltTag(label, color: selected ? TC.sun : TC.card),
+      // The tag keeps its size; the finger gets 44 pt around it.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Align(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: TiltTag(label, color: selected ? TC.sun : TC.card),
+        ),
+      ),
     ),
   );
 }
@@ -593,7 +597,7 @@ class _ConductorPiece extends StatelessWidget {
                 style: TT.small,
               ),
               const SizedBox(height: 12),
-              Text(text.caps(text.submissionSummary), style: TT.caps),
+              Text(text.submissionSummary, style: TT.label),
               const SizedBox(height: 10),
               for (final row in rows)
                 Padding(
@@ -612,7 +616,7 @@ class _ConductorPiece extends StatelessWidget {
                         child: Text(
                           '${text.partShort(row)} · '
                           '${text.readyOf(store.readyIn(a, piece.id, row.part), row.singers)}',
-                          style: TT.small.copyWith(fontSize: 11),
+                          style: TT.small.copyWith(fontSize: 12),
                         ),
                       ),
                     ],
@@ -624,7 +628,7 @@ class _ConductorPiece extends StatelessWidget {
             ],
           ),
         ),
-        Caption(text.caps(text.takes)),
+        Caption(text.takes),
         for (final s in takes)
           ChoirRow(
             icon: Ic.userRound,
@@ -691,7 +695,7 @@ class FeedbackView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(text.caps(text.conductorReplied), style: TT.crumb),
+          Text(text.conductorReplied, style: TT.crumb),
           if (feedback.text.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(feedback.text, style: TT.title),

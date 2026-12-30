@@ -94,7 +94,7 @@ void main() {
     expect(find.text('Ders tamamlandı'), findsOneWidget);
     expect(find.text('Bu ders bir tur daha istiyor'), findsNothing);
     expect(find.textContaining('Sıradaki ders açıldı.'), findsOneWidget);
-    expect(find.text('BU TURDA'), findsOneWidget);
+    expect(find.text('Bu turda'), findsOneWidget);
     expect(find.text('%25 ilk denemede doğru'), findsOneWidget);
     // DESIGN-46: three counts; the misses are open from the card.
     final score = tester.widget<Text>(find.byKey(const Key('session_score')));
@@ -150,7 +150,7 @@ void main() {
     final store = await _show(tester, _summary(2));
     final next = find.byKey(const Key('session_next'));
     expect(next, findsOneWidget);
-    expect(find.text('SONRAKİ ADIM'), findsOneWidget);
+    expect(find.text('Sonraki adım'), findsOneWidget);
     expect(find.text('Karışanları kısa tekrarla çalış'), findsOneWidget);
     expect(
       find.descendant(
@@ -204,8 +204,8 @@ void main() {
     await _show(tester, QuizSummary(const []));
     expect(find.text('Bu turda yanıt kaydedilmedi'), findsOneWidget);
     expect(find.byKey(const Key('session_score')), findsNothing);
-    expect(find.text('BU TURDA'), findsNothing);
-    expect(find.text('PUANSIZ'), findsOneWidget);
+    expect(find.text('Bu turda'), findsNothing);
+    expect(find.text('Puansız'), findsOneWidget);
     expect(
       find.text('Yanıt olmadığı için doğru ya da yanlış sayılmadı.'),
       findsOneWidget,
@@ -239,7 +239,7 @@ void main() {
     await tester.pumpWidget(app(store));
     await settle(tester);
     await tapKey(tester, 'tab_2');
-    expect(find.textContaining('PRATİK SEVİYESİ 4'), findsOneWidget);
+    expect(find.textContaining('Pratik seviyesi 4'), findsOneWidget);
     expect(find.byKey(const Key('level_scope')), findsOneWidget);
     expect(find.text('Beceriler'), findsNothing);
   });

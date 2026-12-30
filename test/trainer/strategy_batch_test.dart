@@ -44,7 +44,7 @@ void main() {
       }
       if (area == 'exam') {
         // The chord placeholder is named, never opened (AGENTS.md).
-        expect(find.text('YAKINDA'), findsOneWidget);
+        expect(find.text('Yakında'), findsOneWidget);
         await tester.ensureVisible(find.byKey(const Key('lib_soon_chords')));
         await tester.pump();
         await tester.tap(find.byKey(const Key('lib_soon_chords')));

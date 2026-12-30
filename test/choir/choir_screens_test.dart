@@ -8,7 +8,6 @@ import 'package:resonia/choir/app/assignment_screen.dart';
 import 'package:resonia/choir/app/choir_exercise_rows.dart';
 import 'package:resonia/choir/app/choir_scope.dart';
 import 'package:resonia/choir/app/choir_screen.dart';
-import 'package:resonia/choir/app/choir_text.dart';
 import 'package:resonia/choir/app/choir_tab.dart';
 import 'package:resonia/choir/app/practice_screen.dart';
 import 'package:resonia/choir/app/review_screen.dart';
@@ -172,15 +171,6 @@ void main() {
     store.assignments.add(a);
     return (choir, a);
   }
-
-  test('section labels capitalise Turkish correctly', () {
-    expect(const CT(false).caps('Hangi bölüm?'), 'HANGİ BÖLÜM?');
-    expect(
-      const CT(false).caps('Sesin eşlikle aynı mı?'),
-      'SESİN EŞLİKLE AYNI MI?',
-    );
-    expect(const CT(true).caps('Which passage?'), 'WHICH PASSAGE?');
-  });
 
   testWidgets('with no choir the tab explains itself and offers both ways', (
     tester,
@@ -564,7 +554,7 @@ void main() {
         await tester.pumpAndSettle();
         for (final key in keys) {
           await see(key);
-          expect(find.text('TASLAK'), findsNothing, reason: key);
+          expect(find.text('Taslak'), findsNothing, reason: key);
         }
         await inside?.call();
         Navigator.of(

@@ -214,23 +214,30 @@ class _BreathScreenState extends State<BreathScreen>
     final orb = math
         .min(screen.width - 56, screen.height * 0.42)
         .clamp(200.0, 320.0);
+    // The count is large already: it grows a little, not out of the ring.
+    final digits = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2);
     return Scaffold(
       backgroundColor: TC.canvas,
       body: SafeArea(
         child: Column(
           children: [
             ExerciseHeader(
-              category: tr(
-                'HAZIRLA · ${widget.stepLabel ?? 'ADIM 1 / 3'}',
-                'PREPARE · ${widget.stepLabel ?? 'STEP 1 / 3'}',
-              ),
+              category: switch (widget.stepLabel) {
+                null => tr('Hazırlık · Adım 1 / 3', 'Prepare · Step 1 / 3'),
+                // On its own (a choir assignment): no step to count.
+                '' => tr('Hazırlık', 'Prepare'),
+                final label => tr('Hazırlık · $label', 'Prepare · $label'),
+              },
               title: tr('Nefesi hazırla', 'Prepare your breath'),
               onBack: () => Navigator.of(context).pop(),
               progress: (_elapsedMs / _totalMs).clamp(0.0, 1.0),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (mascotEnabled(context))
+                  // Large text or a narrow phone needs the room for the title.
+                  if (mascotEnabled(context) &&
+                      screen.width >= 360 &&
+                      MediaQuery.textScalerOf(context).scale(1) <= 1.4)
                     MascotView(
                       _done ? MascotState.breathDone : MascotState.breath,
                       size: 40,
@@ -324,6 +331,7 @@ class _BreathScreenState extends State<BreathScreen>
                                   : !_started
                                   ? Text(
                                       '${breathPattern.first.seconds}',
+                                      textScaler: digits,
                                       style: TextStyle(
                                         fontSize: 64,
                                         fontWeight: FontWeight.w800,
@@ -336,6 +344,7 @@ class _BreathScreenState extends State<BreathScreen>
                                     )
                                   : Text(
                                       '$left',
+                                      textScaler: digits,
                                       style: TextStyle(
                                         fontSize: 64,
                                         fontWeight: FontWeight.w800,
@@ -347,20 +356,32 @@ class _BreathScreenState extends State<BreathScreen>
                                       ),
                                     ),
                               const SizedBox(height: 6),
-                              Text(
-                                _endedEarly
-                                    ? tr('Erken bitirildi', 'Finished early')
-                                    : _done
-                                    ? tr('Tamamlandı', 'Complete')
-                                    : !_started
-                                    ? tr(
-                                        'Hazır olunca başla',
-                                        'Start when ready',
-                                      )
-                                    : _paused
-                                    ? tr('Duraklatıldı', 'Paused')
-                                    : phase.verb,
-                                style: TT.h3,
+                              // Inside the ring at every text size.
+                              SizedBox(
+                                width: orb * (_started ? 0.42 : 0.34),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    _endedEarly
+                                        ? tr(
+                                            'Erken bitirildi',
+                                            'Finished early',
+                                          )
+                                        : _done
+                                        ? tr('Tamamlandı', 'Complete')
+                                        // Never the phase's own word: nothing is
+                                        // running yet, so nobody should breathe
+                                        // to it. A longer line crossed the ring.
+                                        : !_started
+                                        ? tr('Hazır mısın?', 'Ready?')
+                                        : _paused
+                                        ? tr('Duraklatıldı', 'Paused')
+                                        : phase.verb,
+                                    style: _started
+                                        ? TT.h3
+                                        : TT.h3.copyWith(color: TC.muted),
+                                  ),
+                                ),
                               ),
                             ],
                           ),
@@ -436,8 +457,8 @@ class _BreathScreenState extends State<BreathScreen>
                       children: [
                         Expanded(
                           flex: 2,
-                          child: SizedBox(
-                            height: 56,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 56),
                             child: SoftButton(
                               key: const Key('breath_finish_early'),
                               label: tr('Erken bitir', 'Finish early'),
@@ -478,6 +499,7 @@ class _PhaseTrack extends StatelessWidget {
   Widget build(BuildContext context) => ExcludeSemantics(
     child: Row(
       key: const Key('breath_phases'),
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         for (var i = 0; i < breathPattern.length; i++) ...[
           if (i > 0) const SizedBox(width: 10),
@@ -486,16 +508,19 @@ class _PhaseTrack extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${breathPattern[i].label} ${breathPattern[i].seconds}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: i == current
-                        ? FontWeight.w800
-                        : FontWeight.w600,
-                    color: i == current ? TC.ink : TC.muted,
+                // The short phase has little room: large text shrinks there.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${breathPattern[i].label} ${breathPattern[i].seconds}',
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: i == current
+                          ? FontWeight.w800
+                          : FontWeight.w600,
+                      color: i == current ? TC.ink : TC.muted,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 6),

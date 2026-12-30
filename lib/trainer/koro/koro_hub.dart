@@ -5,7 +5,9 @@ import '../app/scope.dart';
 import '../domain/learning_package.dart';
 import '../exam/exam_card.dart';
 import '../exam/mock_exam_screen.dart' show PieceStationScreen;
+import '../domain/trainers.dart';
 import '../learn/package_flow.dart';
+import '../learn/skill_screen.dart' show openNextLesson;
 import '../settings/settings_tab.dart';
 import '../sing/sing_note_station_screen.dart';
 import '../state/trainer_store.dart';
@@ -21,9 +23,10 @@ import 'wrong_note_screen.dart';
 ///
 /// SERBEST-01 (2026-12-22): free practice used to be a catalog that a
 /// learner with a programme could not reach from the tab. It now sits one
-/// tap away and asks one question at a time: a game to start at once, then
-/// four things to do; the lists wait behind them. Status tags stay honest
-/// about what is experimental, draft or still waiting for recordings.
+/// tap away: a game to start at once, the next lesson of each skill
+/// (2026-12-30: three taps from Today instead of five), then four things to
+/// do; the lists wait behind them. Status tags stay honest about what is
+/// experimental, draft or still waiting for recordings.
 class KoroHub extends StatefulWidget {
   const KoroHub({super.key, this.asTab = false, this.freePractice = false});
 
@@ -50,9 +53,10 @@ class _KoroHubState extends State<KoroHub> {
       title: widget.freePractice
           ? freePracticeTitle
           : tr('Egzersizler', 'Exercises'),
-      subtitle: free
+      // Not under the switch: the line would push it down as it is tapped.
+      subtitle: free && !both
           ? tr('Canın ne çalışmak istiyor?', 'What do you feel like doing?')
-          : tr('Programın', 'Your programme'),
+          : '',
       asTab: widget.asTab,
       children: [
         if (both) ...[
@@ -196,7 +200,8 @@ class _SideSwitch extends StatelessWidget {
   );
 }
 
-/// First screen of free practice: start a game now, or pick what to do.
+/// First screen of free practice: start a game or a lesson now, or pick what
+/// to do.
 class _FreePractice extends StatelessWidget {
   const _FreePractice({required this.cursor});
   final PackageCursor? cursor;
@@ -207,7 +212,8 @@ class _FreePractice extends StatelessWidget {
     final recent = [
       for (final id in _recentIds(TrainerScope.of(context).store))
         for (final r in rows)
-          if (r.id == id && r.open != null) r,
+          // The lessons start from their own row above.
+          if (r.id == id && r.open != null && r.kind != _Kind.path) r,
     ];
     final review = rows.where((r) => r.id == 'lib_review').firstOrNull;
     // Two tiles side by side need room for their names.
@@ -226,9 +232,26 @@ class _FreePractice extends StatelessWidget {
       children: [
         _GameHero(level: TrainerScope.of(context).store.wrongNoteLevel),
         if (review != null) ...[const SizedBox(height: 6), review.child],
-        _Section(tr('Ne yapmak istersin?', 'What would you like to do?'), ''),
+        _Section(tr('Derse hemen başla', 'Start a lesson now'), '', top: 8),
+        Wrap(
+          key: const Key('quick_lessons'),
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final kind in TrainerKind.values)
+              _Pill(
+                key: Key('quick_${kind.id}'),
+                icon: Ic.play,
+                title: kind.shortTitle,
+                hint: tr('Sıradaki dersi başlatır', 'Starts the next lesson'),
+                onTap: () => openNextLesson(context, kind),
+              ),
+          ],
+        ),
+        _Section(tr('Çalışma türü', 'Kind of practice'), '', top: 16),
         Column(
           key: const Key('lib_categories'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (wide)
               for (var i = 0; i < _areas.length; i += 2)
@@ -261,8 +284,9 @@ class _FreePractice extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final r in recent)
-                _RecentPill(
+                _Pill(
                   key: Key('recent_${r.id}'),
+                  icon: Ic.history,
                   title: r.title,
                   onTap: r.open!,
                 ),
@@ -303,10 +327,8 @@ class _GameHero extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          trCaps(
-            tr('Oyun · zorluk ${level + 1}', 'Game · difficulty ${level + 1}'),
-          ),
-          style: TT.heroCaps,
+          tr('Oyun · zorluk ${level + 1}', 'Game · difficulty ${level + 1}'),
+          style: TT.heroLabel,
         ),
         const SizedBox(height: 8),
         Text(
@@ -340,9 +362,19 @@ class _GameHero extends StatelessWidget {
   );
 }
 
-class _RecentPill extends StatelessWidget {
-  const _RecentPill({super.key, required this.title, required this.onTap});
+class _Pill extends StatelessWidget {
+  const _Pill({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.hint,
+  });
+  final IconData icon;
   final String title;
+
+  /// What a tap does, for a screen reader.
+  final String? hint;
   final VoidCallback onTap;
 
   @override
@@ -358,8 +390,11 @@ class _RecentPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
-    icon: Icon(Ic.history, size: 16, color: TC.primary),
-    label: Text(title, style: TT.title.copyWith(height: 1.2)),
+    icon: Icon(icon, size: 16, color: TC.primary),
+    label: Semantics(
+      hint: hint,
+      child: Text(title, style: TT.title.copyWith(height: 1.2)),
+    ),
   );
 }
 
@@ -543,7 +578,7 @@ List<_Row> _rows(BuildContext context) {
     ExerciseRow Function(VoidCallback open) child,
   ) {
     void open() {
-      _remember(store, id);
+      if (kind != _Kind.path) _remember(store, id);
       onTap();
     }
 
@@ -604,7 +639,7 @@ List<_Row> _rows(BuildContext context) {
                 'Son ölçüm: $rangeText · taslak',
                 'Last measured: $rangeText · draft',
               ),
-        tag: tr('DENEYSEL', 'EXPERIMENTAL'),
+        tag: tr('Deneysel', 'Experimental'),
         onTap: open,
       ),
     ),
@@ -619,7 +654,6 @@ List<_Row> _rows(BuildContext context) {
         icon: Ic.graduationCap,
         fill: familyTint(StageTone.exam).$1,
         ink: familyTint(StageTone.exam).$2,
-        eyebrow: trCaps(tr('Deneme sınavı · puansız', 'Mock exam · unscored')),
         title: tr('Konservatuvar denemesi', 'Conservatory mock exam'),
         subtitle: tr(
           'Tek ses, çok ses, ezgi, ritim ve eser; jüri sırasıyla',
@@ -648,7 +682,7 @@ List<_Row> _rows(BuildContext context) {
           'Piyanodan duyduğun sesi söyle',
           'Sing the note you hear on the piano',
         ),
-        tag: tr('DENEYSEL', 'EXPERIMENTAL'),
+        tag: tr('Deneysel', 'Experimental'),
         onTap: open,
       ),
     ),
@@ -769,12 +803,15 @@ class _Empty extends StatelessWidget {
 }
 
 class _Section extends StatelessWidget {
-  const _Section(this.text, this.count, {super.key});
+  const _Section(this.text, this.count, {super.key, this.top});
   final String text;
   final String count;
+
+  /// Less room above, where the next row has to show above the tab bar.
+  final double? top;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 20, bottom: 12),
+    padding: EdgeInsets.only(top: top ?? 20, bottom: top == null ? 12 : 8),
     child: Row(
       children: [
         Expanded(
@@ -807,7 +844,7 @@ class _SoonRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Tag(tr('YAKINDA', 'COMING SOON'), color: TC.muted),
+          Tag(tr('Yakında', 'Coming soon'), color: TC.muted),
         ],
       ),
     ),

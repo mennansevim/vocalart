@@ -102,8 +102,8 @@ class _YourTurnCueState extends State<YourTurnCue>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    tr('SIRA SENDE', 'YOUR TURN'),
-                    style: TT.caps.copyWith(color: TC.onSun),
+                    tr('Sıra sende', 'Your turn'),
+                    style: TT.label.copyWith(color: TC.onSun),
                   ),
                   Text(
                     widget.action,

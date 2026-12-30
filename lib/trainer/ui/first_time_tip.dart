@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../domain/lang.dart';
 import '../app/scope.dart';
-import '../../app/ui/stage_tone.dart';
 import 'kit.dart';
 
-/// A "Biliyor musunuz?" box with an exercise's how-to, shown the first time
+/// A "Nasıl yapılır?" box with an exercise's how-to, shown the first time
 /// the exercise opens and never again (user decision 2026-11-22: the same
 /// explanation at every start was noise). The choice is made once per
 /// visit, so the box does not vanish under the learner on a rebuild.
@@ -73,21 +72,9 @@ class _FirstTimeTipState extends State<FirstTimeTip> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                Icon(
-                  Ic.sparkles,
-                  size: 18,
-                  color: StageTheme.maybeOf(context)?.ink ?? TC.eyebrow,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    tr('Biliyor musunuz?', 'Did you know?'),
-                    style: TT.section.copyWith(fontSize: 15),
-                  ),
-                ),
-              ],
+            Text(
+              tr('Nasıl yapılır?', 'How it works'),
+              style: TT.section.copyWith(fontSize: 15),
             ),
             const SizedBox(height: 8),
             if (widget.text case final text?)

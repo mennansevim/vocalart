@@ -223,7 +223,7 @@ class ChoirTab extends StatelessWidget {
             autoOpen: asTab && onOpen != null,
             deviceChoirs: [
               if (here.isNotEmpty) ...[
-                Caption(text.caps(text.deviceChoirs)),
+                Caption(text.deviceChoirs),
                 for (final choir in here) _DeviceChoirRow(choir: choir),
               ],
               TextLink(text.openPackage, onTap: openFile),
@@ -256,7 +256,7 @@ class ChoirTab extends StatelessWidget {
           Semantics(header: true, child: Text(text.myChoirs, style: TT.h1)),
           const SizedBox(height: 16),
           for (final choir in here) _DeviceChoirRow(choir: choir),
-          Caption(text.caps(text.joinAnother)),
+          Caption(text.joinAnother),
           OutlinedButton.icon(
             key: const Key('choir_open_package'),
             onPressed: openFile,

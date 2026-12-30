@@ -214,7 +214,7 @@ void main() {
         examFocusKey: 'rhythm',
       });
       await reveal(tester, find.byKey(const Key('exam_days_left')));
-      expect(find.text('SINAVA 30 GÜN'), findsOneWidget);
+      expect(find.text('Sınava 30 gün'), findsOneWidget);
       await reveal(tester, find.byKey(const Key('exam_focus_title')));
       expect(
         tester.widget<Text>(find.byKey(const Key('exam_focus_title'))).data,

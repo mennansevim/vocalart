@@ -336,7 +336,7 @@ class _StepRow extends StatelessWidget {
               ),
               const SizedBox(width: 14),
               Expanded(child: Text(title, style: TT.section)),
-              Icon(Ic.chevronRight, size: 20, color: TC.muted),
+              Icon(Ic.chevronRight, size: 18, color: TC.muted),
             ],
           ),
         ),

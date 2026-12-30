@@ -147,7 +147,6 @@ class ChoirPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = CT.of(context);
     final asTab = ChoirTabFrame.of(context);
     // Sign-in and consent screens are shown without a choir store.
     final several =
@@ -161,7 +160,7 @@ class ChoirPage extends StatelessWidget {
             // where it came from.
             if (!asTab)
               CrumbBar(
-                crumb: text.caps(crumb),
+                crumb: crumb,
                 backLabel: MaterialLocalizations.of(context).backButtonTooltip,
               ),
             Expanded(
@@ -256,7 +255,7 @@ class DueShape extends StatelessWidget {
                 count.$2,
                 style: TextStyle(
                   color: ink,
-                  fontSize: 9,
+                  fontSize: 11,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -429,7 +428,7 @@ class Caption extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(0, 16, 0, 8),
-    child: Semantics(header: true, child: Text(text, style: TT.caps)),
+    child: Semantics(header: true, child: Text(text, style: TT.label)),
   );
 }
 
@@ -502,7 +501,7 @@ class ChoirRow extends StatelessWidget {
                       subtitle!,
                       style: TT.small.copyWith(
                         color: plain ? TC.muted : ink,
-                        fontSize: plain ? 11 : 12,
+                        fontSize: 12,
                         height: 1.5,
                       ),
                     ),
@@ -514,19 +513,7 @@ class ChoirRow extends StatelessWidget {
                 (onTap == null
                     ? const SizedBox.shrink()
                     : plain
-                    ? Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          color: TC.primarySoft,
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        child: Icon(
-                          Ic.chevronRight,
-                          color: TC.primary,
-                          size: 16,
-                        ),
-                      )
+                    ? Icon(Ic.chevronRight, color: TC.muted, size: 18)
                     : Icon(Ic.arrowUpRight, color: ink, size: 20)),
           ],
         ),

@@ -206,8 +206,8 @@ class _ChoirWarmUpScreenState extends State<ChoirWarmUpScreen>
   }
 
   String get _label => tr(
-    'ISINMA ${_index + 1} / ${_steps.length}',
-    'WARM-UP ${_index + 1} / ${_steps.length}',
+    'Isınma ${_index + 1} / ${_steps.length}',
+    'Warm-up ${_index + 1} / ${_steps.length}',
   );
 
   static String titleOf(WarmUpStep s) => switch (s) {
@@ -224,7 +224,7 @@ class _ChoirWarmUpScreenState extends State<ChoirWarmUpScreen>
       child: ExercisePage(
         tone: StageTone.voice,
         header: ExerciseHeader(
-          category: running ? _label : tr('SESLİ ISINMA', 'SUNG WARM-UP'),
+          category: running ? _label : tr('Sesli ısınma', 'Sung warm-up'),
           title: running
               ? titleOf(_step)
               : tr(

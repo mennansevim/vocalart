@@ -264,16 +264,8 @@ class SettingsTab extends StatelessWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          if (pushed)
-            CrumbBar(
-              crumb: trCaps(tr('Profil', 'Profile')),
-              onBack: () => Navigator.of(context).pop(),
-            ),
-          tabHeader(
-            tr('Senin düzenin', 'Your setup'),
-            tr('Profil', 'Profile'),
-            '',
-          ),
+          if (pushed) CrumbBar(onBack: () => Navigator.of(context).pop()),
+          tabHeader(tr('Profil', 'Profile'), ''),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
             child: Column(
@@ -282,10 +274,10 @@ class SettingsTab extends StatelessWidget {
                 _ProfileCard(store: store),
                 // The voice/choir switch moved here from the top of Today.
                 if (ChoirScope.maybeOf(context) != null) ...[
-                  _Caption(tr('UYGULAMA MODU', 'APP MODE')),
+                  _Caption(tr('Uygulama modu', 'App mode')),
                   _ModeSwitch(store: store, pushed: pushed),
                 ],
-                _Caption(tr('SESİN', 'YOUR VOICE')),
+                _Caption(tr('Sesin', 'Your voice')),
                 _Group([
                   _Item(
                     key: const Key('settings_mic_check'),
@@ -311,7 +303,7 @@ class SettingsTab extends StatelessWidget {
                         _rangeLabel(store) ?? tr('Ölçülmedi', 'Not measured'),
                   ),
                 ]),
-                _Caption(tr('ÇALIŞMA PLANI', 'PRACTICE PLAN')),
+                _Caption(tr('Çalışma planı', 'Practice plan')),
                 _Group([
                   // WIDE-01: the goal and minutes picked in onboarding stay
                   // editable; changing them re-plans today's route only.
@@ -411,7 +403,7 @@ class SettingsTab extends StatelessWidget {
                   const SizedBox(height: 12),
                   _PendingContent(text: text),
                 ],
-                _Caption(tr('UYGULAMA', 'APP')),
+                _Caption(tr('Uygulama', 'App')),
                 _Group([
                   _Item(
                     key: const Key('settings_appearance'),
@@ -490,7 +482,7 @@ class SettingsTab extends StatelessWidget {
                     ),
                   _Toggle(
                     key: const Key('mascot_toggle'),
-                    icon: Ic.sparkles,
+                    icon: Ic.smile,
                     title: tr('Maskot', 'Mascot'),
                     value: store.showMascot,
                     onChanged: (v) => store
@@ -500,7 +492,7 @@ class SettingsTab extends StatelessWidget {
                   if (store.showMascot)
                     _Item(
                       key: const Key('settings_mascot_pick'),
-                      icon: Ic.smile,
+                      icon: Ic.arrowLeftRight,
                       title: tr('Maskot karakteri', 'Mascot character'),
                       value: () {
                         final c = resolveMascot(
@@ -530,7 +522,7 @@ class SettingsTab extends StatelessWidget {
                     ),
                   ),
                 ]),
-                _Caption(tr('ÜYELİK', 'MEMBERSHIP')),
+                _Caption(tr('Üyelik', 'Membership')),
                 _Group([
                   _Item(
                     key: const Key('settings_membership'),
@@ -619,7 +611,7 @@ class SettingsTab extends StatelessWidget {
         key: const Key('settings_pass_percent'),
         icon: Ic.percent,
         title: tr('Başarı ölçüsü', 'Success bar'),
-        value: '%${store.passPercent}',
+        value: percent(store.passPercent / 100),
         onTap: () => _pick<int>(
           context,
           tr(
@@ -628,8 +620,9 @@ class SettingsTab extends StatelessWidget {
           ),
           passPercentChoices,
           store.passPercent,
-          (p) =>
-              p == 100 ? tr('%100 · hepsi doğru', '100% · all right') : '%$p',
+          (p) => p == 100
+              ? tr('%100 · hepsi doğru', '100% · all right')
+              : percent(p / 100),
           (p) => store
             ..passPercent = p
             ..save(),
@@ -753,7 +746,7 @@ class SettingsTab extends StatelessWidget {
     if (TrainerScope.of(context).research != null ||
         (TrainerScope.of(context).reviewPilot != null &&
             store.canOfferReviewPilotObservation)) ...[
-      _Caption(tr('ARAŞTIRMA', 'RESEARCH')),
+      _Caption(tr('Araştırma', 'Research')),
       _Group([
         if (TrainerScope.of(context).research case final research?)
           ListenableBuilder(
@@ -1048,7 +1041,7 @@ class _Caption extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 20, 0, 8),
-    child: Text(text, style: TT.caps),
+    child: Text(text, style: TT.label),
   );
 }
 
@@ -1087,67 +1080,66 @@ class _Item extends StatelessWidget {
   final Color? _iconColor;
   Color get iconColor => _iconColor ?? TC.body;
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: iconColor == TC.red ? TC.coralSoft : TC.line,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, size: 19, color: iconColor),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: TT.title),
-                if (subtitle != null)
-                  Text(
-                    subtitle!,
-                    style: TextStyle(fontSize: 12, color: TC.muted),
-                  ),
-              ],
-            ),
-          ),
-          if (value != null) ...[
-            const SizedBox(width: 8),
-            // A long value wraps, not overflows. Width-capped rather than
-            // flexible: a loose flex child reserves half the row even when
-            // its text is short, which squeezed the title and left the arrow
-            // floating short of the right edge.
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 150),
-              child: Text(
-                value!,
-                textAlign: TextAlign.end,
-                style: TextStyle(color: TC.body, fontSize: 13.5),
-              ),
-            ),
-          ],
-          const SizedBox(width: 4),
-          // Figma 31-33: the arrow sits in a small lavender tile. A row
-          // that only shows a value has no arrow.
-          if (onTap != null)
+  Widget build(BuildContext context) {
+    // Large text: the value goes under the title, so neither breaks a word.
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.4;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
             Container(
-              width: 28,
-              height: 28,
+              width: 34,
+              height: 34,
               decoration: BoxDecoration(
-                color: TC.primarySoft,
-                borderRadius: BorderRadius.circular(9),
+                color: iconColor == TC.red ? TC.coralSoft : TC.line,
+                borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(Ic.chevronRight, color: TC.primary, size: 16),
+              child: Icon(icon, size: 19, color: iconColor),
             ),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: TT.title),
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      style: TextStyle(fontSize: 12, color: TC.muted),
+                    ),
+                  if (stacked && value != null)
+                    Text(
+                      value!,
+                      style: TextStyle(color: TC.body, fontSize: 13.5),
+                    ),
+                ],
+              ),
+            ),
+            if (!stacked && value != null) ...[
+              const SizedBox(width: 8),
+              // A long value wraps, not overflows. Width-capped rather than
+              // flexible: a loose flex child reserves half the row even when
+              // its text is short, which squeezed the title and left the arrow
+              // floating short of the right edge.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
+                child: Text(
+                  value!,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(color: TC.body, fontSize: 13.5),
+                ),
+              ),
+            ],
+            const SizedBox(width: 4),
+            // A row that only shows a value has no chevron.
+            if (onTap != null) Icon(Ic.chevronRight, size: 18, color: TC.muted),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Toggle extends StatelessWidget {
@@ -1367,10 +1359,10 @@ class _SubPage extends StatelessWidget {
           padding: EdgeInsets.zero,
           children: [
             CrumbBar(
-              crumb: trCaps(tr('Profil', 'Profile')),
+              crumb: tr('Profil', 'Profile'),
               onBack: () => Navigator.of(context).pop(),
             ),
-            tabHeader('', title, ''),
+            tabHeader(title, ''),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
               child: Column(

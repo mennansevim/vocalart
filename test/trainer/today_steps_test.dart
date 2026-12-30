@@ -107,17 +107,17 @@ void main() {
 
     await tapKey(tester, 'today_begin');
     expect(find.byType(BreathScreen), findsOneWidget);
-    expect(find.textContaining('ADIM 1/3'), findsOneWidget);
+    expect(find.textContaining('Adım 1/3'), findsOneWidget);
     expect(find.textContaining('Sırada: Ders'), findsOneWidget);
 
     await tapKey(tester, 'today_step_skip');
     expect(find.byType(LessonFlow), findsOneWidget);
-    expect(find.textContaining('ADIM 2/3'), findsOneWidget);
+    expect(find.textContaining('Adım 2/3'), findsOneWidget);
     expect(find.textContaining('Sırada: Ses'), findsOneWidget);
 
     await tapKey(tester, 'today_step_skip');
     expect(find.byType(RangeTestScreen), findsOneWidget);
-    expect(find.textContaining('ADIM 3/3'), findsOneWidget);
+    expect(find.textContaining('Adım 3/3'), findsOneWidget);
     expect(find.text('Atla ve bitir'), findsOneWidget);
 
     await tapKey(tester, 'today_step_skip');
@@ -138,7 +138,7 @@ void main() {
 
     await tapKey(tester, 'route_lesson');
     expect(find.byType(LessonFlow), findsOneWidget);
-    expect(find.textContaining('ADIM 2/3'), findsOneWidget);
+    expect(find.textContaining('Adım 2/3'), findsOneWidget);
 
     // Closing the lesson leaves the walk.
     await tester.tap(find.byTooltip('Geri').first);
@@ -164,7 +164,7 @@ void main() {
     expect(find.text('Derse başla'), findsOneWidget);
     await tapKey(tester, 'today_begin');
     expect(find.byType(LessonFlow), findsOneWidget);
-    expect(find.textContaining('ADIM 2/3'), findsOneWidget);
+    expect(find.textContaining('Adım 2/3'), findsOneWidget);
   });
 
   test('a voice step is done once marked today and persists', () async {

@@ -319,7 +319,7 @@ class TrainerStore extends ChangeNotifier {
   /// `seenSheets` and cleared on reset.
   final Set<String> seenTrainerSheets = {};
 
-  /// Whether the one-time "Biliyor musunuz?" box [id] was already shown.
+  /// Whether the one-time "Nasıl yapılır?" box [id] was already shown.
   bool tipSeen(String id) => seenTrainerSheets.contains(id);
 
   /// Records that the box [id] was shown; it does not come back.

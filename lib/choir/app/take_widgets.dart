@@ -143,13 +143,8 @@ class TakeRecordingView extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    text.caps(text.recordingNow),
-                    style: TextStyle(
-                      color: TC.sunInk,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.5,
-                    ),
+                    text.recordingNow,
+                    style: TT.label.copyWith(color: TC.sunInk),
                   ),
                 ],
               ),

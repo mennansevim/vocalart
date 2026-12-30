@@ -127,7 +127,7 @@ void main() {
     await settle(tester);
     await tapKey(tester, 'today_begin');
     expect(find.text('Nefesi hazırla'), findsOneWidget);
-    expect(find.text('HAZIRLA · ADIM 1 / 2'), findsOneWidget);
+    expect(find.text('Hazırlık · Adım 1 / 2'), findsOneWidget);
     expect(find.text('01:00'), findsOneWidget);
     // Nothing moves before the learner starts the guide.
     await settle(tester, 3000);
@@ -280,7 +280,7 @@ void main() {
     expect(find.byKey(const Key('session_score')), findsOneWidget);
     expect(find.text('3'), findsWidgets);
     expect(find.text('%75 ilk denemede doğru'), findsOneWidget);
-    expect(find.text('BU TURDA'), findsOneWidget);
+    expect(find.text('Bu turda'), findsOneWidget);
     expect(find.text('1 soruda karıştı'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.byKey(const Key('evidence_breath')),
@@ -288,7 +288,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.byKey(const Key('evidence_breath')), findsOneWidget);
-    expect(find.text('PUANSIZ'), findsOneWidget);
+    expect(find.text('Puansız'), findsOneWidget);
     // Free practice has no sing step to report.
     expect(find.byKey(const Key('evidence_sing')), findsNothing);
 
@@ -314,7 +314,7 @@ void main() {
     await settle(tester);
     await tapKey(tester, 'open_settings');
     await tapKey(tester, 'settings_membership');
-    expect(find.text('Önce değeri gör'), findsOneWidget);
+    expect(find.text('Üyelik'), findsOneWidget);
     expect(find.text('Fiyat henüz belirlenmedi'), findsOneWidget);
     final cta = tester.widget<BigButton>(
       find.byKey(const Key('membership_cta')),

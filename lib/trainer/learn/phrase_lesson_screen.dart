@@ -98,15 +98,15 @@ class PhraseLessonsScreen extends StatelessWidget {
                       children: [
                         Tag(
                           tr(
-                            '${lesson.steps.length} ADIM',
-                            '${lesson.steps.length} STEPS',
+                            '${lesson.steps.length} adım',
+                            '${lesson.steps.length} steps',
                           ),
                           color: StageTone.voice.of(dark: TC.isDark).ink,
                         ),
                         if (phraseLessonDoneDay(store.answers, lesson.id) !=
                             null)
                           Tag(
-                            tr('YAPILDI', 'DONE'),
+                            tr('Yapıldı', 'Done'),
                             key: Key('phrase_done_${lesson.id}'),
                             color: TC.green,
                           ),
@@ -255,10 +255,10 @@ class _PhraseLessonScreenState extends State<PhraseLessonScreen> {
                           const SizedBox(height: 8),
                           Tag(
                             _done[i]
-                                ? tr('YAPILDI', 'DONE')
+                                ? tr('Yapıldı', 'Done')
                                 : i == next
-                                ? tr('SIRADAKİ', 'NEXT')
-                                : tr('BEKLİYOR', 'WAITING'),
+                                ? tr('Sıradaki', 'Next')
+                                : tr('Bekliyor', 'Waiting'),
                             key: Key('phrase_step_state_$i'),
                             color: _done[i]
                                 ? TC.green

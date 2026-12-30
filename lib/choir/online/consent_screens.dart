@@ -369,7 +369,7 @@ class _ParentConsentScreenState extends State<ParentConsentScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Tag(
-                tr('ONAY BEKLENİYOR', 'WAITING FOR CONFIRMATION'),
+                tr('Onay bekleniyor', 'Waiting for confirmation'),
                 color: TC.primary,
               ),
               const SizedBox(height: 12),

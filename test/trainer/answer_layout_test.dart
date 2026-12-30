@@ -96,7 +96,7 @@ void main() {
                   task,
                   title: "Yeni: Büyük ve küçük 3'lü",
                   history: InMemoryResultHistory(),
-                  stepLabel: inCheck ? 'KONTROL 1/2 · ARALIK' : null,
+                  stepLabel: inCheck ? 'Kontrol 1/2 · Aralık' : null,
                   inCheck: inCheck,
                 ),
               ),
@@ -456,7 +456,9 @@ void main() {
               option = find.text(q.isMatch ? 'Hayır, değil' : 'Evet, bu');
             } else {
               final wrong = q.options.firstWhere((o) => o != q.answer);
-              option = find.text(itemLabel(TrainerKind.interval, wrong));
+              option = find.text(
+                itemLabel(TrainerKind.interval, wrong, long: true),
+              );
             }
             await tester.ensureVisible(option.first);
             await tester.pump(const Duration(milliseconds: 300));

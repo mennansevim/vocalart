@@ -162,8 +162,8 @@ class _WarmUpScreenState extends State<WarmUpScreen>
         header: ExerciseHeader(
           category: inStep
               ? tr(
-                  'ISINMA · ADIM ${_stage + 1} / $n',
-                  'WARM-UP · STEP ${_stage + 1} / $n',
+                  'Isınma · adım ${_stage + 1} / $n',
+                  'Warm-up · step ${_stage + 1} / $n',
                 )
               : tr('Hazırla · Ses', 'Prepare · Voice'),
           title: inStep

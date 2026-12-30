@@ -802,11 +802,9 @@ class _PackageCheckFlowState extends State<PackageCheckFlow> {
             part.task,
             title: widget.check.title,
             history: tap,
-            stepLabel: trCaps(
-              tr(
-                'Kontrol ${i + 1}/${parts.length} · ${part.task.skill.title}',
-                'Check ${i + 1}/${parts.length} · ${part.task.skill.title}',
-              ),
+            stepLabel: tr(
+              'Kontrol ${i + 1}/${parts.length} · ${part.task.skill.title}',
+              'Check ${i + 1}/${parts.length} · ${part.task.skill.title}',
             ),
             inCheck: true,
           ),
@@ -1118,6 +1116,13 @@ class PackageLevelsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = TrainerScope.of(context).store;
     final cursor = programmeCursor(store.ledgerOf);
+    bool closed(PackageLevel l) =>
+        levelStateOf(cursor, l, store.ledgerOf) == LevelState.locked;
+    final open = [
+      for (final l in programmeLevels)
+        if (!closed(l)) l,
+    ];
+    final locked = programmeLevels.where(closed).toList();
     return Scaffold(
       backgroundColor: TC.canvas,
       body: SafeArea(
@@ -1128,15 +1133,27 @@ class PackageLevelsScreen extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
                 children: [
-                  for (final level in programmeLevels)
-                    if (levelStateOf(cursor, level, store.ledgerOf) !=
-                        LevelState.locked)
-                      ..._level(context, level, store, cursor)
-                    else
+                  for (final level in open)
+                    ..._level(context, level, store, cursor),
+                  // The rule once, then the names: it was repeated on
+                  // every locked line.
+                  if (locked.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    SectionHead(
+                      title: tr('Sıradaki seviyeler', 'Levels ahead'),
+                      count: '${locked.length}',
+                    ),
+                    Text(lockedLevelsRule, style: TT.small),
+                    const SizedBox(height: 6),
+                    for (final level in locked)
                       _lockedLine(
-                        nextLevelLine(level),
+                        tr(
+                          'Seviye ${level.number} · ${level.title}',
+                          'Level ${level.number} · ${level.title}',
+                        ),
                         Key('pkg_locked_${level.number}'),
                       ),
+                  ],
                   _lockedLine(comingLevelLine, const Key('pkg_coming')),
                   const SizedBox(height: 24),
                   if (store.packageChoice != null ||
@@ -1290,7 +1307,7 @@ class PackageLevelsScreen extends StatelessWidget {
               ),
               trailing: s.isCheck && !checkOpen
                   ? Icon(Ic.lock, color: TC.muted)
-                  : Icon(Ic.chevronRight, color: TC.muted),
+                  : Icon(Ic.chevronRight, size: 18, color: TC.muted),
               onTap: s.isCheck && !checkOpen
                   ? null
                   : () => openPackageStep(context, package, s),
@@ -1330,18 +1347,11 @@ String checkWaitingLine() => tr(
       'Repeat this today if you like; come back tomorrow.',
 );
 
-/// "Seviye 4 · Üçlüler — Seviye 3 kontrolünü geçince açılır".
-String nextLevelLine(PackageLevel level) {
-  final all = programmeLevels;
-  final i = all.indexWhere((l) => l.id == level.id);
-  final before = i > 0 ? all[i - 1] : null;
-  return tr(
-    'Seviye ${level.number} · ${level.title} — '
-        '${before == null ? '' : 'Seviye ${before.number} kontrolünü geçince açılır'}',
-    'Level ${level.number} · ${level.title} — '
-        '${before == null ? '' : 'opens after the Level ${before.number} check'}',
-  );
-}
+/// How every locked level opens, said once over their list.
+String get lockedLevelsRule => tr(
+  'Her seviye, bir öncekinin kontrolünü geçince açılır.',
+  'Each level opens once you pass the check of the one before it.',
+);
 
 /// The hero line for a spaced review ([PackageCursor.spaced]).
 String spacedLine(PackageCursor cursor, TrainerStore store) {
@@ -1522,6 +1532,8 @@ class PackageHero extends StatelessWidget {
     final step = cursor.step;
     final level = cursor.level;
     final store = TrainerScope.of(context).store;
+    final ledger = store.ledgerOf(package.id);
+    final started = ledger.practice.isNotEmpty || ledger.checks.isNotEmpty;
     void openLevels() => Navigator.of(context).push<void>(
       MaterialPageRoute(builder: (_) => const PackageLevelsScreen()),
     );
@@ -1536,23 +1548,21 @@ class PackageHero extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                trCaps(
-                  cursor.finished
-                      ? tr(
-                          'Seviye ${level.number} geçildi',
-                          'Level ${level.number} passed',
-                        )
-                      : cursor.spaced != null
-                      ? tr(
-                          'Seviye ${level.number} · tekrar',
-                          'Level ${level.number} · review',
-                        )
-                      : tr(
-                          'Seviye ${level.number} · ${level.title}',
-                          'Level ${level.number} · ${level.title}',
-                        ),
-                ),
-                style: TT.heroCaps,
+                cursor.finished
+                    ? tr(
+                        'Seviye ${level.number} geçildi',
+                        'Level ${level.number} passed',
+                      )
+                    : cursor.spaced != null
+                    ? tr(
+                        'Seviye ${level.number} · tekrar',
+                        'Level ${level.number} · review',
+                      )
+                    : tr(
+                        'Seviye ${level.number} · ${level.title}',
+                        'Level ${level.number} · ${level.title}',
+                      ),
+                style: TT.heroLabel,
               ),
               const SizedBox(height: 8),
               Text(
@@ -1629,7 +1639,10 @@ class PackageHero extends StatelessWidget {
                 key: const Key('pkg_continue'),
                 label: cursor.finished
                     ? tr('Seviyeleri gör', 'See the levels')
-                    : tr('Devam et', 'Continue'),
+                    // Nothing to continue yet; Today says the same.
+                    : started
+                    ? tr('Devam et', 'Continue')
+                    : tr('Başla', 'Start'),
                 icon: Ic.play,
                 onPressed: () => cursor.finished
                     ? openLevels()
@@ -1781,7 +1794,7 @@ class _LevelBrowserState extends State<_LevelBrowser> {
   );
   late final _controller = PageController(
     initialPage: _page,
-    viewportFraction: 0.86,
+    viewportFraction: 0.9,
   );
 
   @override
@@ -1838,11 +1851,15 @@ class _LevelBrowserState extends State<_LevelBrowser> {
           onDecrease: _page > 0 ? () => _goTo(_page - 1) : null,
           child: SizedBox(
             key: const Key('pkg_path'),
-            height: 168 * scale,
+            height: 174 * scale,
             // The next card peeks in at the edge: there is more to swipe.
             child: PageView.builder(
               key: const Key('pkg_levels_pager'),
               controller: _controller,
+              // The shown card keeps the page's left edge; the next one runs
+              // on to the edge of the screen.
+              padEnds: false,
+              clipBehavior: Clip.none,
               itemCount: levels.length,
               onPageChanged: (i) => setState(() => _page = i),
               // Only the shown card is a target: the peeking neighbour is
@@ -1852,7 +1869,7 @@ class _LevelBrowserState extends State<_LevelBrowser> {
                 child: IgnorePointer(
                   ignoring: i != _page,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    padding: const EdgeInsetsDirectional.only(end: 10),
                     child: _LevelCard(
                       level: levels[i],
                       state: states[i],
@@ -1929,7 +1946,8 @@ class _LevelBrowserState extends State<_LevelBrowser> {
         ? tr('Denendi', 'Tried')
         : next
         ? tr('Sıradaki', 'Next')
-        : tr('Başlanmadı', 'Not started');
+        // Not started: what the step asks, instead of "0%" on every row.
+        : s.subtitle;
     return ExerciseRow(
       key: Key('pkg_ex_${s.id}'),
       icon: pct == 100
@@ -1942,12 +1960,14 @@ class _LevelBrowserState extends State<_LevelBrowser> {
           ? Ic.micVocal
           : next
           ? Ic.play
-          : Ic.music2,
+          : s.task == null
+          ? Ic.music2
+          : _skillIcon(s.task!.skill),
       fill: fill,
       ink: ink,
       title: s.title,
-      subtitle: (locked && pct == 0) || sing ? status : '$status · %$pct',
-      progress: (locked && pct == 0) || sing ? null : pct / 100,
+      subtitle: pct == 0 || sing ? status : '$status · ${percent(pct / 100)}',
+      progress: pct == 0 || sing ? null : pct / 100,
       face: next ? TC.primarySoft : null,
       onTap: locked ? null : () => openPackageStep(context, package, s),
       trailing: locked ? const SizedBox.shrink() : null,
@@ -2021,15 +2041,13 @@ class _LevelCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      trCaps(
-                        tr(
-                          'Seviye ${level.number} · ${levelStateWord(state)}',
-                          'Level ${level.number} · ${levelStateWord(state)}',
-                        ),
+                      tr(
+                        'Seviye ${level.number} · ${levelStateWord(state)}',
+                        'Level ${level.number} · ${levelStateWord(state)}',
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TT.caps.copyWith(
+                      style: TT.label.copyWith(
                         color: current ? TC.primaryDeep : TC.muted,
                       ),
                     ),
@@ -2069,7 +2087,7 @@ class _LevelCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    '%$pct',
+                    percent(pct / 100),
                     key: Key('pkg_level_pct_${level.number}'),
                     style: TT.title.copyWith(color: TC.ink),
                   ),

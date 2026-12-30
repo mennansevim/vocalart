@@ -129,7 +129,7 @@ class WorkScreen extends StatelessWidget {
       crumb: '${choir.name} / ${text.works}',
       subtitle: subtitle,
       children: [
-        Text(text.caps(text.workMidi), style: TT.caps),
+        Text(text.workMidi, style: TT.label),
         const SizedBox(height: 8),
         if (midi.isEmpty) Text(text.workMidiEmpty, style: TT.small),
         for (final r in midi)
@@ -171,7 +171,7 @@ class WorkScreen extends StatelessWidget {
             key: const Key('work_link_midi'),
             onTap: () => _linkMidi(context, w),
           ),
-        Caption(text.caps(text.workFiles)),
+        Caption(text.workFiles),
         if (files.isEmpty) Text(text.workFilesEmpty, style: TT.small),
         for (final r in files) ResourceItem(item: r),
         if (conductor) ...[
@@ -194,7 +194,7 @@ class WorkScreen extends StatelessWidget {
             ],
           ),
         ],
-        Caption(text.caps(text.workAssignments)),
+        Caption(text.workAssignments),
         if (given.isEmpty) Text(text.workAssignmentsEmpty, style: TT.small),
         for (final a in given)
           ChoirRow(
@@ -465,7 +465,7 @@ class WorkFields extends StatelessWidget {
           maxLength: Work.maxTitle,
           decoration: choirField(text.composer).copyWith(counterText: ''),
         ),
-        Caption(text.caps(text.voicingTitle)),
+        Caption(text.voicingTitle),
         Wrap(
           spacing: 7,
           runSpacing: 7,

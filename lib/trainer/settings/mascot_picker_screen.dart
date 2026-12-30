@@ -36,11 +36,10 @@ class MascotPickerScreen extends StatelessWidget {
           padding: EdgeInsets.zero,
           children: [
             CrumbBar(
-              crumb: trCaps(tr('Ayarlar', 'Settings')),
+              crumb: tr('Profil', 'Profile'),
               onBack: () => Navigator.of(context).pop(),
             ),
             tabHeader(
-              tr('Yardımcı karakter', 'Helper character'),
               tr('Maskot', 'Mascot'),
               tr(
                 'Derslerde sana eşlik edecek karakteri seç.',

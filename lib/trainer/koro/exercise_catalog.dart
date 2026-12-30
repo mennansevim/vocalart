@@ -11,7 +11,6 @@ import '../domain/pro_plan.dart';
 import '../domain/trainers.dart';
 import '../exam/mock_exam_screen.dart';
 import '../home/home_shell.dart' show focusTrainer, lessonShare;
-import '../learn/lesson_flow.dart';
 import '../learn/review_cards.dart';
 import '../learn/skill_screen.dart';
 import '../prepare/breath_screen.dart';
@@ -123,8 +122,8 @@ List<ExerciseEntry> exerciseEntries(BuildContext context, {VoicePart? part}) {
   void push(Widget screen, {bool deviceOnly = false}) =>
       pushExercise(context, screen, deviceOnly: deviceOnly);
   final focus = focusTrainer(store);
-  final experimental = tr('DENEYSEL', 'EXPERIMENTAL');
-  final draft = tr('TASLAK', 'DRAFT');
+  final experimental = tr('Deneysel', 'Experimental');
+  final draft = tr('Taslak', 'Draft');
   return [
     ExerciseEntry(
       key: const Key('lib_breath'),
@@ -281,7 +280,7 @@ List<ExerciseEntry> exerciseEntries(BuildContext context, {VoicePart? part}) {
       icon: Ic.layers,
       title: tr('Kaç ses duyuyorsun?', 'How many voices do you hear?'),
       subtitle: tr('2, 3 ya da 4 ses', '2, 3 or 4 parts'),
-      tag: tr('DİNLEME', 'LISTENING'),
+      tag: tr('Dinleme', 'Listening'),
       game: true,
       onTap: () => push(const VoiceCountScreen()),
     ),
@@ -355,22 +354,14 @@ class ContinueInfo {
       ? tr('Beceriyi aç', 'Open the skill')
       : tr('Derse devam et', 'Continue the lesson');
 
-  Future<void> open(BuildContext context) async {
-    if (next == null) {
-      await openSkill(context, kind);
-    } else {
-      await Navigator.of(
-        context,
-      ).push<bool>(MaterialPageRoute(builder: (_) => LessonFlow(node: next!)));
-    }
-  }
+  Future<void> open(BuildContext context) => openNextLesson(context, kind);
 }
 
 /// Shown under any list that holds unfinished work.
 String get draftNoteText => tr(
-  'DENEYSEL ve TASLAK etiketli çalışmalar henüz bitmedi: mikrofon ölçümleri '
+  'Deneysel ve taslak etiketli çalışmalar henüz bitmedi: mikrofon ölçümleri '
       'deneyseldir, sonuçları puan ya da sınav notu değildir.',
-  'Work tagged EXPERIMENTAL or DRAFT is not finished yet: microphone '
+  'Work tagged experimental or draft is not finished yet: microphone '
       'measurements are experimental, their results are not scores or exam '
       'marks.',
 );

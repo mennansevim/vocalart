@@ -149,12 +149,7 @@ class BadgeShelf extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(
-              child: SectionHead(
-                eyebrow: tr('Koleksiyon', 'Collection'),
-                title: tr('Rozetler', 'Badges'),
-              ),
-            ),
+            Expanded(child: SectionHead(title: tr('Rozetler', 'Badges'))),
             TextButton(
               key: const Key('badges_all'),
               onPressed: () => Navigator.of(context).push(
@@ -288,7 +283,7 @@ class BadgeCollectionScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            CrumbBar(crumb: trCaps(tr('Gelişim', 'Progress'))),
+            CrumbBar(crumb: tr('Gelişim', 'Progress')),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),

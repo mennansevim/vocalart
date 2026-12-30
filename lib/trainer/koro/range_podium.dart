@@ -329,7 +329,7 @@ class _Column extends StatelessWidget {
                         border: Border.all(color: TC.card, width: 1.5),
                       ),
                       child: Text(
-                        tr('SEN', 'YOU'),
+                        tr('Sen', 'You'),
                         style: TextStyle(
                           color: TC.canvas,
                           fontSize: 9.5,

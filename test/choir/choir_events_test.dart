@@ -631,7 +631,7 @@ void main() {
       await tap(tester, find.byKey(const Key('choir_events')));
       expect(find.byKey(const Key('event_new')), findsNothing);
       await tap(tester, find.byKey(Key('event_${event.id}')));
-      expect(find.text('GELİYOR MUSUN?'), findsOneWidget);
+      expect(find.text('Geliyor musun?'), findsOneWidget);
       expect(find.text('Yanıtını yalnız sen ve şef görür.'), findsOneWidget);
 
       await tap(tester, find.byKey(const Key('rsvp_notComing')));
@@ -675,7 +675,7 @@ void main() {
       expect(find.textContaining('Şehir dışı'), findsOneWidget);
       // Someone who has not answered is not listed as absent.
       expect(find.textContaining('Yanıt yok'), findsOneWidget);
-      expect(find.text('GELİYOR MUSUN?'), findsNothing);
+      expect(find.text('Geliyor musun?'), findsNothing);
       expect(find.byKey(const Key('event_edit')), findsOneWidget);
     });
 

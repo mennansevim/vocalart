@@ -324,7 +324,7 @@ void main() {
         await tap(tester, find.byKey(const Key('decide_approve')));
 
         expect(server.member(choirId, 'ayse')!.part, ChoirPart.alto);
-        expect(find.text('ALTO · 1'), findsOneWidget);
+        expect(find.text('Alto · 1'), findsOneWidget);
 
         await tap(tester, find.byKey(const Key('member_ayse')));
         await tap(tester, find.byKey(const Key('member_leader')));

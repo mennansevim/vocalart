@@ -130,7 +130,7 @@ class _ProgressCard extends StatelessWidget {
         children: [
           Text(
             trCaps(tr('Öğrenme durumu', 'Learning progress')),
-            style: TT.caps.copyWith(color: TC.primary),
+            style: TT.label.copyWith(color: TC.primary),
           ),
           const SizedBox(height: 8),
           Text.rich(

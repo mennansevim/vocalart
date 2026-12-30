@@ -34,7 +34,7 @@ void main() {
 
     await open();
     expect(find.byKey(const Key('tip_range')), findsOneWidget);
-    expect(find.text('Biliyor musunuz?'), findsOneWidget);
+    expect(find.text('Nasıl yapılır?'), findsOneWidget);
     expect(store.tipSeen('tip:range'), isTrue);
     nav.pop();
     await settle(tester);

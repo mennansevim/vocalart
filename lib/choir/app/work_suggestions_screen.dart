@@ -188,7 +188,7 @@ class _GroupSheetState extends State<_GroupSheet> {
                     onTitle: () {},
                     onVoicing: (v) => setState(() => _voicing = v),
                   ),
-                  Caption(text.caps(text.groupPieces)),
+                  Caption(text.groupPieces),
                   for (final (i, at) in g.pieces.indexed)
                     ChoirRow(
                       icon: Ic.calendarDays,
@@ -206,7 +206,7 @@ class _GroupSheetState extends State<_GroupSheet> {
                             ),
                     ),
                   if (widget.others.isNotEmpty) ...[
-                    Caption(text.caps(text.mergeWith)),
+                    Caption(text.mergeWith),
                     Wrap(
                       spacing: 7,
                       runSpacing: 7,

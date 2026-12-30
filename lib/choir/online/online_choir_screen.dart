@@ -180,7 +180,7 @@ class _OnlineChoirScreenState extends State<OnlineChoirScreen> {
           ),
         if (conducts) ...[
           if (_requests.isNotEmpty) ...[
-            Caption(text.caps(text.requestsTitle)),
+            Caption(text.requestsTitle),
             for (final r in _requests)
               ChoirRow(
                 key: Key('request_${r.id}'),
@@ -219,9 +219,7 @@ class _OnlineChoirScreenState extends State<OnlineChoirScreen> {
         ],
         for (final entry in groups.entries) ...[
           Caption(
-            text.caps(
-              '${entry.key == null ? text.noPart : text.partName(entry.key!)} · ${entry.value.length}',
-            ),
+            '${entry.key == null ? text.noPart : text.partName(entry.key!)} · ${entry.value.length}',
           ),
           for (final m in entry.value)
             ChoirRow(

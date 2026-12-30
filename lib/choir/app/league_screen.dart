@@ -104,7 +104,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(text.leagueGoal(goal), style: TT.heroCaps),
+                Text(text.leagueGoal(goal), style: TT.heroLabel),
                 const SizedBox(height: 12),
                 Text(
                   '$done / $goal',
@@ -142,7 +142,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
               child: Text(mine == null ? text.shareWeek : text.weekShared),
             ),
           ],
-          Caption(text.caps(text.partLeague)),
+          Caption(text.partLeague),
           if (parts.isEmpty) Text(text.noReports, style: TT.small),
           for (final p in parts)
             ChoirRow(
@@ -152,7 +152,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
               subtitle: text.partLine(p.averageDays, p.reporters),
             ),
           if (best.isNotEmpty) ...[
-            Caption(text.caps(text.weekBestTitle)),
+            Caption(text.weekBestTitle),
             Text(text.weekBestRule, style: TT.small),
             const SizedBox(height: 8),
             for (final e in best.entries)

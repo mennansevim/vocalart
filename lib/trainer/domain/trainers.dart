@@ -74,11 +74,11 @@ extension TrainerKindInfo on TrainerKind {
     ),
   };
   String get replayLabel => switch (this) {
-    TrainerKind.pitch => tr('TEKRAR DİNLE', 'LISTEN AGAIN'),
-    TrainerKind.interval => tr('ARALIĞI TEKRARLA', 'REPLAY INTERVAL'),
-    TrainerKind.chord => tr('AKORU TEKRARLA', 'REPLAY CHORD'),
-    TrainerKind.scale => tr('DİZİYİ TEKRARLA', 'REPLAY SCALE'),
-    TrainerKind.progression => tr('YÜRÜYÜŞÜ TEKRARLA', 'REPLAY PROGRESSION'),
+    TrainerKind.pitch => tr('Tekrar dinle', 'Listen again'),
+    TrainerKind.interval => tr('Aralığı tekrarla', 'Replay interval'),
+    TrainerKind.chord => tr('Akoru tekrarla', 'Replay chord'),
+    TrainerKind.scale => tr('Diziyi tekrarla', 'Replay scale'),
+    TrainerKind.progression => tr('Yürüyüşü tekrarla', 'Replay progression'),
   };
 
   /// Every answer id the trainer can ask about.
