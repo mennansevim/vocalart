@@ -1,5 +1,18 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-31 — SINAV-JURI-01 sınav sırası açılış sözüne uyuyor
+
+- Kullanıcı açılıştaki anlatımda bir adımın eksik olduğunu fark etti. A02 "piyanodan sesler, ardından bir ezgi ve ritimler", A03 "son olarak eser" diyor;
+  ses genişliği ritimle eser arasında habersiz geliyordu. Karar: yeni kayıt yerine sıra değişsin.
+- Yeni sıra: tek ses, ses genişliği, ezgi, ritim, eser. Ses genişliği de piyanodan gelen seslerdir, söz artık doğru. Sonuç ekranı ve "Bu sınav hakkında"
+  aynı sırada. Jüri sözleri, videolar, puanlama ve toleranslar değişmedi. Eserden sonraki "daha pesten" isteği açılışta hâlâ söylenmez.
+- Yeni test: açılışta söylenen sıra ile sınavın sırası karşılaştırılır.
+- Aynı yapay aday tohumlarıyla (20000, 21000, 22000; 102'şer kişi) eski ve yeni sıra: haksız düşük puan ve yanlış övgüde belirgin fark yok; ses genişliği
+  birden çok yarım ses eksik ölçülen 6 → 3 kişi (rastlantı olabilir), süre ortancası iki sırada da yaklaşık 6 dk. Simülasyon ses yorgunluğunu hesaba katmaz.
+- Tam test üç paralel parçada: 3924 geçti, 17 atlandı, 3 düştü (`works_screens_test` 2, `range_result_share_test` 1; bilgisayar ağır yük altındaydı).
+  İki dosya tek başına 12/12 ve 5/5 geçti; bu değişiklik onlara dokunmuyor. Biçim ve analiz temiz.
+- Sınır: sözler videoların metninden okundu, ses kaydı dinlenmedi. Telefon ve eğitimci onayı açık; TestFlight'ta değil.
+
 ## 2026-12-30 · 1.0.75 (75) TestFlight'a yüklendi
 
 - Kullanıcı "TestFlight'a yükle" dedi. Kaynak: `main` `14105df` + yalnız sürüm artışı, ayrı temiz kopyada derlendi; paket git'ten yeniden üretilebilir.

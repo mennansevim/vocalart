@@ -1,5 +1,9 @@
 # Resonia — Current Roadmap
 
+**2026-12-31 — SINAV-JURI-01 ses genişliği tek seslerin arkasında (kodlandı, TestFlight'ta değil):** Jüri açılışta ses genişliğini saymıyordu, bölüm ritimle
+eser arasında habersiz geliyordu. Yeni sıra: tek ses, ses genişliği, ezgi, ritim, eser (kullanıcı kararı). Yeni jüri videosu gerekmedi.
+**Açık:** en ince ve en kalın seslerin ezgiden önce söylenmesine eğitimci onayı, telefon.
+
 **2026-12-30 — 1.0.75 (75) TestFlight'a yüklendi:** Jüri sınavı geç kalan, duraksayan ve baştan alan adayı daha doğru dinliyor.
 Telefon denemesi açık; App Store incelemesine gönderilmedi.
 

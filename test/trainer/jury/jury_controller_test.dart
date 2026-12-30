@@ -371,7 +371,8 @@ void main() {
     _inRoom((r) {
       final slow = r.reading = Completer<void>();
       r.ear.hears = _heard;
-      r.go(JuryTurn.clap);
+      // Nothing but the vocal range, which goes by the answers, waits.
+      r.go(JuryTurn.singRange);
       expect(r.jury.measuring, isTrue);
       expect(r.jury.readings, isEmpty);
       slow.completeError(StateError('reader'));
@@ -941,13 +942,15 @@ void main() {
     fakeAsync((time) {
       final r = _Room(time);
       r.ear.hears = _heard;
-      r.go(JuryTurn.singRange);
+      r.go(JuryTurn.sayPiece);
       final kept = r.jury.answers;
       expect(kept, hasLength(9));
       for (final i in kept.keys) {
-        expect(r.jury.steps[i].sound, isNotNull, reason: 'never the piece');
+        final step = r.jury.steps[i];
+        expect(step.sound, isNotNull, reason: 'never the piece');
+        // The many notes of the vocal range are not kept.
+        expect(step.turn, isNot(JuryTurn.singRange));
       }
-      // The many notes of the vocal range are not kept.
       r.go(JuryTurn.singPiece);
       expect(r.jury.answers.keys, kept.keys);
       r.jury.dispose();
@@ -1433,7 +1436,12 @@ void main() {
         JuryMark.none(JuryMarkStatus.noisy, mic, roomDb: -90),
       ]);
       r.go(JuryTurn.clap);
-      expect(r.rooms, [null, for (var i = 0; i < 5; i++) -61]);
+      expect(r.rooms, [
+        null,
+        // Two notes, the way up and down of the vocal range, two melodies and
+        // the third.
+        for (var i = 0; i < 7; i++) -61,
+      ]);
     });
   });
 
@@ -1543,7 +1551,7 @@ void main() {
         r.until(
           () =>
               r.jury.phase == JuryPhase.turn ||
-              r.jury.line == JuryLine.a06 ||
+              r.jury.line == JuryLine.a05 ||
               r.jury.phase == JuryPhase.summary,
         );
         if (r.jury.step.turn != JuryTurn.singRange) break;
@@ -1573,9 +1581,9 @@ void main() {
         expect(reading.bounds!.highMidi, 67);
         expect(r.jury.answered, contains(JurySection.range));
         // A good word now and then; no reproach at the end of the voice.
-        r.until(() => r.jury.line == JuryLine.a06);
+        r.until(() => r.jury.line == JuryLine.a05);
         final said = r.said.sublist(before);
-        expect(said.removeLast(), JuryLine.a06);
+        expect(said.removeLast(), JuryLine.a05);
         expect(said, everyElement(isIn(JuryLine.praises)));
         expect(said, hasLength(((up.length + down.length) / 4).ceil()));
         expect(r.jury.unheard, 0);
@@ -1646,8 +1654,8 @@ void main() {
           r.pass(200);
           expect(r.jury.phase, isNot(JuryPhase.turn));
         }
-        r.until(() => r.jury.line == JuryLine.a06);
-        expect(r.said.sublist(before), [JuryLine.y15, JuryLine.a06]);
+        r.until(() => r.jury.line == JuryLine.a05);
+        expect(r.said.sublist(before), [JuryLine.y15, JuryLine.a05]);
         expect(r.jury.unheard, 1);
         final last = r.jury.readings.values.last as JuryMark;
         expect(last.status, JuryMarkStatus.unheard);
@@ -1665,7 +1673,7 @@ void main() {
         expect(note(r), lessThan(start));
         expect(r.jury.ladder!.reached, {start});
         r.jury.next();
-        r.until(() => r.jury.line == JuryLine.a06);
+        r.until(() => r.jury.line == JuryLine.a05);
         expect(r.jury.ladder!.done, isTrue);
       });
     });
@@ -1694,7 +1702,7 @@ void main() {
         r.ear.grants = false;
         r.go(JuryTurn.singRange);
         r.jury.next();
-        r.until(() => r.jury.line == JuryLine.a06);
+        r.until(() => r.jury.line == JuryLine.a05);
         expect(r.jury.readings, isEmpty);
         expect(r.jury.gone, contains(JurySection.range));
       });
@@ -1941,15 +1949,16 @@ void main() {
     test('the praise changes until all of it was said', () {
       _inRoom((r) {
         r.ear.hears = voice();
-        r.go(JuryTurn.singRange);
+        r.go(JuryTurn.sayPiece);
         final praise = [
           for (final l in r.said)
             if (JuryLine.praises.contains(l)) l,
         ];
-        // Three each of single notes, melodies and rhythms.
-        expect(praise, hasLength(9));
+        // Three each of single notes, melodies and rhythms, and the first note
+        // of the vocal range.
+        expect(praise, hasLength(10));
         expect(praise.take(6).toSet(), JuryLine.praises.toSet());
-        expect(praise.skip(6), praise.take(3));
+        expect(praise.skip(6), praise.take(4));
       });
     });
 

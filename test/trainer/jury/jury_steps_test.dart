@@ -82,9 +82,9 @@ void main() {
       [
         JurySection.greeting,
         JurySection.singleTone,
+        JurySection.range,
         JurySection.melody,
         JurySection.rhythm,
-        JurySection.range,
         JurySection.piece,
         JurySection.closing,
       ],
@@ -114,6 +114,24 @@ void main() {
       JuryLine.y15,
     };
     expect(said, JuryLine.values.toSet(), reason: 'every line has its place');
+  });
+
+  test('what is announced is what comes', () {
+    // The first film promises notes from the piano, a melody and rhythms, and
+    // the piece at the end. The vocal range is notes from the piano as well,
+    // so it may only stand between the single notes and the melody.
+    expect(
+      JuryLine.a02.wordsTr,
+      contains('Önce piyanodan sesler duyacaksın, ardından bir ezgi ve ritim'),
+    );
+    expect(JuryLine.a03.wordsTr, startsWith('Son olarak'));
+    final steps = buildJurySteps((53, 69), Random(1));
+    final range = steps.indexWhere((s) => s.section == JurySection.range);
+    expect(steps[range - 1].turn, JuryTurn.singNote);
+    expect(steps[range + 1].turn, JuryTurn.singMelody);
+    // "The listening part is over" is said when it is.
+    final piece = steps.indexWhere((s) => s.lines.contains(JuryLine.a06));
+    expect(steps[piece - 1].turn, JuryTurn.clap);
   });
 
   test('the lower start and the thanks follow the piece, never without it', () {

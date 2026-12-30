@@ -16,9 +16,9 @@ enum JurySection {
   /// Two, three and four notes together. Waits for the user's own piano
   /// recordings: never asked, named at the door and in the summary.
   chords,
+  range,
   melody,
   rhythm,
-  range,
   piece,
   closing;
 
@@ -34,7 +34,7 @@ enum JurySection {
   };
 
   /// The parts the summary lists.
-  static const asked = [singleTone, chords, melody, rhythm, range, piece];
+  static const asked = [singleTone, chords, range, melody, rhythm, piece];
 }
 
 /// What the learner does when it is their turn.
@@ -253,6 +253,17 @@ List<JuryStep> buildJurySteps(
         count: (i + 1, singles.length),
         questionId: examNoteId(note),
       ),
+    // Straight after the single notes (user decision, 2026-12-31): the jury
+    // announces notes from the piano, then melody and rhythm, then the piece,
+    // and these are notes from the piano too.
+    // Note by note as in the range test, first up, then down. Which note
+    // comes next depends on the answers: the controller asks them.
+    JuryStep(
+      JurySection.range,
+      lines: const [JuryLine.p08],
+      sound: juryRangeSpec(first),
+      turn: JuryTurn.singRange,
+    ),
     for (final (i, melody) in melodies.indexed)
       JuryStep(
         JurySection.melody,
@@ -279,14 +290,6 @@ List<JuryStep> buildJurySteps(
         level: i + 1,
         questionId: rhythm.id,
       ),
-    // Note by note as in the range test, first up, then down. Which note
-    // comes next depends on the answers: the controller asks them.
-    JuryStep(
-      JurySection.range,
-      lines: const [JuryLine.p08],
-      sound: juryRangeSpec(first),
-      turn: JuryTurn.singRange,
-    ),
     // The song comes last (user decision, 2026-12-29): the first words of the
     // jury promise it so, and nothing is asked of the voice after it.
     const JuryStep(
