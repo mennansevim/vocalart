@@ -36,7 +36,7 @@ class JuryListening extends ChangeNotifier {
     if (_now == what) return stop();
     if (what.$2) {
       _ownPlayed = true;
-      final from = answer.mark?.startedAt;
+      final from = answer.mark?.answeredAt ?? answer.mark?.startedAt;
       unawaited(audio.playRecording(juryPlayback(answer.heard, from: from)));
     } else {
       unawaited(

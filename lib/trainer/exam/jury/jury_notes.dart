@@ -311,6 +311,10 @@ class _Writer {
       'Ses geldi ama perdesi seçilemedi.',
       'There was sound, but no clear pitch in it.',
     ),
+    JuryMarkStatus.spoken => tr(
+      'Konuştuğun duyuldu ama soruya cevap gelmedi.',
+      'You were heard talking, but no answer to the question came.',
+    ),
     JuryMarkStatus.tooShort => tr(
       'Eserden beş saniyeden az duyuldu; değerlendirmeye yetmedi.',
       'Less than five seconds of the piece were heard; too little to assess.',
@@ -336,6 +340,7 @@ class _Writer {
       JuryMarkStatus.noisy,
       JuryMarkStatus.distorted,
       JuryMarkStatus.unclear,
+      JuryMarkStatus.spoken,
       JuryMarkStatus.tooShort,
       JuryMarkStatus.tooLong,
       JuryMarkStatus.failed,
@@ -1274,6 +1279,19 @@ class _Writer {
           ),
         );
       }
+    }
+    final restarts = [
+      for (final s in JuryResult.measuredSections)
+        for (final (_, m) in _asked(s))
+          if (_ok(m) && m!.goes > 1) m,
+    ].length;
+    if (restarts > 0) {
+      out.add(
+        tr(
+          '$restarts soruda baştan aldın; son tam denemen değerlendirildi.',
+          'You started over in $restarts ${restarts == 1 ? 'question' : 'questions'}; your last whole attempt was assessed.',
+        ),
+      );
     }
     if (octave != 0) {
       out.add(

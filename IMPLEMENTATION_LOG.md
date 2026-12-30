@@ -1,5 +1,31 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-30 — SINAV-KALABALIK-01 jüri sınavında farklı yaş ve alışkanlıkta adaylar
+
+- Kullanıcı isteği: farklı yaşta, geç başlayan, soruyu anlamayan, iki kez ses veren insanları simüle et, deneyim gerçekçi olana kadar düzelt.
+- `test/trainer/jury/jury_crowd.dart`: 6 yaş grubu, 12 alışkanlık, çizilmiş ses, konuşma ve alkış, oda gürültüsü ve tıkırtılar. Gerçek
+  `JuryController` ve `readJuryAnswer` çalışır. Oranlar ve süreler varsayımdır, ölçülmüş insan verisi değildir.
+- 120 yapay aday, 1080 soru, 9000'den başlayan tohumlar; eski kod → yeni kod: haksız düşük puan %9 → %1, cevap yokken puan %5 → %0,5'in altı,
+  kesilen cevap %5 → %0,5'in altı, takılan soru %5 → %0, boşuna yeniden sorma %3 → %1, eser bitince bekleme 25 → 6,6 sn, ses genişliğinde birden
+  çok yarım ses eksik 17 → 2 kişi, isim söylerken kesilen 5 → 1 (240'ta). Ayar 100 ve 5000 tohumlarıyla yapıldı; 9000 grubunda görülen bir gecikme
+  (cevap olmayan sese 12 sn'de bakılması) da düzeltilip aynı grup yeniden koşuldu.
+- Geç başlayanlar: sözü kesilen %9 → %3, tam başlayacakken araya girilen %20 → %5 (sessizlik süresi 9 → 12 sn; hiç anlamayan adayda sınav
+  yaklaşık 0,7 dk uzar). Jüriyle aynı anda başlayan aday hâlâ olur; soru yeniden sorulur, puan kaybı görülmedi denecek kadar az (%1).
+- Kalan: jüriye soru soranların %9'unda konuşma hâlâ cevap sayıldı; önceki 8000 grubunda 1080 soruda 1 yanlış övgü çıktı (konuşma tesadüfen
+  doğru seste durdu).
+- Puanlama kararı (kullanıcı onayladı, 2026-12-30: "Son deneme sayılsın"; eğitimci onayı açık): baştan sona doğru ilk deneme soruyu bitirir; yoksa son tam deneme sayılır, en iyisi seçilmez.
+  Toleranslar değişmedi (±50 sent, ±120 ms). Sonuç notunda kaç soruda baştan alındığı yazar.
+- Akış: yarıda susana 1,8 sn, yanlış notadan sonra 0,6 sn fazla süre; konuşana P04, anlamayana Y15 ile soru yeniden sorulur (en çok iki kez,
+  yeni jüri sözü yok); öksürük gibi cevap olmayan sesten 3 sn sonra tur biter; eser 8 sn, pes başlangıç 6,5 sn sessizlikte biter; ses genişliğinde
+  ilk nota 12 sn, aynı notada ikinci sessizlik 8 sn bekler.
+- Ara denemede bulunan hata: eserde 1,8 saniyeyi aşan duraklamadan sonra yeniden başlayan ses yok sayılıyordu (240 turda 31 kesilme); düzeltildi, 0.
+- Konuşma ayrımı 147 yapay okuma kaydıyla (ElevenLabs) ayarlandı; gerçek konuşmayla denenmedi. Ters risk: titrek, kayan
+  veya çok geniş vibratolu gerçek bir ses (çocuk, yaşlı) konuşma sanılıp puansız kalabilir; yalnız çizilmiş şarkıyla sınandı.
+- Kalıcı testler: `jury_attempts_test.dart`, 12 adaylık sabit kalabalık, işaret ve akış testleri. Geniş koşu: `flutter test --dart-define=CROWD=20
+  --dart-define=CROWD_SEED=9000 test/trainer/jury/jury_crowd_test.dart`.
+- `dart tool/quality_check.dart` geçti: biçim, analiz ve 3926 test (17 atlandı).
+- Sınır: gerçek ses, mikrofon, telefon, çocuk, yaşlı ve eğitimci kapıları açık; TestFlight'a yüklenmedi.
+
 ## 2026-12-30 · 1.0.74 (74) TestFlight'a yüklendi
 
 - Kullanıcı "testflight" dedi. Kaynak: `main` `1578751` + yalnız sürüm artışı, ayrı temiz kopyada derlendi; paket git'ten yeniden üretilebilir.

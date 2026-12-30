@@ -664,6 +664,60 @@ void main() {
     }
   }
 
+  for (final (en, mark, hint) in [
+    for (final en in [false, true]) ...[
+      (
+        en,
+        const JuryMark.none(JuryMarkStatus.spoken, mic),
+        en ? 'Sing what you hear on “na”' : 'Duyduğunu “na” hecesiyle söyle',
+      ),
+      (
+        en,
+        const JuryMark(
+          source: mic,
+          right: 0,
+          expected: 1,
+          wrong: 1,
+          lostStart: true,
+        ),
+        en
+            ? 'Begin when the piano has ended and it is your turn'
+            : 'Piyano bitince, sıra sana geçince başla',
+      ),
+    ],
+  ]) {
+    testWidgets('why it is asked again fits 320 px at 2×: $hint', (
+      tester,
+    ) async {
+      Lang.en = en;
+      await show(
+        tester,
+        size: const Size(320, 568),
+        scale: 2,
+        measure: (task, _) async => mark,
+        hears: heard,
+      );
+      await goIn(tester);
+      await until(tester, () {
+        if (find.text(hint).evaluate().isNotEmpty &&
+            key('jury_done').evaluate().isNotEmpty) {
+          return true;
+        }
+        press(tester, 'jury_done') || press(tester, 'jury_skip');
+        return false;
+      });
+      final text = tester.getRect(find.text(hint));
+      expect(text.left, greaterThanOrEqualTo(0));
+      expect(text.right, lessThanOrEqualTo(320));
+      expect(
+        text.bottom,
+        lessThanOrEqualTo(tester.getRect(key('jury_done')).top),
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 3));
+    });
+  }
+
   testWidgets('the picture stands still when the turn changes', (tester) async {
     for (final size in const [Size(390, 844), Size(320, 568)]) {
       await show(tester, size: size);

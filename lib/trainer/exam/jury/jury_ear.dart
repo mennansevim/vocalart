@@ -120,7 +120,16 @@ class AnswerEndDetector {
     this.claps = false,
     this.speech = false,
     this.oneNote = false,
+    this.pause,
+    this.atLeast = Duration.zero,
   });
+
+  /// How long a pause can be that is not yet the end: people breathe and
+  /// think in the middle of a piece. Null: by the kind of answer.
+  final Duration? pause;
+
+  /// Quiet that begins sooner than this has to last twice as long.
+  final Duration atLeast;
 
   /// Claps are short with long gaps; singing holds and breathes.
   final bool claps;
@@ -147,21 +156,31 @@ class AnswerEndDetector {
 
   /// Long enough to look whether the answer is already there, see
   /// [mayBeOver].
-  static const _short = Duration(milliseconds: 400);
+  static const _short = Duration(milliseconds: 100);
   // Level callbacks normally arrive every 100 ms or faster. A longer gap
   // is missing observation, not silence or a sustained sound.
   static const _maxLevelGap = Duration(milliseconds: 250);
   static const _leastClaps = 3;
 
-  Duration get quietNeeded => Duration(
-    milliseconds: claps
-        ? 2600
-        : speech
-        ? 1300
-        : oneNote
-        ? 1100
-        : 1800,
-  );
+  Duration get quietNeeded =>
+      pause ??
+      Duration(
+        milliseconds: claps
+            ? 2600
+            : speech
+            ? 1300
+            : oneNote
+            ? 1100
+            : 1800,
+      );
+
+  /// The reader has found something to answer to in it, however short it was:
+  /// a few clipped notes, a question to the jury. Quiet after that is enough.
+  bool found = false;
+
+  /// How much longer than [quietNeeded] it has to be quiet: what was heard so
+  /// far looks unfinished.
+  Duration more = Duration.zero;
 
   /// Everything heard in this turn. The room is only known once it has been
   /// quiet, so the start of the answer is looked at again then.
@@ -200,7 +219,9 @@ class AnswerEndDetector {
       return false;
     }
     final since = _quietSince ??= at;
-    if (at - since < quietNeeded || !_answered(room)) return false;
+    final needed = quietNeeded + more;
+    if (at - since < (since < atLeast ? needed * 2 : needed)) return false;
+    if (!found && !_answered(room)) return false;
     return _done = true;
   }
 
@@ -230,7 +251,10 @@ class AnswerEndDetector {
     if (_done || room == null || since == null || at - since < calm) {
       return false;
     }
-    return claps ? _clapped(room) : _sang(room, _short);
+    // Where claps were asked for, a voice is worth a look too.
+    return claps
+        ? _clapped(room) || _sang(room, _sungFor)
+        : _sang(room, _short);
   }
 
   /// Whether an answer was heard, also when the learner ended the turn

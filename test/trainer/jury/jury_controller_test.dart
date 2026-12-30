@@ -1242,7 +1242,7 @@ void main() {
       _inRoom((r) {
         r.go(JuryTurn.singNote);
         r.ear.hears = quiet;
-        r.pass(8900);
+        r.pass(11900);
         expect(r.jury.phase, JuryPhase.turn);
         r.pass(200);
         expect(r.jury.line, JuryLine.y15);
@@ -1437,6 +1437,85 @@ void main() {
     });
   });
 
+  test('the piece is over when it stays quiet, not in a long pause', () {
+    _inRoom((r) {
+      r.go(JuryTurn.singPiece);
+      r.ear.hears = voice();
+      // Each pause is longer than what ends a melody.
+      levels(r, [
+        (500, -60),
+        (8000, -30),
+        (5500, -60),
+        (6000, -30),
+        (5500, -60),
+        (4000, -30),
+        (7500, -60),
+      ]);
+      expect(r.jury.phase, JuryPhase.turn);
+      levels(r, [(1000, -60)]);
+      expect(r.jury.phase, isNot(JuryPhase.turn));
+      r.pass(400);
+      expect(r.jury.answered, contains(JurySection.piece));
+    });
+  });
+
+  test('a few notes and a silence are not yet the end of the piece', () {
+    _inRoom((r) {
+      r.go(JuryTurn.singPiece);
+      r.ear.hears = voice();
+      levels(r, [(500, -60), (3000, -30), (14000, -60)]);
+      expect(r.jury.phase, JuryPhase.turn);
+      levels(r, [(2500, -60)]);
+      expect(r.jury.phase, isNot(JuryPhase.turn), reason: 'nor for ever');
+    });
+  });
+
+  test('whoever asks the jury something hears it once more', () {
+    _inRoom((r) {
+      r.go(JuryTurn.singMelody);
+      r.ear.hears = voice();
+      // Once while it is quiet, once when the turn is over.
+      const talked = JuryMark.none(JuryMarkStatus.spoken, mic);
+      r.marks.addAll([talked, talked]);
+      final step = r.jury.step;
+      levels(r, [(500, -60), (1200, -30), (3500, -60)]);
+      expect(r.jury.line, JuryLine.p04);
+      expect(r.jury.repeats, 0, reason: 'their own is not used');
+      r.untilTurn(JuryTurn.singMelody);
+      expect(r.jury.step.sound, same(step.sound));
+      expect(r.jury.hint, JuryHint.singIt);
+    });
+  });
+
+  test('a question first, then the answer and the button', () {
+    _inRoom((r) {
+      r.go(JuryTurn.singMelody);
+      r.ear.hears = voice();
+      const answer = JuryMark(source: mic, right: 3, expected: 4, wrong: 1);
+      r.marks.addAll([
+        const JuryMark.none(JuryMarkStatus.spoken, mic),
+        answer,
+        answer,
+      ]);
+      levels(r, [(500, -60), (1200, -30), (900, -60), (2000, -30)]);
+      expect(r.reads, hasLength(1), reason: 'looked at while they talked');
+      r.jury.next();
+      r.pass(400);
+      expect(r.jury.answered, contains(JurySection.melody));
+      expect(r.jury.readings.values.last, answer);
+    });
+  });
+
+  test('a cough does not keep the jury waiting', () {
+    _inRoom((r) {
+      r.go(JuryTurn.singNote);
+      r.ear.hears = voice();
+      r.marks.add(const JuryMark.none(JuryMarkStatus.unclear, mic));
+      levels(r, [(1000, -60), (100, -30), (12000, -60)]);
+      expect(r.jury.line, JuryLine.y15);
+    });
+  });
+
   test('the lower start is heard, and does not count as the piece', () {
     _inRoom((r) {
       r.go(JuryTurn.singLower);
@@ -1444,10 +1523,9 @@ void main() {
       expect(r.jury.micOpen, isTrue);
       levels(r, [(500, -60), (3000, -30), (4000, -60)]);
       expect(r.jury.phase, JuryPhase.turn, reason: 'a pause is not its end');
-      r.pass(60000);
+      // Nobody has to find the button after it.
+      levels(r, [(2700, -60)]);
       expect(r.jury.micOpen, isFalse);
-      expect(r.jury.phase, JuryPhase.turn);
-      r.jury.next();
       r.pass(400);
       expect(r.reads.single.turn, JuryTurn.singLower);
       expect(r.jury.answered, isEmpty);
@@ -1553,14 +1631,24 @@ void main() {
         r.go(JuryTurn.singRange);
         final before = r.said.length;
         r.ear.hears = quiet;
-        for (var i = 0; i < 4; i++) {
+        // Before the first note it only says that they did not understand.
+        r.untilTurn(JuryTurn.singRange);
+        r.pass(11900);
+        expect(r.jury.phase, JuryPhase.turn);
+        r.until(() => r.jury.line == JuryLine.y15);
+        r.untilTurn(JuryTurn.singRange);
+        r.pass(12100);
+        // The second silence on a note is given more time than the first.
+        for (final ms in [8100, 5100, 8100]) {
           r.untilTurn(JuryTurn.singRange);
-          r.pass(5100);
+          r.pass(ms - 200);
+          expect(r.jury.phase, JuryPhase.turn);
+          r.pass(200);
           expect(r.jury.phase, isNot(JuryPhase.turn));
         }
         r.until(() => r.jury.line == JuryLine.a06);
-        expect(r.said.sublist(before), [JuryLine.a06]);
-        expect(r.jury.unheard, 0);
+        expect(r.said.sublist(before), [JuryLine.y15, JuryLine.a06]);
+        expect(r.jury.unheard, 1);
         final last = r.jury.readings.values.last as JuryMark;
         expect(last.status, JuryMarkStatus.unheard);
       });
@@ -1631,6 +1719,7 @@ void main() {
   group('the good word comes at once', () {
     const all = JuryMark(source: mic, right: 4, expected: 4);
     const half = JuryMark(source: mic, right: 2, expected: 4, missed: 2);
+    const slip = JuryMark(source: mic, right: 3, expected: 4, wrong: 1);
 
     /// Milliseconds of quiet until the turn is over.
     int quietUntilOver(_Room r) {
@@ -1644,7 +1733,10 @@ void main() {
     test('after a right melody, not after the usual wait', () {
       for (final (mark, soonest, latest) in [
         (all, 300, 700),
-        (half, 1700, 2100),
+        // Whole, with a slip: they may want to begin again.
+        (slip, 2200, 2700),
+        // Half of it is missing: they are remembering how it went on.
+        (half, 3400, 3900),
       ]) {
         _inRoom(films: true, (r) {
           r.go(JuryTurn.singMelody);

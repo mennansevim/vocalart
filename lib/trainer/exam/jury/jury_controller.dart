@@ -93,6 +93,12 @@ enum JuryHint {
 
   /// The claps had nothing to do with the rhythm.
   listenFirst,
+
+  /// They talked or clapped where a note was asked for.
+  singIt,
+
+  /// They had begun before the microphone was open.
+  waitForIt,
 }
 
 /// The microphone test at the door.
@@ -193,6 +199,33 @@ class JuryController extends ChangeNotifier {
   /// Among the many notes of the vocal range every fourth right one gets a
   /// good word, beginning with the first.
   static const _praiseEvery = 4;
+
+  /// Someone who stopped in the middle is remembering how it went on; a few
+  /// words may be followed by the answer; a wrong note by a better one.
+  static const thinking = Duration(milliseconds: 1800);
+  static const moreAfterWords = Duration(milliseconds: 1000);
+  static const moreAfterSlip = Duration(milliseconds: 600);
+
+  /// From [strayFrom] on: something was heard that is no answer, and it has
+  /// been quiet for [strayQuiet]. The jury does not wait for a tap. Whoever
+  /// has not made a sound yet gets [JuryTurn.silence].
+  static const strayFrom = Duration(seconds: 9);
+  static const strayQuiet = Duration(seconds: 3);
+
+  /// Quiet for this long, a piece is over. Pauses in it are shorter.
+  static const pieceQuiet = Duration(seconds: 8);
+  static const lowerQuiet = Duration(milliseconds: 6500);
+
+  /// A name that is being said when its time is up may be finished.
+  static const nameEnds = Duration(seconds: 6);
+
+  /// The first note of the vocal range is a question like any other; only
+  /// after it silence says how far the voice goes.
+  static const firstRangeSilence = Duration(seconds: 12);
+
+  /// A second silence on one note closes that whole way, so whoever is only
+  /// late gets more time before it.
+  static const lastRangeSilence = Duration(seconds: 8);
 
   /// The start of the piece once more is short; nobody is cut off in it.
   static const lowerLimit = Duration(seconds: 60);
@@ -859,12 +892,15 @@ class JuryController extends ChangeNotifier {
       _reasked[_index] = asked + 1;
       if (_silent) {
         _unheard++;
-      } else {
+      } else if (turn.claps) {
         _clapsRefused.add(_index);
       }
       _settled = false;
       _hint = refused;
-      final words = refused == JuryHint.listenFirst
+      final words = _talked
+          // Whoever asks is answered.
+          ? JuryLine.p04
+          : refused == JuryHint.listenFirst
           ? JuryLine.y07
           : JuryLine.y15;
       if (!await _say(words, run, thenTurn: step.sound == null)) return false;
@@ -913,6 +949,22 @@ class JuryController extends ChangeNotifier {
       mark ??= JuryMark.none(JuryMarkStatus.unheard, heard.source);
     }
     if (mark != null) _knowRoom(mark);
+    _hint = null;
+    if (_micAllowed && cue != _Cue.tap && mark != null) {
+      final talked = mark.status == JuryMarkStatus.spoken;
+      // Before any note, silence only says that they did not know what to do.
+      final lost =
+          _ladder == null &&
+          (mark.status == JuryMarkStatus.unheard ||
+              mark.status == JuryMarkStatus.unclear);
+      final asked = _reasked[_index] ?? 0;
+      if ((talked && asked < reasks) || (lost && asked == 0)) {
+        _reasked[_index] = asked + 1;
+        if (_silent) _unheard++;
+        _hint = JuryHint.singIt;
+        return _say(talked ? JuryLine.p04 : JuryLine.y15, run);
+      }
+    }
     final before = _ladder ??= RangeLadder.start(
       step.sound!.events.single.midiNotes.single,
     );
@@ -1037,6 +1089,7 @@ class JuryController extends ChangeNotifier {
   ) async {
     final heard = _heard, early = _early;
     _heard = _early = null;
+    _talked = false;
     if (heard != null && early != null) {
       _set(() {
         if (_keep(_index, early)) _answers[_index] = heard;
@@ -1060,17 +1113,29 @@ class JuryController extends ChangeNotifier {
     // Late: the exam goes on, and the answer still counts in the end.
     final mark = read;
     if (mark is! JuryMark) return (refused: null, right: false);
-    return (
-      refused: !step.turn!.claps || mark.status == JuryMarkStatus.failed
-          ? null
-          : mark.status != JuryMarkStatus.measured
-          ? JuryHint.clapClearly
-          : mark.unrelated
-          ? JuryHint.listenFirst
-          : null,
-      right: mark.full,
-    );
+    _talked = mark.status == JuryMarkStatus.spoken;
+    return (refused: _unusable(step.turn!, mark), right: mark.full);
   }
+
+  /// The learner talked to the jury instead of answering.
+  bool _talked = false;
+
+  /// Why [mark] is no answer that can be judged; null when it is one, right
+  /// or wrong, and when asking again would not help.
+  static JuryHint? _unusable(JuryTurn turn, JuryMark mark) =>
+      switch (mark.status) {
+        JuryMarkStatus.failed => null,
+        JuryMarkStatus.measured =>
+          turn.claps && mark.unrelated
+              ? JuryHint.listenFirst
+              : mark.lostStart
+              ? JuryHint.waitForIt
+              : null,
+        _ when turn.claps => JuryHint.clapClearly,
+        JuryMarkStatus.spoken || JuryMarkStatus.unclear => JuryHint.singIt,
+        JuryMarkStatus.unheard => JuryHint.closer,
+        _ => null,
+      };
 
   /// A nod and a good word at once when all of it was right, nothing
   /// otherwise: no face says "wrong". False when it was cut off.
@@ -1261,10 +1326,19 @@ class JuryController extends ChangeNotifier {
       claps: turn.claps,
       speech: turn.spoken,
       oneNote: turn == JuryTurn.singNote || range,
+      pause: piece
+          ? pieceQuiet
+          : turn.ownPiece
+          ? lowerQuiet
+          : null,
+      // A few notes and a long silence are no piece yet.
+      atLeast: piece ? pieceAtLeast : Duration.zero,
     );
     final from = _clock();
     var listening = true, looking = false;
     Duration? looked;
+    // What the last look found, and since when it had been quiet then.
+    (JuryMark, Duration?)? seen;
     // Measures what may be the whole answer; see [calmAfterNotes].
     void lookEarly(JuryTask task, Duration calm) {
       final since = end.quietSince;
@@ -1279,7 +1353,16 @@ class JuryController extends ChangeNotifier {
         looking = false;
         // Something came after it: that belongs to the answer too.
         if (!listening || !_live(run) || end.quietSince != since) return;
-        if (reading is! JuryMark || !_allRight(task, reading)) return;
+        if (reading is! JuryMark) return;
+        if (!_allRight(task, reading)) {
+          seen = (reading, since);
+          end
+            ..found =
+                reading.status == JuryMarkStatus.measured ||
+                reading.status == JuryMarkStatus.spoken
+            ..more = _moreTime(task, reading);
+          return;
+        }
         _touchedAt = null;
         _early = reading;
         _heard = heard;
@@ -1291,9 +1374,7 @@ class JuryController extends ChangeNotifier {
       final task = turn.ownPiece ? null : JuryTask.of(step);
       final calm = task == null ? Duration.zero : _calmAfter(task);
       levels = _followLevel(run, (db) {
-        // A pause inside the piece is not its end.
         if (end.add(_clock() - from, db)) {
-          if (turn.ownPiece) return;
           _touchedAt = null;
           _give(_Cue.answer);
         } else if (task != null) {
@@ -1310,14 +1391,37 @@ class JuryController extends ChangeNotifier {
       return _Cue.dropped;
     }
     Timer? silence;
+    final patience = !range
+        ? turn.silence
+        : switch (_ladder?.attempt) {
+            null => firstRangeSilence,
+            1 => turn.silence,
+            _ => lastRangeSilence,
+          };
     void look() {
       if (!_live(run) || !_micOpen || _captureFailed) return;
       final heard = ear.heard();
       // In the vocal range a croak ends the turn like silence does.
-      if (!range &&
-          (heard == null ||
-              soundHeard(heard.samples, heard.sampleRateHz) != false)) {
-        return;
+      if (!range) {
+        if (heard == null) return;
+        final sound = soundHeard(heard.samples, heard.sampleRateHz);
+        if (sound == null) return;
+        if (sound) {
+          if (turn.ownPiece) return;
+          // Something that was no answer: a cough, claps for a note. The
+          // reader says so, and the jury asks again.
+          final since = end.quietSince;
+          if (since != null && _clock() - from - since >= strayQuiet) {
+            return _give(_Cue.answer);
+          }
+          silence = Timer(const Duration(milliseconds: 500), look);
+          return;
+        }
+        final left = patience - (_clock() - from);
+        if (left > Duration.zero) {
+          silence = Timer(left, look);
+          return;
+        }
       }
       if (end.quiet) return _give(_Cue.silence);
       // Someone may be starting this very moment.
@@ -1325,7 +1429,9 @@ class JuryController extends ChangeNotifier {
     }
 
     // With a screen reader the learner needs their own time.
-    if (open && !holdLines) silence = Timer(turn.silence, look);
+    if (open && !holdLines) {
+      silence = Timer(range || turn.ownPiece ? patience : strayFrom, look);
+    }
     var cue = open && _captureFailed
         ? _Cue.time
         : await _wait(
@@ -1337,6 +1443,9 @@ class JuryController extends ChangeNotifier {
                 ? rangeLimit
                 : micLimit,
           );
+    if (turn.spoken && open && cue == _Cue.time && !end.quiet && _live(run)) {
+      cue = await _wait(nameEnds);
+    }
     listening = false;
     silence?.cancel();
     levels?.cancel().ignore();
@@ -1371,9 +1480,17 @@ class JuryController extends ChangeNotifier {
           early == null &&
           heard != null &&
           soundHeard(heard.samples, heard.sampleRateHz) == false;
+      // Whoever goes on after it has given another answer.
+      final found = switch (seen) {
+        (final mark, final since) when since == end.quietSince => mark.status,
+        _ => null,
+      };
       _heardAnswer =
           turn.measured &&
-          (early != null || end.heardAnswer) &&
+          (early != null ||
+              end.heardAnswer ||
+              found == JuryMarkStatus.measured) &&
+          found != JuryMarkStatus.spoken &&
           !_silent &&
           (!piece || longEnough);
     } else {
@@ -1395,6 +1512,19 @@ class JuryController extends ChangeNotifier {
     final gap = Duration(milliseconds: longest + 150);
     return gap > calmAfterClaps ? gap : calmAfterClaps;
   }
+
+  /// How much longer than usual the jury waits after what [mark] found.
+  static Duration _moreTime(JuryTask task, JuryMark mark) =>
+      mark.status == JuryMarkStatus.spoken
+      ? moreAfterWords
+      : mark.status != JuryMarkStatus.measured ||
+            task.turn == JuryTurn.singRange
+      ? Duration.zero
+      : mark.heard < mark.expected - 1
+      ? thinking
+      : task.turn.claps
+      ? Duration.zero
+      : moreAfterSlip;
 
   /// Nothing is missing, wrong or too much, by the bounds of [task].
   static bool _allRight(JuryTask task, JuryMark mark) =>

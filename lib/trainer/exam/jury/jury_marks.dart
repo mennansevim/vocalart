@@ -11,6 +11,7 @@ import '../../../infrastructure/audio/pcm16_wav.dart';
 import '../../koro/clap_ladder.dart';
 import '../../koro/range_ladder.dart';
 import '../../ui/round_streak.dart' show roundRatio;
+import 'jury_attempts.dart';
 import 'jury_measure.dart';
 import 'jury_steps.dart';
 
@@ -118,6 +119,9 @@ enum JuryMarkStatus {
   /// Something was there, but without a clear pitch.
   unclear,
 
+  /// They talked: a question to the jury is no answer.
+  spoken,
+
   /// A piece of less than five seconds, or more notes than any answer has.
   tooShort,
   tooLong,
@@ -148,6 +152,9 @@ class JuryMark extends JuryReading {
     this.tempo,
     this.lengths,
     this.unrelated = false,
+    this.answeredAt,
+    this.goes = 1,
+    this.lostStart = false,
     super.roomDb,
     super.startedAt,
   }) : status = JuryMarkStatus.measured,
@@ -170,6 +177,9 @@ class JuryMark extends JuryReading {
       tempo = null,
       lengths = null,
       unrelated = false,
+      answeredAt = null,
+      goes = 1,
+      lostStart = false,
       super(source);
 
   final JuryMarkStatus status;
@@ -208,6 +218,20 @@ class JuryMark extends JuryReading {
   /// Claps that have next to nothing to do with the rhythm. The jury asks
   /// again; the mark does not change.
   final bool unrelated;
+
+  /// Where the answer that counts begins, in seconds from the open
+  /// microphone; later than [startedAt] when they started over.
+  final double? answeredAt;
+
+  /// 2 when they started over and only the last whole go was read.
+  final int goes;
+
+  /// They had begun before the microphone was open: what is missing at the
+  /// start was lost by the exam, not by them.
+  final bool lostStart;
+
+  /// Notes or claps that were given, right or not.
+  int get heard => right + octave + wrong + extra;
 
   /// Everything asked is there and nothing else.
   bool get full =>
@@ -337,6 +361,9 @@ JuryMarkStatus _why(AnswerLevel level) => switch (level) {
 
 // ---- Notes ----
 
+/// A sound this soon after the microphone opened had begun before it.
+const _opening = .15;
+
 /// Fewer clear looks at the pitch than this are no note.
 const _leastPoints = 15;
 
@@ -346,6 +373,19 @@ const _mostNotes = 64;
 double _middle(Iterable<double> v) {
   final s = v.toList()..sort();
   return s[(s.length - 1) >> 1];
+}
+
+SungNote? _longest(List<SungNote> notes) => notes.isEmpty
+    ? null
+    : notes.reduce((a, b) => b.seconds > a.seconds ? b : a);
+
+/// Whether another note was held before [last], a pause away from it.
+bool _triedBefore(List<SungNote> notes, SungNote last) {
+  final before = heldLast([
+    for (final n in notes)
+      if (n.to < last.from) n,
+  ]);
+  return before != null && last.from - before.to >= 0.45;
 }
 
 JuryMark _notes(JuryTask task, Float64List x, JuryHeard heard) {
@@ -361,21 +401,37 @@ JuryMark _notes(JuryTask task, Float64List x, JuryHeard heard) {
   if (asked.length == 1) {
     if (voiced.length < _leastPoints) return none(JuryMarkStatus.unclear);
     // One held note is its middle pitch, as in the single-note exercise: a
-    // vibrato is not several notes. Without a clear longest note, the middle
-    // of all that was sung.
+    // vibrato is not several notes. Of two tries the last one counts, and
+    // words around it do not. Without any held note, the middle of all.
     final notes = sungNotes(track, narrow: false);
-    final longest = notes.isEmpty
-        ? null
-        : notes.reduce((a, b) => b.seconds > a.seconds ? b : a);
+    final last = heldLast([
+      for (final n in notes)
+        // A drawn-out word is long too, but does not stay on its pitch.
+        if (steadyShare([
+              for (final p in track)
+                if (p.time >= n.from && p.time <= n.to) p,
+            ]) >=
+            .5)
+          n,
+    ]);
+    if ((last == null || last.seconds < .6) && spoken(track)) {
+      return none(JuryMarkStatus.spoken);
+    }
+    final longest = last ?? _longest(notes);
     final clear =
-        longest != null && longest.seconds >= 0.6 * voiced.length * 0.01;
-    final key = clear ? longest.key : _middle([for (final p in voiced) p.key!]);
+        last != null ||
+        (longest != null && longest.seconds >= 0.6 * voiced.length * 0.01);
+    final key = clear
+        ? longest!.key
+        : _middle([for (final p in voiced) p.key!]);
     final cents = 100 * (key - asked.single);
     final hit = hitOf(cents);
     return JuryMark(
       source: heard.source,
       roomDb: span.roomDb,
       startedAt: voiced.first.time,
+      answeredAt: clear ? longest!.from : null,
+      goes: last != null && _triedBefore(notes, last) ? 2 : 1,
       right: hit == JuryHit.right ? 1 : 0,
       expected: 1,
       octave: hit == JuryHit.octave ? 1 : 0,
@@ -389,13 +445,21 @@ JuryMark _notes(JuryTask task, Float64List x, JuryHeard heard) {
     );
   }
 
-  final notes = sungNotes(track);
-  if (notes.isEmpty) return none(JuryMarkStatus.unclear);
-  if (notes.length > _mostNotes) return none(JuryMarkStatus.tooLong);
+  final all = sungNotes(track);
+  if (all.isEmpty) return none(JuryMarkStatus.unclear);
+  if (all.length > _mostNotes) return none(JuryMarkStatus.tooLong);
+  final (from, to) = answerWithin([
+    for (var i = 1; i < all.length; i++) all[i].from - all[i - 1].to,
+  ], asked.length);
+  final notes = all.sublist(from, to);
   final given = [for (final n in notes) n.key];
   final tallies = alignNotes(asked, given);
   int count(JuryHit hit) => tallies.where((t) => t.hit == hit).length;
   final right = count(JuryHit.right);
+  // Never when most of it was right: that was sung, however unsteadily.
+  if (3 * right < 2 * asked.length && spoken(track)) {
+    return none(JuryMarkStatus.spoken);
+  }
   var turns = 0, turnsRight = 0;
   for (var i = 1; i < tallies.length; i++) {
     final a = tallies[i - 1], b = tallies[i];
@@ -410,6 +474,12 @@ JuryMark _notes(JuryTask task, Float64List x, JuryHeard heard) {
     source: heard.source,
     roomDb: span.roomDb,
     startedAt: voiced.first.time,
+    answeredAt: notes.first.from,
+    goes: notes.length < all.length ? 2 : 1,
+    lostStart:
+        from == 0 &&
+        voiced.first.time < _opening &&
+        tallies.first.hit == JuryHit.missed,
     right: right,
     expected: asked.length,
     wrong: count(JuryHit.wrong),
@@ -436,10 +506,38 @@ JuryMark _notes(JuryTask task, Float64List x, JuryHeard heard) {
 
 Future<JuryMark> _claps(JuryTask task, Float64List x, JuryHeard heard) async {
   final span = answerLevel(x, heard.sampleRateHz, knownRoomDb: heard.roomDb);
-  final claps = <int>[];
-  ClapOnsetDetector(onClap: claps.add).add(x, heard.sampleRateHz);
+  final all = <int>[];
+  ClapOnsetDetector(onClap: all.add).add(x, heard.sampleRateHz);
+  final beats = task.onsetsMs;
+  var longest = 0;
+  for (var i = 1; i < beats.length; i++) {
+    longest = math.max(longest, beats[i] - beats[i - 1]);
+  }
+  final (from, to) = all.isEmpty
+      ? (0, 0)
+      : answerWithin(
+          [for (var i = 1; i < all.length; i++) (all[i] - all[i - 1]) / 1000],
+          beats.length,
+          // A long note of the rhythm is no pause.
+          part: math.max(.6, 1.1 * longest / 1000),
+        );
+  var claps = all.sublist(from, to);
+  // Syllables can pass for claps, and some hum the rhythm instead.
+  final voice = span.level == AnswerLevel.heard
+      ? pitchTrack(x, heard.sampleRateHz, span.gateDb)
+      : const <PitchPoint>[];
+  final few = claps.length < 2;
+  if (few
+      ? voice.where((p) => p.key != null).length >= _leastPoints
+      : syllables(claps, x, heard.sampleRateHz, voice)) {
+    return JuryMark.none(
+      JuryMarkStatus.spoken,
+      heard.source,
+      roomDb: span.roomDb,
+    );
+  }
   // A single knock is no rhythm.
-  if (claps.length < 2) {
+  if (few) {
     return JuryMark.none(
       span.level == AnswerLevel.noisy
           ? JuryMarkStatus.noisy
@@ -448,8 +546,11 @@ Future<JuryMark> _claps(JuryTask task, Float64List x, JuryHeard heard) async {
       roomDb: span.roomDb,
     );
   }
-  final beats = task.onsetsMs;
-  final (:given, :tempo) = _onTheClock(beats, claps.take(256).toList());
+  claps = _lastGo(beats, claps.take(256).toList());
+  final (:given, :tempo, :opened) = _onTheClock(beats, claps);
+  final unrelated = unrelatedClaps(beats, [
+    for (final g in given) g.toDouble(),
+  ]);
   // A clap before the rhythm began lies left of its start; the analyzer
   // counts from zero.
   final early = math.max(0, -given.first);
@@ -462,7 +563,15 @@ Future<JuryMark> _claps(JuryTask task, Float64List x, JuryHeard heard) async {
   return JuryMark(
     source: heard.source,
     roomDb: span.roomDb,
-    startedAt: claps.first / 1000,
+    startedAt: all.first / 1000,
+    answeredAt: claps.first / 1000,
+    lostStart:
+        claps.length < beats.length &&
+        claps.first == all.first &&
+        opened != null &&
+        opened > beats.first &&
+        !result.alignment.any((e) => e.referenceIndex == 0 && e.isMatched),
+    goes: claps.length < all.length ? 2 : 1,
     right: result.matchedCount,
     expected: beats.length,
     missed: result.missedCount,
@@ -484,8 +593,41 @@ Future<JuryMark> _claps(JuryTask task, Float64List x, JuryHeard heard) async {
     given: [for (final g in given) g.toDouble()],
     tempo: tempo,
     lengths: _longToShort(beats, claps),
-    unrelated: unrelatedClaps(beats, [for (final g in given) g.toDouble()]),
+    unrelated: unrelated,
   );
+}
+
+/// The part of [claps] that is the last go when the pause before it was no
+/// longer than a long note of the rhythm, so that only the claps themselves
+/// tell. Two whole goes in a row have nothing to do with the rhythm until
+/// they are parted; a start that was given up lies before the first beat, a
+/// pause away from it.
+List<int> _lastGo(List<int> beats, List<int> claps) {
+  const pause = 600;
+  List<double> raw(List<int> v) => [for (final c in v) c.toDouble()];
+  final n = beats.length, m = claps.length;
+  if (m <= n) return claps;
+  if (unrelatedClaps(beats, raw(claps))) {
+    int? at;
+    for (var i = m - n - 1; i <= m - n + 1; i++) {
+      if (i < 1 || claps[i] - claps[i - 1] < pause) continue;
+      if (at == null || claps[i] - claps[i - 1] > claps[at] - claps[at - 1]) {
+        at = i;
+      }
+    }
+    if (at == null) return claps;
+    final last = claps.sublist(at);
+    return unrelatedClaps(beats, raw(last)) ? claps : last;
+  }
+  final fit = fitClaps(beats, raw(claps));
+  if (fit == null) return claps;
+  final first = claps.indexWhere(
+    (c) => fit.speed * c + fit.start > beats.first - 90,
+  );
+  // One clap before it all began is a slip, more are a start.
+  return first > 1 && claps[first] - claps[first - 1] >= pause
+      ? claps.sublist(first)
+      : claps;
 }
 
 /// The claps on the rhythm's own clock, and how much slower they were.
@@ -496,24 +638,32 @@ Future<JuryMark> _claps(JuryTask task, Float64List x, JuryHeard heard) async {
 /// clap too many must not cost the right ones: speed and start are those at
 /// which most claps lie on a beat. The window stays, and what was missed or
 /// too much still counts against the answer. Claps that have nothing to do
-/// with the rhythm are not helped.
-({List<int> given, double? tempo}) _onTheClock(
+/// with the rhythm are not helped. The same when there are as many claps as
+/// beats by chance, a given-up start for a beat left out: then first and last
+/// clap are not first and last beat, and clearly fewer claps would fit.
+/// `opened`: when the microphone could hear the first clap, on that clock.
+({List<int> given, double? tempo, double? opened}) _onTheClock(
   List<int> beats,
   List<int> claps,
 ) {
   final raw = [for (final c in claps) c.toDouble()];
-  if (claps.length != beats.length && !unrelatedClaps(beats, raw)) {
-    if (fitClaps(beats, raw) case final fit?) {
+  final plain = normalizeClapTempo(beats, claps);
+  final same = claps.length == beats.length;
+  if (!unrelatedClaps(beats, raw)) {
+    final fit = fitClaps(beats, raw);
+    int near() => [
+      for (var i = 0; i < beats.length; i++)
+        if ((plain[i] - beats[i]).abs() <= 90) i,
+    ].length;
+    if (fit != null && (!same || fit.fits >= near() + 2)) {
       return (
         given: [for (final c in raw) (fit.speed * c + fit.start).round()],
         tempo: 1 / fit.speed,
+        opened: fit.speed * _opening * 1000 + fit.start,
       );
     }
   }
-  return (
-    given: normalizeClapTempo(beats, claps),
-    tempo: clapSpanRatio(beats, claps),
-  );
+  return (given: plain, tempo: clapSpanRatio(beats, claps), opened: null);
 }
 
 /// The long beats over the short ones: what makes an uneven rhythm itself.

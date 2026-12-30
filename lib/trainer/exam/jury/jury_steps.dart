@@ -75,7 +75,7 @@ enum JuryTurn {
       ? const Duration(seconds: 20)
       : this == singRange
       ? const Duration(seconds: 5)
-      : const Duration(seconds: 9);
+      : const Duration(seconds: 12);
 
   /// The exam goes on by itself after this long. A name is not worth waiting
   /// for, and the jury may stop a long piece; everything else waits for a tap.

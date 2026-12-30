@@ -353,12 +353,65 @@ void main() {
     );
   });
 
+  test('whoever starts over is judged by the last whole go', () async {
+    final notes = taskOf(JuryTurn.singMelody).notes;
+    List<(double?, double)> go(Iterable<int> keys) => [
+      for (final n in keys) ...[(n + 0.0, 0.6), (null, 0.05)],
+      (null, 1.2),
+    ];
+    for (final (first, last, right) in [
+      // Lost after two notes, then all of it.
+      (notes.take(2), notes, 4),
+      // Twice; the better one does not win because it is better.
+      (notes, [notes[0], notes[1], notes[2] + 3, notes[3]], 3),
+      ([notes[0], notes[1], notes[2] + 3, notes[3]], notes, 4),
+    ]) {
+      final m = await mark(
+        JuryTurn.singMelody,
+        _sing([(null, 1), ...go(first), ...go(last), (null, 1)]),
+      );
+      expect((m.right, m.extra), (right, 0));
+      expect(m.goes, 2);
+      expect(m.answeredAt, greaterThan(m.startedAt!));
+    }
+  });
+
+  test('a rhythm clapped twice is no rhythm with too many claps', () async {
+    final beats = taskOf(JuryTurn.clap).onsetsMs;
+    final again = 900 + beats.last + 1800;
+    final m = await mark(
+      JuryTurn.clap,
+      _clap([
+        for (final b in beats) b + 900,
+        for (final b in beats) b + again,
+      ], again + beats.last + 2600),
+    );
+    expect((m.right, m.extra), (beats.length, 0));
+  });
+
+  test('a question to the jury is no answer', () async {
+    // The pitch of speech never rests.
+    final words = _sing([(null, 4.0)]);
+    var phase = 0.0;
+    for (var i = 0; i < 1.5 * _rate; i++) {
+      final key = 55 + 5 * math.sin(2 * math.pi * 2 * i / _rate);
+      phase += 2 * math.pi * 440 * math.pow(2, (key - 69) / 12) / _rate;
+      words[_rate + i] += (8000 * (math.sin(phase) + 0.5 * math.sin(2 * phase)))
+          .round();
+    }
+    for (final turn in [JuryTurn.singNote, JuryTurn.singMelody]) {
+      final m = await mark(turn, words);
+      expect(m.status, JuryMarkStatus.spoken, reason: '$turn');
+      expect((m.right, m.expected), (0, 0));
+    }
+  });
+
   test('the finger on the button is no clap', () async {
     final beats = taskOf(JuryTurn.clap).onsetsMs;
     final samples = _clap([
       for (final b in beats) b + 900,
-      beats.last + 2900,
-    ], beats.last + 3000);
+      beats.last + 1400,
+    ], beats.last + 1500);
     final heard = JuryHeard(samples, _rate, MeasurementSource.microphone);
     final all = await readJuryAnswer(taskOf(JuryTurn.clap), heard) as JuryMark;
     expect(all.extra, 1);

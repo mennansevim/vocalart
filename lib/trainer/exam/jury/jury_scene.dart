@@ -122,6 +122,14 @@ class _JurySceneState extends State<JuryScene> {
       'Önce sonuna kadar dinle, sonra alkışla',
       'Listen to the end first, then clap',
     ),
+    JuryHint.singIt => tr(
+      'Duyduğunu “na” hecesiyle söyle',
+      'Sing what you hear on “na”',
+    ),
+    JuryHint.waitForIt => tr(
+      'Piyano bitince, sıra sana geçince başla',
+      'Begin when the piano has ended and it is your turn',
+    ),
   };
 
   /// Where the notes of the vocal range are going.
