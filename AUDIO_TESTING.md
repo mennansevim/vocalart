@@ -2,6 +2,17 @@
 
 **Güncelleme:** 2026-10-11. Bu dosya uygulanmış altyapıyı ve henüz uygulanmamış cihaz işlerini ayırır.
 
+**2026-12-30 — KORO-DORTSES-01 saklama hatası:** Yerel testte WAV
+kopyalandıktan sonra oturum yazımı engellendi. Önceki kayıt korunmalı,
+yeni kopya kalmamalı ve engel kalkınca değiştirme çalışmalı. Bu test
+ani süreç sonlandırmayı veya gerçek cihaz depolamasını doğrulamaz.
+
+**2026-12-30 — KORO-DORTSES-01 izin sırasında arka plan:** Dört ses
+kaydını başlat, izin beklerken uygulamadan ayrıl ve geri dön.
+Geç gelen izinle kayıt kendiliğinden açılmamalı; yeniden Başlat gerekir.
+Uygulamayı gizlemeyen izin penceresi tek başına denemeyi iptal etmemeli.
+Sahte izin ve yaşam döngüsüyle sınandı; fiziksel iOS ve Android açık.
+
 **2026-12-30 — KORO-DORTSES-01 kayıt öncesi çıkış kontrolü:** Sahte
 ses çıkışı sorgusunu yanıtsız bırak. İki saniye sonra, kulaklık daha
 önce onaylanmış olsa bile izin istenmemeli; geciken yanıt kayıt

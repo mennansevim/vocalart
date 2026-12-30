@@ -52,6 +52,8 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
   var _denied = false;
   var _guided = false;
   var _starting = false;
+  var _startEpoch = 0;
+  var _startInterrupted = false;
   var _keeping = false;
   var _elapsed = Duration.zero;
   Timer? _ticker;
@@ -73,8 +75,14 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // A take left half-way would read as notes not sung: throw it away.
-    if (state == AppLifecycleState.paused) _take?.interrupt();
+    // The permission dialog can make the app inactive without hiding it.
+    if (state != AppLifecycleState.hidden &&
+        state != AppLifecycleState.paused &&
+        state != AppLifecycleState.detached) {
+      return;
+    }
+    _startEpoch++;
+    _take?.interrupt();
   }
 
   @override
@@ -155,24 +163,36 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
 
   Future<void> _start() async {
     if (_starting || _cleanupFailed) return;
-    setState(() => _starting = true);
+    final epoch = ++_startEpoch;
+    bool isCurrent() => mounted && epoch == _startEpoch;
+    setState(() {
+      _starting = true;
+      _startInterrupted = false;
+    });
     try {
       // The last singer may have taken their headphones with them.
       final expectedRoute = await _checkRoute();
-      if (!mounted ||
+      if (!isCurrent() ||
           expectedRoute == null ||
           !_allowsRecord(adviseRoute(expectedRoute))) {
         return;
       }
-      if (!await _capture.requestPermission()) {
-        if (mounted) setState(() => _denied = true);
+      final authorized = await _capture.requestPermission();
+      if (!mounted || epoch != _startEpoch) return;
+      if (!authorized) {
+        setState(() => _denied = true);
         return;
       }
-      if (!mounted) return;
-      _dir ??= await (await ChoirScope.read(
-        context,
-      ).workDirectory()).createTemp('choir-take-');
-      if (!mounted) return;
+      if (_dir == null) {
+        final root = await ChoirScope.read(context).workDirectory();
+        if (!isCurrent()) return;
+        final dir = await root.createTemp('choir-take-');
+        if (!isCurrent()) {
+          await dir.delete(recursive: true).catchError((Object _) => dir);
+          return;
+        }
+        _dir = dir;
+      }
       _take?.removeListener(_onTake);
       _take?.dispose();
       // A new controller each time: it keeps the backing it rendered, and
@@ -194,11 +214,7 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
         _elapsed = Duration.zero;
       });
       await take.begin();
-      // The app was left while the backing was being made.
-      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused) {
-        await take.interrupt();
-      }
-      if (mounted && take.phase == TakePhase.recording) {
+      if (isCurrent() && take.phase == TakePhase.recording) {
         final clock = Stopwatch()..start();
         _ticker?.cancel();
         _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) {
@@ -206,7 +222,12 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
         });
       }
     } finally {
-      if (mounted) setState(() => _starting = false);
+      if (mounted) {
+        setState(() {
+          _starting = false;
+          _startInterrupted = epoch != _startEpoch;
+        });
+      }
     }
   }
 
@@ -387,7 +408,7 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
     final advice = _route;
     final notices = [
       if (_routeTimedOut) text.quartetRouteTimedOut,
-      if (phase == TakePhase.interrupted) text.interrupted,
+      if (_startInterrupted || phase == TakePhase.interrupted) text.interrupted,
       if (phase == TakePhase.failed)
         _cleanupFailed ? text.quartetCleanupFailed : text.takeFailed,
       if (_denied) text.micDenied,

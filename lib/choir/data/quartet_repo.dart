@@ -81,9 +81,17 @@ class QuartetRepo {
   ) async {
     final file = '${part.name}-${_store.newHex().substring(0, 12)}.wav';
     final dir = await folder(session.id);
-    await File(source).copy('${dir.path}/$file');
     final next = session.withTake(part, take(file));
-    await _write(next);
+    final destination = File('${dir.path}/$file');
+    try {
+      await File(source).copy(destination.path);
+      await _write(next);
+    } catch (_) {
+      // No session references this copy yet. Do not leave a private voice
+      // behind when the take cannot be saved. Preserve the previous take.
+      if (await destination.exists()) await destination.delete();
+      rethrow;
+    }
     await _deleteFile(session, session.takes[part]);
     return next;
   }

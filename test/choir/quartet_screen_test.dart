@@ -36,10 +36,17 @@ const _map = {
 
 /// Hears [sing] instead of a microphone.
 class _Capture extends FakeCapture {
-  _Capture(super.output, this.sing, this.onPermission, this.pendingRoute);
+  _Capture(
+    super.output,
+    this.sing,
+    this.onPermission,
+    this.pendingRoute,
+    this.pendingPermission,
+  );
   final Int16List Function() sing;
   final VoidCallback onPermission;
   final Future<AudioRouteSnapshot>? Function() pendingRoute;
+  final Future<bool>? Function() pendingPermission;
   late String _path;
 
   @override
@@ -48,7 +55,7 @@ class _Capture extends FakeCapture {
   @override
   Future<bool> requestPermission() async {
     onPermission();
-    return true;
+    return pendingPermission() ?? true;
   }
 
   @override
@@ -72,6 +79,7 @@ void main() {
   late Int16List Function() sing;
   VoidCallback? onPermission;
   Completer<AudioRouteSnapshot>? stalledRoute;
+  Completer<bool>? stalledPermission;
 
   Int16List voice(
     ChoirPart part, {
@@ -97,6 +105,7 @@ void main() {
     output = AudioRouteKind.wired;
     onPermission = null;
     stalledRoute = null;
+    stalledPermission = null;
     lab = await ChoirLab.open();
     lab.work.migrated = true;
     store = await lab.phone('sef');
@@ -139,6 +148,7 @@ void main() {
       () => sing(),
       () => onPermission?.call(),
       () => stalledRoute?.future,
+      () => stalledPermission?.future,
     ),
     workDirectory: () async => lab.tmp,
     child: MaterialApp(
@@ -326,6 +336,35 @@ void main() {
       expect(key('quartet_keep'), findsNothing);
     },
   );
+
+  testWidgets('backgrounding during permission requires a new start', (
+    tester,
+  ) async {
+    tall(tester);
+    await setUpQuartet(tester);
+    await tap(tester, 'quartet_next');
+    await wait(tester, key('quartet_consent'));
+    await tap(tester, 'quartet_consent');
+    await wait(tester, key('take_route_ready'));
+    var requests = 0;
+    onPermission = () => requests++;
+    final pending = stalledPermission = Completer<bool>();
+    await tap(tester, 'quartet_start');
+    expect(requests, 1);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    pending.complete(true);
+    await wait(tester, find.textContaining('Kayıt kesildi'));
+    expect(key('take_stop'), findsNothing);
+
+    final retry = stalledPermission = Completer<bool>();
+    await tap(tester, 'quartet_start');
+    expect(requests, 2);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    retry.complete(true);
+    await wait(tester, key('take_stop'));
+  });
 
   testWidgets('a stalled route blocks capture even with confirmed headphones', (
     tester,

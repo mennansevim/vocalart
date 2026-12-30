@@ -26,6 +26,24 @@
 - `dart tool/quality_check.dart` geçti: biçim, analiz ve 3926 test (17 atlandı).
 - Sınır: gerçek ses, mikrofon, telefon, çocuk, yaşlı ve eğitimci kapıları açık; TestFlight'a yüklenmedi.
 
+## 2026-12-30 — KORO-DORTSES-01 başarısız yerel kaydı geri al
+
+- Dört ses kaydının WAV kopyası oluşturulup oturum bilgisi yazılamazsa
+  yeni kopya temizlenir, eski kayıt korunur. Başarılı kayıtta önceki
+  değiştirme davranışı aynı; sunucu ve yayın bayrağı değişmedi.
+- Oturum yazımı yerel testte engellendi: eski oturum ve yalnız eski WAV
+  kaldı, engel kaldırıldığında değiştirme çalıştı. 12 hedefli test geçti.
+  Ani süreç sonlandırma ve fiziksel telefon bu koşuda sınanmadı.
+
+## 2026-12-30 — KORO-DORTSES-01 arka planda kayıt başlangıcını iptal et
+
+- Uygulama gizlenir, duraklar veya ayrılırsa bekleyen dört ses başlangıcı
+  geçersiz olur. Geç tamamlanan izin ve klasör hazırlığı mikrofonu açmaz;
+  kullanılmadan oluşturulan geçici klasör silinir. Yalnızca `inactive`
+  olan izin diyaloğu başlangıcı iptal etmez. Yayın kapısı değişmedi.
+- 31 hedefli widget/denetleyici testi, biçim ve statik analiz geçti. İzin
+  regresyonu sahte kaynakla sınandı; fiziksel iOS/Android kabulü açık.
+
 ## 2026-12-30 · 1.0.74 (74) TestFlight'a yüklendi
 
 - Kullanıcı "testflight" dedi. Kaynak: `main` `1578751` + yalnız sürüm artışı, ayrı temiz kopyada derlendi; paket git'ten yeniden üretilebilir.

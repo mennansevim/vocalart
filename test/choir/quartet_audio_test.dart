@@ -375,6 +375,28 @@ void main() {
       final old = File(
         await sef.quartets.takePath(s, s.takes[ChoirPart.bass]!),
       );
+      // Block the atomic metadata write after the new WAV has been copied.
+      // The previous take must remain the only retained voice.
+      final blocker = await Directory(
+        '${old.parent.path}/session.json.tmp',
+      ).create();
+      await expectLater(
+        record(s, ChoirPart.bass),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(
+        (await sef.quartets.find(lab.choirId, work.id))!.toJson(),
+        s.toJson(),
+      );
+      expect(
+        await old.parent
+            .list()
+            .where((entry) => entry.path.endsWith('.wav'))
+            .map((entry) => entry.path)
+            .toList(),
+        [old.path],
+      );
+      await blocker.delete();
       s = await record(s, ChoirPart.bass);
       expect(await old.exists(), isFalse, reason: 'the earlier take is gone');
       expect(sef.revision, before, reason: 'the choir document is untouched');

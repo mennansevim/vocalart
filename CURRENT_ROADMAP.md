@@ -75,6 +75,14 @@ yüzde verilmez, yalnız duraklar, uzun seslerdeki oynama ve aralık yazılır. 
 yapay sesle sınandı. **Açık:** gerçek telefon ve ses, eğitimci, eserin notalarının kaynağı. **Yayımdan önce:**
 sitedeki "Puansız deneme sınavı" cümlesi değişmeli.
 
+**2026-12-30 — KORO-DORTSES-01 yerel saklama hatası:** Oturum bilgisi
+yazılamazsa yeni WAV kopyası temizlenir, önceki kayıt korunur.
+Yerel dosya sistemi testi geçti; cihaz kabulü açık.
+
+**2026-12-30 — KORO-DORTSES-01 arka plandan dönüş:** Dört ses
+önizlemesinde izin veya kayıt hazırlığı sürerken uygulama gizlenirse
+geri dönüldüğünde kayıt kendiliğinden başlamaz. Gerçek cihaz kabulü açık.
+
 **2026-12-30 — KORO-DORTSES-01 kayıt öncesi ses çıkışı:** Yanıt
 vermeyen çıkış kontrolü iki saniyede sonlanır. Mikrofon izni
 istenmez; kayıt için çıkış yeniden kontrol edilir. Cihaz kabulü açık.
