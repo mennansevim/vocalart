@@ -88,9 +88,9 @@ bool examPlanEmpty(TrainerStore store) {
 }
 
 /// Today's exam focus card (P5). A suggestion next to the day's route: it
-/// does not change the route or when the day counts as done. The date, the
-/// plan and the mock exam itself are on the `ExamCard` above it, so in exam
-/// week, when the focus is the mock exam, this one stays away.
+/// does not change the route or when the day counts as done. The mock exam
+/// itself stands on top of Today, so in exam week, when it is the focus, this
+/// card stays away.
 class ExamFocusCard extends StatelessWidget {
   const ExamFocusCard({super.key});
 

@@ -1077,10 +1077,10 @@ MascotState _stepMascot(String? id) => switch (id) {
 };
 
 /// HOME-DECK-01 Today body (design canvas "C1 · Son hali", 2026-12-09):
-/// a short header (plan, streak, profile), the day's steps as a horizontal
-/// deck with the open step in front, the day's order as a ticked list, then
-/// the optional things in one row of small tiles (usability review
-/// 2026-12-22: the next step comes first, points moved to Progress).
+/// a short header (plan, streak, profile), the way into the mock exam, the
+/// day's steps as a horizontal deck with the open step in front, the day's
+/// order as a ticked list, then the optional things in one row of small tiles
+/// (usability review 2026-12-22: points moved to Progress).
 class _TodayBoard extends StatelessWidget {
   const _TodayBoard({required this.store, required this.onBegin});
   final TrainerStore store;
@@ -1116,7 +1116,11 @@ class _TodayBoard extends StatelessWidget {
               todayProgressLine(steps, done) ??
               todaySummaryLine(steps, store.sessionMinutes),
         ),
-        const SizedBox(height: 20),
+        // The user's decision of 2026-12-30: the mock exam stands first, for
+        // everyone, before the day's own steps.
+        const SizedBox(height: 16),
+        const ExamTodayButton(),
+        const SizedBox(height: 16),
         _TodayDeck(
           store: store,
           steps: steps,
@@ -1140,11 +1144,6 @@ class _TodayBoard extends StatelessWidget {
             ),
         // The choir stands after the day's own steps, never before them.
         const ChoirToday(),
-        // One tap to the mock exam for whoever prepares for one.
-        if (examFocusFor(store) != null) ...[
-          const SizedBox(height: 18),
-          const ExamCard(),
-        ],
         const SizedBox(height: 18),
         TodayTileRow(
           tiles: [

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:resonia/trainer/domain/exam_plan.dart';
 import 'package:resonia/trainer/domain/progress_insight.dart';
@@ -7,7 +8,7 @@ import 'package:resonia/trainer/exam/mock_exam_screen.dart';
 import 'package:resonia/trainer/home/home_shell.dart';
 import 'package:resonia/trainer/state/trainer_store.dart';
 
-import 'trainer_app_test.dart' show app, memoryStore, settle;
+import 'trainer_app_test.dart' show app, memoryStore, settle, tapKey;
 
 final _none = ProgressInsight.from(const []);
 final _weakInterval = ProgressInsight.from([
@@ -173,18 +174,58 @@ void main() {
       return store;
     }
 
-    testWidgets('only for the exam goal', (tester) async {
-      await pumpToday(tester, {'goal': 'ear'});
-      expect(find.byKey(const Key('exam_focus_card')), findsNothing);
-      expect(find.byKey(const Key('exam_card')), findsNothing);
-    });
+    /// "Sınava hazırlan", where the exam's date is set.
+    Future<void> openExamArea(WidgetTester tester) async {
+      await tapKey(tester, 'tab_1');
+      await tapKey(tester, 'cat_exam');
+    }
 
-    testWidgets('one tap on Today opens the mock exam', (tester) async {
-      await pumpToday(tester, {'goal': 'exam'});
-      await reveal(tester, find.byKey(const Key('exam_card_start')));
-      await tester.tap(find.byKey(const Key('exam_card_start')));
-      await settle(tester);
-      expect(find.byType(MockExamScreen), findsOneWidget);
+    for (final goal in ['ear', 'exam']) {
+      testWidgets('the mock exam stands first on Today (goal=$goal)', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final semantics = tester.ensureSemantics();
+        await pumpToday(tester, {'goal': goal});
+        final exam = find.byKey(const Key('exam_today'));
+        final card = tester.getRect(exam);
+        expect(
+          card.top,
+          greaterThan(
+            tester.getRect(find.byKey(const Key('today_greeting'))).bottom,
+          ),
+        );
+        // Above the day's own steps, whose button still shows as well.
+        final begin = find.byKey(const Key('today_begin'));
+        expect(card.bottom, lessThan(tester.getRect(begin).top));
+        expect(begin.hitTestable(), findsOneWidget);
+        expect(find.byKey(const Key('exam_focus_card')), findsNothing);
+        // One control, read with its name and line.
+        expect(
+          tester.getSemantics(exam),
+          isSemantics(
+            label: 'Konservatuvar denemesi\nJüri önünde, yaklaşık 5 dakika',
+            isButton: true,
+            hasTapAction: true,
+          ),
+        );
+        semantics.dispose();
+
+        // One tap anywhere on it, without scrolling.
+        await tester.tapAt(card.centerLeft + const Offset(30, 0));
+        await settle(tester);
+        expect(find.byType(MockExamScreen), findsOneWidget);
+      });
+    }
+
+    testWidgets('a date kept from an earlier exam goal is not counted down', (
+      tester,
+    ) async {
+      await pumpToday(tester, {'goal': 'ear', examDateKey: '2026-11-28'});
+      expect(find.byKey(const Key('exam_today')), findsOneWidget);
+      expect(find.text('Sınava 30 gün'), findsNothing);
     });
 
     testWidgets('exam goal with no plan or data: the mock exam, no focus', (
@@ -192,18 +233,15 @@ void main() {
     ) async {
       await pumpToday(tester, {'goal': 'exam'});
       // No card that says it does not know yet (usability review
-      // 2026-12-06): the exam card only asks for the date.
-      await reveal(tester, find.byKey(const Key('exam_plan_edit')));
+      // 2026-12-06), and nothing on Today asks for the date.
       expect(find.byKey(const Key('exam_focus_card')), findsNothing);
+      expect(find.byKey(const Key('exam_plan_edit')), findsNothing);
+      expect(find.byKey(const Key('today_begin')), findsOneWidget);
+      await openExamArea(tester);
       expect(find.text('Sınav tarihini seç'), findsOneWidget);
       expect(find.byKey(const Key('exam_days_left')), findsNothing);
-      await tester.tap(find.byKey(const Key('exam_plan_edit')));
-      await settle(tester);
+      await tapKey(tester, 'exam_plan_edit');
       expect(find.byKey(const Key('exam_date_pick')), findsOneWidget);
-      await tester.tapAt(const Offset(10, 10));
-      await settle(tester);
-      // The route and its first step stay as they were.
-      expect(find.byKey(const Key('today_begin')), findsOneWidget);
     });
 
     testWidgets('with a date and an area', (tester) async {
@@ -213,8 +251,10 @@ void main() {
         examDateKey: '2026-11-28',
         examFocusKey: 'rhythm',
       });
-      await reveal(tester, find.byKey(const Key('exam_days_left')));
-      expect(find.text('Sınava 30 gün'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('exam_today_line'))).data,
+        'Sınava 30 gün',
+      );
       await reveal(tester, find.byKey(const Key('exam_focus_title')));
       expect(
         tester.widget<Text>(find.byKey(const Key('exam_focus_title'))).data,
@@ -233,12 +273,11 @@ void main() {
         'goal': 'exam',
         examDateKey: '2026-11-02',
       });
-      await reveal(tester, find.byKey(const Key('exam_plan_edit')));
-      // The mock exam is the card itself; it is not offered twice.
-      expect(find.byKey(const Key('exam_card')), findsOneWidget);
+      // The mock exam stands on top; it is not offered twice.
+      expect(find.byKey(const Key('exam_today')), findsOneWidget);
       expect(find.byKey(const Key('exam_focus_card')), findsNothing);
-      await tester.tap(find.byKey(const Key('exam_plan_edit')));
-      await settle(tester);
+      await openExamArea(tester);
+      await tapKey(tester, 'exam_plan_edit');
       await tester.tap(find.byKey(const Key('exam_date_clear')));
       await settle(tester);
       await tester.scrollUntilVisible(
@@ -267,6 +306,11 @@ void main() {
       await tester.tap(find.byKey(const Key('exam_plan_done')));
       await settle(tester);
       expect(find.byKey(const Key('exam_days_left')), findsNothing);
+      Navigator.of(
+        tester.element(find.byKey(const Key('area_exam'))),
+      ).popUntil((r) => r.isFirst);
+      await settle(tester);
+      await tapKey(tester, 'tab_0');
       await reveal(tester, find.byKey(const Key('exam_focus_title')));
       expect(
         tester.widget<Text>(find.byKey(const Key('exam_focus_title'))).data,
@@ -275,12 +319,20 @@ void main() {
     });
 
     testWidgets('large text keeps the card readable', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await pumpToday(tester, {'goal': 'exam'}, textScale: 2);
-      await reveal(tester, find.byKey(const Key('exam_plan_edit')));
-      expect(
-        find.byKey(const Key('exam_plan_edit')).hitTestable(),
-        findsOneWidget,
+      // Two words, two lines: neither is broken.
+      final title = find.byKey(const Key('exam_title'));
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: title, matching: find.byType(RichText)),
       );
+      expect(
+        paragraph.getMinIntrinsicWidth(double.infinity),
+        lessThanOrEqualTo(paragraph.size.width + 0.01),
+      );
+      expect(find.byKey(const Key('exam_today')).hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

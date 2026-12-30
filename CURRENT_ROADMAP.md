@@ -1,5 +1,8 @@
 # Resonia — Current Roadmap
 
+**2026-12-30 — SINAV-BUGUN-01 deneme Bugün'ün en üstünde (kodlandı):** Konservatuvar denemesi, sınav hedefi seçili olmasa da herkese, "Bugün"
+başlığının hemen altında tek ve sade bir düğme olarak görünür (kullanıcı kararı). **Açık:** telefon.
+
 **2026-12-30 — KORO-DORTSES-01 ses yolu zaman aşımı:** Kayıt
 denetleyicisi ses yolu yanıtını en çok iki saniye bekler. Açılış
 sonrası yanıt gelmezse kayıt iptal edilir; geç yanıt denemeyi

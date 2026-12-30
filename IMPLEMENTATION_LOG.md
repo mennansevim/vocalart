@@ -1,5 +1,18 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-30 · SINAV-BUGUN-01 — konservatuvar denemesi Bugün'ün en üstünde
+
+- Kullanıcı düğmeyi bulamadı: kart yalnız "Konservatuvar sınavına çalışmak" hedefi seçiliyse ve Bugün'ün altında çıkıyordu. Karar: "Bugün
+  ekranının en üstünde olmalı". Artık herkese, "Bugün" başlığının altında ve günün adımlarının üstünde.
+- Aynı gün "buton tasarımını iyileştir, sadeleştir": kart içinde ayrı düğme yerine kartın tamamı tek düğme (`ExamTodayButton`). Ad, tek satır ve
+  yuvarlak içinde ok; gölgesiz, altındaki ders kartı gibi düz. Yükseklik 149 → 77 nokta. Premium kilitliyse ok yerine kilit.
+- Sınav hedefi ve tarihi olanda o satır "Sınava 30 gün" der. Tarih artık Bugün'den değil, "Sınava hazırlan" ve Ayarlar'dan seçilir.
+- Başlıktaki uzun kelime 320 genişlikte iki kat yazıda bölünüyordu; artık yalnız o durumda küçülüyor.
+- **Kontrol:** ana ekranı kullanan 75 test dosyasında 1082 test geçti, 5 atlandı, 1 kaldı (`choir_f0_screens_test`, MIDI'nin yeniden
+  kullanımı); o dosya tek başına yeniden koşulunca geçti. Commit edilen hâlin temiz kopyasında tam test: 3905 geçti,
+  16 atlandı, 1 düştü (`works_screens_test`; bilgisayar yük altındaydı), o dosya tek başına 12/12 geçti. Biçim ve analiz temiz.
+- **Açık:** gerçek telefon. Açık ve koyu görünüme, 320 ve 390 genişliğe, iki kat yazıya test çiziminde bakıldı.
+
 ## 2026-12-30 — KORO-DORTSES-01 kayıt öncesi ses çıkışı kontrolü
 
 - Dört ses ayar ekranında yanıt vermeyen çıkış sorgusu iki saniyede

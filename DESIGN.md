@@ -407,9 +407,11 @@ padding.
 
 Five screen patterns cover the app:
 1. **Hub** (Today, Exercises; MOBILE-IA-01, 2026-11-30): shared compact
-   blue `StudyPageHeader`. Today puts the next step and primary action
-   above the agenda. Time tabs, session choice, shortcuts and routine live
-   in “Plan ve çalışma düzeni”; time chips wrap for large text. Exercises
+   blue `StudyPageHeader`. Today opens with the mock exam as one flat
+   button (`ExamTodayButton`, for everyone; SINAV-BUGUN-01, 2026-12-30),
+   then puts the next step and its action above the agenda. Time tabs,
+   session choice, shortcuts and routine live in “Plan ve çalışma
+   düzeni”; time chips wrap for large text. Exercises
    starts with category selection and catalogue rows, without a duplicate
    greeting/calendar. `StudyDetailLink` wraps secondary navigation labels.
    The existing blue palette and three main tabs remain unchanged.
