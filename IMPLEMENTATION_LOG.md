@@ -1,6 +1,16 @@
 # Resonia — Uygulama kaydı
 
-## 2026-12-30 · SINAV-BUGUN-01 — konservatuvar denemesi Bugün'ün en üstünde
+## 2026-12-30 · 1.0.74 (74) TestFlight'a yüklendi
+
+- Kullanıcı "testflight" dedi. Kaynak: `main` `1578751` + yalnız sürüm artışı, ayrı temiz kopyada derlendi; paket git'ten yeniden üretilebilir.
+- 1.0.73'ten sonra gelen: SINAV-BUGUN-01 (deneme Bugün'ün en üstünde), SINAV-HAVUZ-01 (soru havuzu), TASARIM-SADE-01 (sadeleştirme) ve KORO-DORTSES-01
+  ses yolu zaman aşımı. Dört ses özelliği yayın derlemesinde kapalı.
+- İlk imzalama "No Accounts" ile durdu; kullanıcı Xcode'da giriş yapınca aynı arşiv yeniden derlenmeden imzalandı.
+- `verify_ios_ipa.py` geçti; 40 jüri dosyası kaynakla aynı. `Vocalart.ipa` 84221181 bayt, SHA-256
+  `c71ad347931dd0666fbd99217c7bd4d0dab5fbb7d98cda35387e2d0b7016c0dc`; arşiviyle `build/ios/ipa-1.0.74+74/`. Geçici define dosyası silindi.
+- 10:23'te "Upload succeeded"; App Store Connect'te işleniyor. App Store incelemesine gönderilmedi; fiziksel cihaz denemesi açık.
+
+## 2026-12-30 · SINAV-BUGUN-01 — konservatuvar denemesi Bugün'ün en üstünde (1.0.74'te)
 
 - Kullanıcı düğmeyi bulamadı: kart yalnız "Konservatuvar sınavına çalışmak" hedefi seçiliyse ve Bugün'ün altında çıkıyordu. Karar: "Bugün
   ekranının en üstünde olmalı". Artık herkese, "Bugün" başlığının altında ve günün adımlarının üstünde.

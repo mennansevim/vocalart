@@ -1,6 +1,9 @@
 # Resonia — Current Roadmap
 
-**2026-12-30 — SINAV-BUGUN-01 deneme Bugün'ün en üstünde (kodlandı):** Konservatuvar denemesi, sınav hedefi seçili olmasa da herkese, "Bugün"
+**2026-12-30 — 1.0.74 (74) TestFlight'a yüklendi:** Deneme Bugün'ün en üstünde, sınav soruları zorluk dereceli havuzdan, bütün ekranlarda sadeleştirme.
+Telefon denemesi açık; App Store incelemesine gönderilmedi.
+
+**2026-12-30 — SINAV-BUGUN-01 deneme Bugün'ün en üstünde (TestFlight 1.0.74'te):** Konservatuvar denemesi, sınav hedefi seçili olmasa da herkese, "Bugün"
 başlığının hemen altında tek ve sade bir düğme olarak görünür (kullanıcı kararı). **Açık:** telefon.
 
 **2026-12-30 — KORO-DORTSES-01 ses yolu zaman aşımı:** Kayıt
