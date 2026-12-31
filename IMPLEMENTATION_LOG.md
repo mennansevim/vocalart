@@ -1,5 +1,13 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-31 · 1.0.76 (76) TestFlight'a yüklendi
+
+- Kullanıcı "TestFlight'a yükle" dedi. Kaynak: `main` `24ceabc` + yalnız sürüm artışı, ayrı temiz kopyada derlendi; paket git'ten yeniden üretilebilir.
+- 1.0.75'ten sonra gelen: jüri sınavında ses genişliği tek seslerin arkasında (aşağıda). Dört ses özelliği yayın derlemesinde kapalı.
+- `verify_ios_ipa.py` geçti; 40 jüri dosyası kaynakla aynı. `Vocalart.ipa` 84231953 bayt, SHA-256
+  `97b34402099348bc8c8902c833d0f3a880987c0232713f0adb9acf801f33c381`; arşiviyle `build/ios/ipa-1.0.76+76/`. Geçici define dosyası silindi.
+- 01:12'de "Upload succeeded"; App Store Connect'te işleniyor. App Store incelemesine gönderilmedi; fiziksel cihaz denemesi açık.
+
 ## 2026-12-31 — SINAV-JURI-01 sınav sırası açılış sözüne uyuyor
 
 - Kullanıcı açılıştaki anlatımda bir adımın eksik olduğunu fark etti. A02 "piyanodan sesler, ardından bir ezgi ve ritimler", A03 "son olarak eser" diyor;
@@ -11,7 +19,7 @@
   birden çok yarım ses eksik ölçülen 6 → 3 kişi (rastlantı olabilir), süre ortancası iki sırada da yaklaşık 6 dk. Simülasyon ses yorgunluğunu hesaba katmaz.
 - Tam test üç paralel parçada: 3924 geçti, 17 atlandı, 3 düştü (`works_screens_test` 2, `range_result_share_test` 1; bilgisayar ağır yük altındaydı).
   İki dosya tek başına 12/12 ve 5/5 geçti; bu değişiklik onlara dokunmuyor. Biçim ve analiz temiz.
-- Sınır: sözler videoların metninden okundu, ses kaydı dinlenmedi. Telefon ve eğitimci onayı açık; TestFlight'ta değil.
+- Sınır: sözler videoların metninden okundu, ses kaydı dinlenmedi. Telefon ve eğitimci onayı açık; TestFlight 1.0.76'da.
 
 ## 2026-12-30 · 1.0.75 (75) TestFlight'a yüklendi
 
