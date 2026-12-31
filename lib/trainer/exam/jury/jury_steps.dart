@@ -46,14 +46,13 @@ enum JuryTurn {
   clap,
   sayPiece,
   singPiece,
-  singRange,
-  singLower;
+  singRange;
 
   bool get claps => this == clap;
 
   /// The learner's own piece: its notes are unknown and a pause in it is not
   /// its end.
-  bool get ownPiece => this == singPiece || this == singLower;
+  bool get ownPiece => this == singPiece;
 
   /// What the microphone hears of it is kept until it has been measured.
   bool get measured => switch (this) {
@@ -127,7 +126,7 @@ class JuryStep {
   final String? questionId;
 
   /// Left out when the piece just asked for was not heard: there is nothing
-  /// to thank for, and no start to sing again.
+  /// to thank for.
   final bool afterPiece;
 
   /// The next note of the vocal range. The words were said before the first.
@@ -302,23 +301,16 @@ List<JuryStep> buildJurySteps(
       lines: [JuryLine.a07],
       turn: JuryTurn.singPiece,
     ),
-    // Its own step: coming back from a call here must not ask for the piece
-    // a second time.
+    // Nobody who has sung for the jury goes on without a word of thanks. Its
+    // own step: coming back from a call here must not ask for the piece a
+    // second time. Its start is not asked for again in a lower key (user
+    // decision, 2026-12-31).
     const JuryStep(
       JurySection.piece,
-      lines: [JuryLine.a09],
-      linesIfCut: [JuryLine.a08],
+      lines: [JuryLine.s07],
+      linesIfCut: [JuryLine.a08, JuryLine.s07],
       afterPiece: true,
     ),
-    // Right after the piece it belongs to (user decision, 2026-12-29).
-    const JuryStep(
-      JurySection.piece,
-      lines: [JuryLine.p10],
-      turn: JuryTurn.singLower,
-      afterPiece: true,
-    ),
-    // Nobody who has sung for the jury goes on without a word of thanks.
-    const JuryStep(JurySection.piece, lines: [JuryLine.s07], afterPiece: true),
     const JuryStep(JurySection.closing, lines: [JuryLine.a10]),
   ];
 }

@@ -229,23 +229,17 @@ class JuryNoteCard extends StatelessWidget {
                   ),
                 ),
                 (tr('Durak', 'Pauses'), '${p.pauses.length}'),
-                if (p.wobbleCents case final cents?)
+                if ((p.low, p.high) case (final low?, final high?))
                   (
-                    tr('Uzun seste dalgalanma', 'Wavering in long notes'),
-                    tr('${cents.round()} sent', '${cents.round()} cents'),
+                    tr('Güvenle ölçülen sesler', 'Notes measured for certain'),
+                    '${PitchClass.midiName(low, notation)} – '
+                        '${PitchClass.midiName(high, notation)}',
                   ),
-                if (p.vibrato case final v?)
+                if (HeldHabit.of(p.held, least: 3).vibrato case final v?)
                   (
                     'Vibrato',
-                    tr(
-                      '${tenths(v.hz)}/sn, ±${v.cents.round()} sent',
-                      '${tenths(v.hz)}/s, ±${v.cents.round()} cents',
-                    ),
+                    tr('saniyede ${tenths(v.hz)}', '${tenths(v.hz)} a second'),
                   ),
-                (
-                  tr('Hafif–güçlü farkı', 'Soft to loud'),
-                  '${p.dynamicsDb.round()} dB',
-                ),
               ])
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 5),

@@ -1,5 +1,25 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-31 — SINAV-GECMIS-01 son üç sınav, eser ve ezgi denetimi
+
+- Kullanıcı isteği: sınav geçmişi (en çok 3) ve grafik, ezgide hesap hatası denetimi, "daha pesten" bölümünün kalkması, eserde yalnız emin olunan cümleler.
+- Geçmiş: `ExamRecord` (`exam_history.dart`) tarih, genel yüzde ve üç bölüm yüzdesini tutar; `TrainerStore.examResults` en çok üçünü saklar. Ses, cevap ya da
+  jüri notu saklanmaz. Genel yüzdesi olmayan sınav listeye girmez, sıfır sayılmaz. Hesap değişirse `examScoreModelVersion` artırılır, eski kayıtlar düşer.
+  Grafik: `ExamProgressCard`, sonuç ekranında ve deneme sayfasında. Sınavda sonuç çıkınca silinir diyen metinler düzeltildi.
+- Ezgi: piyano örneklerinin akordu ölçüldü (−4 ile +8 sent), hata orada değil. Hata, bir notadan ötekine ya da sese alttan kayarken geçen kısa parçaların
+  fazla nota sayılmasıydı; doğru söylenen bir ezgi yaklaşık %58'e düşebiliyordu. `_withoutSlides` bunları ayıklar. ±50 sent ve oktav kuralı değişmedi.
+  Çizilmiş 20 söyleyişte doğru ezgi, titrek ses dışında 12 denemenin en az 11'inde tam sayıldı (çok titrek seste 6–9/12). Yanlış, atlanan ve 0,3 sn'lik fazla
+  nota çoğunlukla yakalanıyor; karşılığında 0,2 sn'lik çok kısa fazla ya da çok hızlı, kaygan notalar gözden kaçabilir.
+- "Daha pesten": P10 ve A09 klipleri, adım, sonuç metni ve ölçüsü çıktı. Asılları `design-exports/juri-sinavi-2026-12-25/` altında. Eserden sonra S07, kapanış.
+- Eser: eskiden çizilmiş her eserde "gürlüğün neredeyse hep aynı" çıkıyor, sesi sarkan kayda "düzgün tutuyorsun" denebiliyordu. Gürlük ve sönme cümleleri
+  kalktı (telefonun uzaklığı bilinmez). Alışkanlık cümlesi için en az üç uzun ses ve dörtte üçünde aynı bulgu gerekir. Akort kayması aynı perdeler baş ve
+  son üçte birde karşılaştırılarak, belirsizlik payı aşılırsa yazılır. Yeni: güvenle kullanılan aralık ("en az"), sürenin beşte dördünün geçtiği yer, en
+  uzun kalınan ses, tek tek seslerdeki sınırla karşılaştırma. Emin olunmayan yerde cümle yok; bu yüzden bazı gerçek kusurlar da söylenmez.
+- Denetim: 6 çizilmiş ses türü × 14 eserde yanlış cümle çıkmadı. Kalıcı testler: `jury_piece_test.dart`, `exam_history_test.dart`. Ses cümleleri artık onaylı
+  prototipten az şey söyler; prototip karşılaştırması sayılan notalar ve ritimde sürer.
+- Kontrol: biçim ve analiz temiz; tam test 3947 geçti, 17 atlandı. Son kod değişikliğinden sonra çalıştırıldı.
+- Sınır: gerçek ses, mikrofon, telefon ve eğitimci onayı açık; eşikler taslak.
+
 ## 2026-12-31 · 1.0.79 (79) TestFlight'a yüklendi
 
 - Kullanıcı piyano notaları bitince 1.0.79 olarak yüklenmesini, koro düzeltmesinin de eklenmesini istedi. Kaynak: `deneme-bugun-ustte` `60a4b56` + yalnız sürüm artışı,

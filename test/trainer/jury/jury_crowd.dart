@@ -635,7 +635,6 @@ class _Person {
         Effort(now() + _wait, _talk(1 + 2 * r.nextDouble(), who, r)),
       ],
       JuryTurn.singPiece => [_piece(14 + 10 * r.nextDouble())],
-      JuryTurn.singLower => [_piece(7 + 4 * r.nextDouble())],
       _ => _efforts(step, habit),
     };
     current = Asking(index, step, habit, efforts);

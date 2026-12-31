@@ -9,6 +9,7 @@ import 'package:resonia/domain/models/measurement_provenance.dart';
 import 'package:resonia/trainer/domain/music.dart';
 import 'package:resonia/trainer/domain/trainers.dart';
 import 'package:resonia/trainer/exam/jury/jury_marks.dart';
+import 'package:resonia/trainer/exam/jury/jury_measure.dart';
 import 'package:resonia/trainer/exam/jury/jury_notes.dart';
 import 'package:resonia/trainer/exam/jury/jury_steps.dart';
 import 'package:resonia/trainer/koro/range_ladder.dart';
@@ -40,6 +41,15 @@ String _reworded(String words) => words
     .replaceAll('Sol♯', 'La♭')
     .replaceAll('La♯', 'Si♭')
     .replaceAll('hiçbiri yerinde', 'hiçbiri yerinde değil');
+
+/// Without what is said of the voice and its tuning.
+List<String> _counted(List<String> remarks) => [
+  for (final r in remarks)
+    if (!RegExp(
+      '^(Akordun|Doğru seslerin de|Uzun ses|Uzun tut|Vibraton|Sese alttan|Tutarken|Sesin sonuna)',
+    ).hasMatch(r))
+      r,
+];
 
 SoundSpec _notes(List<num> keys, double stride) => SoundSpec([
   for (final (i, k) in keys.indexed) ToneEvent(i * stride, stride, [k.round()]),
@@ -92,18 +102,13 @@ void main() {
         JurySection.rhythm,
         JurySection.rhythm,
         JurySection.piece,
-        JurySection.piece,
       ];
-      expect(questions, hasLength(counts.length));
-      for (final (i, q) in questions.indexed) {
+      // The prototype also asked for a lower start of the piece.
+      expect(questions, hasLength(counts.length + 1));
+      for (final (i, q) in questions.take(counts.length).indexed) {
         final g = q['g'] as Map<String, dynamic>;
         final goal = (g['hedef'] as List? ?? []).cast<num>();
-        final last = i == questions.length - 1;
         steps.add(switch (counts[i]) {
-          _ when last => const JuryStep(
-            JurySection.piece,
-            turn: JuryTurn.singLower,
-          ),
           JurySection.singleTone => JuryStep(
             JurySection.singleTone,
             sound: _notes(goal, 1.8),
@@ -148,8 +153,17 @@ void main() {
       for (final card in (want['kartlar'] as List).cast<Map>()) {
         final note = got.cards[_sections[card['ad']]]!;
         expect(note.summary, card['ozet'], reason: '${card['ad']}');
-        expect(note.remarks, texts(card['soz']), reason: '${card['ad']}');
-        expect(note.practice, _reworded(card['calis'] as String));
+        // Since 2026-12-31 the app says less of the voice itself than the
+        // prototype did: `jury_piece_test.dart`.
+        if (note.section == JurySection.piece) continue;
+        expect(
+          _counted(note.remarks),
+          _counted(texts(card['soz'])),
+          reason: '${card['ad']}',
+        );
+        if (note.section != JurySection.singleTone) {
+          expect(note.practice, _reworded(card['calis'] as String));
+        }
         final percent = card['yuzde'] as num?;
         expect(
           note.percent,
@@ -186,7 +200,6 @@ void main() {
         turn: JuryTurn.clap,
       ),
     const JuryStep(JurySection.piece, turn: JuryTurn.singPiece),
-    const JuryStep(JurySection.piece, turn: JuryTurn.singLower),
     JuryStep(
       JurySection.range,
       sound: _notes(const [60], 1),
@@ -230,7 +243,7 @@ void main() {
       notes(readings).cards[JurySection.range]!;
 
   test('the vocal range is told, and never counted', () async {
-    final before = notes({}), n = notes({8: range(48, 67)});
+    final before = notes({}), n = notes({7: range(48, 67)});
     final card = n.cards[JurySection.range]!;
     expect(card.measured, isTrue);
     expect(card.percent, isNull);
@@ -239,22 +252,22 @@ void main() {
     expect(card.remarks.join(), isNot(contains('oktavdan')));
     expect(card.caution, contains('genel yüzdeye katılmaz'));
     expect(n.overall, before.overall);
-    expect(JuryResult(steps, {8: range(48, 67)}).asked, 6);
+    expect(JuryResult(steps, {7: range(48, 67)}).asked, 6);
     _sound(n);
     Lang.en = true;
-    for (final words in _all(notes({8: range(48, 67)}))) {
+    for (final words in _all(notes({7: range(48, 67)}))) {
       expect(words, isNot(matches(RegExp('[ığşçöüİ]'))), reason: words);
     }
   });
 
   test('a width needs two notes in their own octave, from a microphone', () {
     for (final reading in [range(60, 60), range(48, 72, off: -12)]) {
-      final card = width({8: reading});
+      final card = width({7: reading});
       expect(card.measured, isFalse);
       expect(card.remarks.single, contains('en az iki ses'));
     }
     final drawn = range(48, 67, source: MeasurementSource.synthetic);
-    expect(width({8: drawn}).measured, isFalse);
+    expect(width({7: drawn}).measured, isFalse);
   });
   for (final en in [false, true]) {
     test('nothing measured gives no percentage and no praise, en=$en', () {
@@ -316,5 +329,101 @@ void main() {
       notes({4: claps}, repeats: 1).conduct.join(' '),
       contains('1 kez tekrar istedin'),
     );
+  });
+
+  PieceReading piece(int low, int high) => PieceReading(
+    source: _mic,
+    seconds: 30,
+    longestPhrase: 5,
+    pauses: const [],
+    low: low,
+    high: high,
+  );
+
+  test('the piece went further than the range only when it clearly did', () {
+    String said(int low, int high) => notes({
+      6: piece(low, high),
+      7: range(48, 67),
+    }).cards[JurySection.piece]!.remarks.join(' ');
+    // The same notes, sung a little too high or too low.
+    for (final (low, high) in [(48, 67), (47, 68), (50, 60)]) {
+      expect(said(low, high), isNot(contains('üstüne çıktın')));
+      expect(said(low, high), isNot(contains('altına indin')));
+    }
+    expect(said(48, 69), contains('(Sol4) üstüne çıktın'));
+    expect(said(48, 69), isNot(contains('altına indin')));
+    expect(said(46, 67), contains('(Do3) altına indin'));
+  });
+
+  JuryMark single(double off, {bool right = true}) => JuryMark(
+    source: _mic,
+    right: right ? 1 : 0,
+    wrong: right ? 0 : 1,
+    expected: 1,
+    asked: const [60],
+    given: [60 + off / 100],
+    tallies: [
+      JuryTally(
+        right ? JuryHit.right : JuryHit.wrong,
+        asked: 0,
+        given: 0,
+        off: off,
+      ),
+    ],
+  );
+
+  test('the tuning is spoken of after three right notes, not before', () {
+    String said(List<JuryMark> m) => notes({
+      for (final (i, one) in m.indexed) i: one,
+    }).cards[JurySection.singleTone]!.remarks.join(' ');
+    expect(said([single(2), single(4), single(-3)]), contains('Akordun temiz'));
+    expect(
+      said([single(-30), single(-25), single(-28)]),
+      contains('Doğru seslerin de hafifçe pes'),
+    );
+    final two = said([single(2), single(4), single(80, right: false)]);
+    expect(two, isNot(contains('Akordun')));
+    expect(two, isNot(contains('Doğru seslerin de')));
+  });
+
+  test('no praise for the tuning when most of the melody was wrong', () {
+    JuryNote said(int right) => notes({
+      3: JuryMark(
+        source: _mic,
+        right: right,
+        wrong: 7 - right,
+        expected: 7,
+        asked: const [60, 62, 64, 65, 67, 65, 64],
+        given: const [60, 62, 64, 65, 67, 65, 64],
+        tallies: [
+          for (var i = 0; i < 7; i++)
+            i < right
+                ? JuryTally(JuryHit.right, asked: i, given: i, off: 2)
+                : JuryTally(JuryHit.wrong, asked: i, given: i, off: 90),
+        ],
+      ),
+    }).cards[JurySection.melody]!;
+    expect(said(3).remarks.join(), isNot(contains('Akordun')));
+    expect(said(5).remarks.join(), contains('Akordun temiz'));
+  });
+
+  test('half a semitone off is told in cents, not as a semitone', () {
+    String said(double shift) => notes({
+      3: JuryMark(
+        source: _mic,
+        right: 0,
+        wrong: 5,
+        expected: 5,
+        shift: shift,
+        asked: const [60, 62, 64, 65, 67],
+        given: const [60, 62, 64, 65, 67],
+        tallies: [
+          for (var i = 0; i < 5; i++)
+            JuryTally(JuryHit.wrong, asked: i, given: i, off: 100 * shift),
+        ],
+      ),
+    }).cards[JurySection.melody]!.remarks.join(' ');
+    expect(said(-.55), contains('yaklaşık 55 sent pesten'));
+    expect(said(-.95), contains('yaklaşık yarım ses pesten'));
   });
 }

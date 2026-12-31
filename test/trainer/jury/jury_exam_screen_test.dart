@@ -13,6 +13,7 @@ import 'package:resonia/domain/lang.dart';
 import 'package:resonia/domain/models/measurement_provenance.dart';
 import 'package:resonia/trainer/app/scope.dart';
 import 'package:resonia/trainer/audio/trainer_audio.dart';
+import 'package:resonia/trainer/exam/exam_history.dart';
 import 'package:resonia/trainer/exam/jury/jury_exam_screen.dart';
 import 'package:resonia/trainer/exam/jury/jury_lines.dart';
 import 'package:resonia/trainer/exam/jury/jury_marks.dart';
@@ -180,7 +181,7 @@ void main() {
     fail('no summary');
   }
 
-  testWidgets('only what was asked is kept, no answer and no result', (
+  testWidgets('only what was asked is kept when nothing could be measured', (
     tester,
   ) async {
     await show(tester);
@@ -202,7 +203,7 @@ void main() {
       },
     );
     // Two of them for the vocal range: "that is my limit", up and down.
-    expect(open, 15);
+    expect(open, 14);
     expect(ear.isOpen, isFalse);
     expect(find.text('Sınavın bitti'), findsOneWidget);
     expect(key('jury_percent_note'), findsNothing);
@@ -331,17 +332,13 @@ void main() {
             ],
           ],
         ),
-        JuryTurn.singPiece || JuryTurn.singLower => const PieceReading(
+        JuryTurn.singPiece => const PieceReading(
           source: mic,
           seconds: 41.2,
           longestPhrase: 7.42,
           pauses: [.4, 1.3, .6],
-          heldNotes: 6,
-          wobbleCents: 17.6,
           low: 60,
           high: 67,
-          opening: [],
-          dynamicsDb: 11,
         ),
         _ => JuryMark(
           source: mic,
@@ -358,7 +355,7 @@ void main() {
     await sitThrough(tester);
     await tester.pump(const Duration(milliseconds: 100));
     // (100 + 44.4 + 50) / 3 = 64.8
-    expect(find.text('%65'), findsOneWidget);
+    expect(words('jury_summary'), '%65');
     expect(tester.getSemantics(key('jury_summary')).label, 'Başarı yüzde 65');
     for (final words in ['3/3 ses', '8/18 nota', '41 saniye']) {
       expect(find.text(words), findsOneWidget, reason: words);
@@ -386,8 +383,8 @@ void main() {
       'En güçlü bölümün tek ses (%100). Önce ezgi üzerinde çalış (%44).',
       'aşağıdaki oktavdan geldi; adı doğru, yeri değil.',
       'Duraksız en uzun söyleyişin 7,4 saniye; 3 durak var',
-      'Söylediğin aralık yaklaşık Do4–Sol4.',
-      'Eserinin notaları bilinmediği için yanlış nota ya da oktav söylenmez',
+      'en az Do4–Sol4 arasını',
+      'Eserinin notaları bilinmediği için yanlış nota söylenmez',
       'gerçek seslerle ve bir eğitimciyle henüz denetlenmedi',
     ]) {
       expect(find.textContaining(words), findsWidgets, reason: words);
@@ -411,7 +408,7 @@ void main() {
     );
     // The details unfold.
     for (final (label, inside) in [
-      ('Ölçümün ayrıntısı', 'Hafif–güçlü farkı'),
+      ('Ölçümün ayrıntısı', 'Güvenle ölçülen sesler'),
     ]) {
       await tester.ensureVisible(find.text(label));
       await tester.tap(find.text(label));
@@ -511,7 +508,70 @@ void main() {
     gate.complete();
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('%65'), findsOneWidget);
+    expect(words('jury_summary'), '%65');
+    // Kept when the last answer has been read, not before, and once.
+    expect(store.examResults.single.overall, 65);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('an exam without a percentage shows no older change as its own', (
+    tester,
+  ) async {
+    await show(tester);
+    for (final overall in [40, 60]) {
+      store.addExamResult(
+        ExamRecord(
+          at: DateTime(2026, 12, overall ~/ 10),
+          overall: overall,
+          singleTone: overall,
+          melody: overall,
+          rhythm: overall,
+        ),
+      );
+    }
+    await sitThrough(tester);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(store.examResults, hasLength(2));
+    expect(words('exam_progress_missing'), contains('listeye girmedi'));
+    expect(words('exam_progress_1'), '%60');
+    expect(key('exam_progress_change'), findsNothing);
+    expect(key('exam_progress_melody'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('every exam with a percentage joins the last three', (
+    tester,
+  ) async {
+    ExamRecord old(int day, int overall) => ExamRecord(
+      at: DateTime(2026, 12, day, 18, 5),
+      overall: overall,
+      singleTone: 67,
+      melody: 50,
+      rhythm: overall,
+    );
+    await show(tester, measure: slips, hears: heard);
+    for (final (day, overall) in [(1, 90), (2, 40), (3, 60)]) {
+      store.addExamResult(old(day, overall));
+    }
+    await sitThrough(tester);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect([for (final r in store.examResults) r.overall], [40, 60, 65]);
+    final saved = store.examResults.last;
+    expect((saved.singleTone, saved.melody, saved.rhythm), (100, 44, 50));
+    expect(words('exam_progress_0'), '%40');
+    expect(words('exam_progress_2'), '%65');
+    expect(words('exam_progress_change'), contains('5 puan arttı'));
+    expect(words('exam_progress_melody'), '%50 → %44, 6 puan azaldı');
+    expect(words('exam_progress_singleTone'), '%67 → %100, 33 puan arttı');
+    expect(key('exam_progress_missing'), findsNothing);
+    // The second sitting counts for itself.
+    await tap(tester, 'jury_over');
+    await until(tester, () => key('jury_mic_test').evaluate().isNotEmpty);
+    expect(store.examResults, hasLength(3));
+    await sitThrough(tester);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect([for (final r in store.examResults) r.overall], [60, 65, 65]);
+    expect(words('exam_progress_change'), contains('aynı'));
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -759,7 +819,6 @@ void main() {
         for (var i = 0; i < 9; i++) p,
         p, p, // the vocal range, up and down
         a, a, // the name of the piece, and the piece
-        p, // its start, lower
       ], reason: '$size');
       await tester.pumpWidget(const SizedBox());
     }

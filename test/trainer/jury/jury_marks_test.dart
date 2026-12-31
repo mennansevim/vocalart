@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:resonia/domain/models/measurement_provenance.dart';
 import 'package:resonia/trainer/exam/exam_pool.dart';
 import 'package:resonia/trainer/exam/jury/jury_marks.dart';
+import 'package:resonia/trainer/exam/jury/jury_measure.dart';
 import 'package:resonia/trainer/exam/jury/jury_steps.dart';
 import 'package:resonia/trainer/koro/range_ladder.dart';
 
@@ -84,8 +85,6 @@ void main() {
     expect(taskOf(JuryTurn.singRange).notes, hasLength(1));
     expect(taskOf(JuryTurn.clap).onsetsMs.first, 0);
     expect(taskOf(JuryTurn.singPiece).notes, isEmpty);
-    // Heard, to tell how much lower it was; its notes are unknown as well.
-    expect(taskOf(JuryTurn.singLower).notes, isEmpty);
     for (final turn in [JuryTurn.sayName, JuryTurn.sayPiece]) {
       expect(JuryTask.of(steps.firstWhere((s) => s.turn == turn)), isNull);
     }
@@ -333,16 +332,20 @@ void main() {
     piece as PieceReading;
     expect(piece.pauses, [closeTo(.6, .06)]);
     expect(piece.longestPhrase, closeTo(4.1, 0.25));
-    expect(piece.heldNotes, 6);
-    expect(piece.wobbleCents, lessThan(8));
+    expect(piece.held, hasLength(6));
+    expect(HeldHabit.of(piece.held, least: 3).even, isTrue);
     expect((piece.low, piece.high), (55, 67));
+    expect(piece.longestNote!.midi, 64);
+    expect(piece.longestNote!.seconds, closeTo(2, .2));
+    // Nothing was heard there, not even a breath.
+    expect(piece.longestSilence, closeTo(.6, .06));
 
     final wide = await read(
       JuryTurn.singPiece,
       _sing([(null, 1), (60, 6), (null, 1)], vibratoCents: 40),
     );
     // The swing is told apart from what else moves.
-    expect((wide as PieceReading).wobbleCents, lessThan(12));
+    expect((wide as PieceReading).held.single.wanderCents, lessThan(6));
     // Too little of it to say anything.
     expect(
       (await mark(
@@ -475,28 +478,10 @@ void main() {
       expect(noMelody.sections[JurySection.rhythm]!.ratio, 1);
     });
 
-    test('the lower start is not taken for the piece', () {
-      PieceReading sung(double seconds) => PieceReading(
-        source: mic,
-        seconds: seconds,
-        longestPhrase: 4,
-        pauses: const [],
-        heldNotes: 0,
-        low: 60,
-        high: 67,
-      );
-      int stepOf(JuryTurn turn) => steps.indexWhere((s) => s.turn == turn);
-      final r = JuryResult(steps, {
-        // Whatever was read first.
-        stepOf(JuryTurn.singLower): sung(6),
-        stepOf(JuryTurn.singPiece): sung(40),
-      });
-      expect((r.piece!.seconds, r.lower!.seconds), (40, 6));
+    test('a piece nobody heard says why', () {
       final silent = JuryResult(steps, {
-        stepOf(JuryTurn.singPiece): const JuryMark.none(
-          JuryMarkStatus.unheard,
-          mic,
-        ),
+        steps.indexWhere((s) => s.turn == JuryTurn.singPiece):
+            const JuryMark.none(JuryMarkStatus.unheard, mic),
       });
       expect(silent.piece, isNull);
       expect(silent.pieceProblem, JuryMarkStatus.unheard);

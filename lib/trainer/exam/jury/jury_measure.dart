@@ -360,10 +360,56 @@ List<SungNote> sungNotes(List<PitchPoint> track, {bool narrow = true}) {
   join();
   return !narrow
       ? notes
-      : [
+      : _withoutSlides([
           for (final s in notes)
             for (final part in _narrowSteps(s._points)) SungNote._of(part),
-        ];
+        ]);
+}
+
+/// Without the ways into and out of notes: whoever slides slowly from one
+/// note to the next, comes into a note from below or swings widely has not
+/// sung a note more. Such a piece is short, hangs on a longer one and never
+/// rests; a short note does rest, however quickly it goes by.
+List<SungNote> _withoutSlides(List<SungNote> notes) {
+  const longest = 0.25, touching = 0.05;
+  final out = [...notes];
+  for (var i = 0; i < out.length;) {
+    final s = out[i];
+    final before = i > 0 && s.from - out[i - 1].to < touching
+        ? out[i - 1]
+        : null;
+    final after = i + 1 < out.length && out[i + 1].from - s.to < touching
+        ? out[i + 1]
+        : null;
+    final beside = math.max(before?.seconds ?? 0, after?.seconds ?? 0);
+    if (s.seconds >= longest || beside < 1.5 * s.seconds || _rests(s)) {
+      i++;
+      continue;
+    }
+    if (before != null &&
+        after != null &&
+        (before.key - after.key).abs() <= 0.5) {
+      // It lay in the middle of one held note.
+      out.replaceRange(i - 1, i + 2, [
+        SungNote._of([...before._points, ...s._points, ...after._points]),
+      ]);
+    } else {
+      out.removeAt(i);
+    }
+    i = math.max(0, i - 1);
+  }
+  return out;
+}
+
+/// Whether the pitch stays where it is for a tenth of a second.
+bool _rests(SungNote s) {
+  const least = 10, width = 0.3;
+  final k = [for (final p in s._points) p.key!];
+  for (var a = 0; a + least <= k.length; a++) {
+    final part = k.sublist(a, a + least);
+    if (part.reduce(math.max) - part.reduce(math.min) <= width) return true;
+  }
+  return false;
 }
 
 /// How a note was begun and held.
@@ -373,8 +419,8 @@ class HeldNote {
     required this.entryCents,
     required this.entrySeconds,
     this.driftCents,
-    this.wobbleCents,
-    this.fadeDb,
+    this.wanderCents,
+    this.unrestCents,
     this.vibrato,
   });
   final double seconds;
@@ -385,11 +431,67 @@ class HeldNote {
   final double entrySeconds;
 
   /// Null for a note too short to say anything about holding it.
-  /// [driftCents]: how far it slid from start to end. [wobbleCents]: what
-  /// moves besides that and the vibrato. [fadeDb]: end against start.
+  /// [driftCents]: how far it slid from start to end. [wanderCents]: how
+  /// unsteady it was besides, in movements slower than any vibrato: a vibrato
+  /// that is no even one must not pass for an unsteady voice. [unrestCents]:
+  /// all of its movement, the vibrato included.
   final int? driftCents;
-  final double? wobbleCents, fadeDb;
+  final double? wanderCents, unrestCents;
   final ({double hz, double cents})? vibrato;
+}
+
+/// What is true of the held notes as a rule, not of one of them.
+class HeldHabit {
+  const HeldHabit._({
+    this.driftCents,
+    this.wanderCents,
+    this.vibrato,
+    this.even = false,
+  });
+
+  /// Each null unless three quarters of the long notes in [all] show it, and
+  /// nothing at all is said of fewer than [least].
+  static HeldHabit of(Iterable<HeldNote> all, {required int least}) {
+    final long = [
+      for (final h in all)
+        if (h.wanderCents != null) h,
+    ];
+    if (long.length < least) return const HeldHabit._();
+    bool most(bool Function(HeldNote) shows) =>
+        4 * long.where(shows).length >= 3 * long.length;
+    final drift = _median([for (final h in long) h.driftCents!.toDouble()]);
+    final swings = [for (final h in long) ?h.vibrato];
+    return HeldHabit._(
+      driftCents: most((h) => h.driftCents! * drift.sign >= _slides)
+          ? _round(drift)
+          : null,
+      wanderCents: most((h) => h.wanderCents! >= _wanders)
+          ? _median([for (final h in long) h.wanderCents!])
+          : null,
+      vibrato: most((h) => h.vibrato != null)
+          ? (
+              hz: _median([for (final v in swings) v.hz]),
+              cents: _median([for (final v in swings) v.cents]),
+            )
+          : null,
+      even: most(
+        (h) =>
+            h.driftCents!.abs() < _slides &&
+            h.wanderCents! <= _still &&
+            (h.vibrato != null || h.unrestCents! <= 1.5 * _still),
+      ),
+    );
+  }
+
+  /// Cents. Drafts awaiting an educator.
+  static const _slides = 20, _wanders = 22.0, _still = 10.0;
+
+  final int? driftCents;
+  final double? wanderCents;
+  final ({double hz, double cents})? vibrato;
+
+  /// They stay where they are, apart from a vibrato.
+  final bool even;
 }
 
 HeldNote heldNote(SungNote s, List<PitchPoint> track) {
@@ -416,7 +518,7 @@ HeldNote heldNote(SungNote s, List<PitchPoint> track) {
       if (p.time < s.to - 0.1) p,
   ];
   final seconds = inside.length * _step;
-  if (seconds < 0.6) {
+  if (seconds < 0.8) {
     return HeldNote(
       seconds: s.seconds,
       entryCents: entryCents,
@@ -434,9 +536,10 @@ HeldNote heldNote(SungNote s, List<PitchPoint> track) {
   final rest = [
     for (final p in inside) 100 * (p.key! - m - slope * (p.time - t0)),
   ];
-  // The strongest swing between 4 and 8 a second.
+  // The strongest swing about as fast as a vibrato. One at the very edge is
+  // the end of something slower or faster.
   var swing = 0.0, swingHz = 0.0;
-  for (var f = 4.0; f <= 8; f += 0.1) {
+  for (var f = 3.5; f <= 8.5; f += 0.1) {
     var c = 0.0, z = 0.0;
     for (final (i, p) in inside.indexed) {
       final w = 2 * math.pi * f * p.time;
@@ -449,11 +552,16 @@ HeldNote heldNote(SungNote s, List<PitchPoint> track) {
       swingHz = f;
     }
   }
+  // Averaged twice over a fifth of a second nothing is left of a vibrato; at
+  // the ends there is less to average.
+  List<double> calm(List<double> v) => [
+    for (var i = 0; i < v.length; i++) _mean(_cut(v, i - 10, i + 11)),
+  ];
+  final slow = _cut(calm(calm(rest)), 20, inside.length - 20);
   final power = _mean([for (final r in rest) r * r]);
   final share = power > 0 ? swing * swing / 2 / power : 0.0;
-  final swings = seconds >= 0.7 && swing >= 15 && share >= 0.5;
+  final swings = swingHz > 3.9 && swingHz < 8.1 && swing >= 15 && share >= 0.5;
   double sinc(double q) => math.sin(math.pi * q) / (math.pi * q);
-  final quarter = math.max(1, inside.length ~/ 4);
   return HeldNote(
     seconds: s.seconds,
     entryCents: entryCents,
@@ -463,12 +571,8 @@ HeldNote heldNote(SungNote s, List<PitchPoint> track) {
         // The window the pitch is read in flattens the swing a little.
         ? (hz: swingHz, cents: swing / sinc(swingHz * _window))
         : null,
-    wobbleCents: math.sqrt(
-      math.max(0, swings ? power - swing * swing / 2 : power),
-    ),
-    fadeDb:
-        _mean([for (final p in inside.skip(inside.length - quarter)) p.db]) -
-        _mean([for (final p in inside.take(quarter)) p.db]),
+    wanderCents: math.sqrt(_mean([for (final r in slow) r * r])),
+    unrestCents: math.sqrt(power),
   );
 }
 
@@ -584,17 +688,6 @@ double? shiftOf(List<double> asked, List<double> given) {
       : null;
 }
 
-/// How many semitones a second start of the same piece lies from the first;
-/// null when it was not the same start.
-double? startShift(List<double> first, List<double> second) {
-  final n = [8, first.length, second.length].reduce(math.min);
-  if (n < 4) return null;
-  final a = first.sublist(0, n), b = second.sublist(0, n);
-  if (shiftOf(a, b) case final shift?) return shift;
-  final right = alignNotes(a, b).where((t) => t.hit == JuryHit.right).length;
-  return right >= math.max(3, (n * 0.8).ceil()) ? 0 : null;
-}
-
 /// Whether the claps have so little to do with the rhythm that the jury asks
 /// for it again. It never touches the mark. Looks at how many claps fall on
 /// a beat at the best speed and start: a missed or an extra clap, or another
@@ -649,14 +742,20 @@ bool unrelatedClaps(List<int> beats, List<double> claps) {
   return best;
 }
 
-/// Whether the tuning slid through a piece nobody accompanied, in cents. Its
-/// notes are unknown, so only their place inside a semitone is followed.
-/// Null when they do not share one tuning (makam, half-spoken singing).
-int? tuningDrift(List<SungNote> notes) {
-  const group = 8;
-  if (notes.length < 16) return null;
+/// Whether the tuning of a piece nobody accompanied slid, in cents.
+typedef TuningDrift = ({int cents, bool moved});
+
+/// Compares notes with themselves: how the same degrees of the scale lie in
+/// the first and in the last third of the piece. What a singer does to one
+/// degree, or a makam asks of it, is the same in both and falls away. Null
+/// unless it is certain beyond the scatter of the notes that the tuning moved
+/// (by 30 cents or more), or that it did not (by 20 at most).
+TuningDrift? tuningDrift(List<SungNote> notes) {
+  const group = 8, moved = 30.0, kept = 20.0;
+  if (notes.length < 2 * group) return null;
+  // Where the semitones lie around each note, followed through the piece.
   final places = <double>[];
-  for (var i = 0; i + group <= notes.length; i += 2) {
+  for (var i = 0; i + group <= notes.length; i++) {
     var c = 0.0, s = 0.0, t = 0.0;
     for (final q in notes.skip(i).take(group)) {
       final w = math.min(1.0, q.seconds);
@@ -664,17 +763,44 @@ int? tuningDrift(List<SungNote> notes) {
       s += w * math.sin(2 * math.pi * q.key);
       t += w;
     }
+    // They share no tuning: half-spoken singing, quarter tones.
     if (math.sqrt(c * c + s * s) / t < 0.7) return null;
-    places.add(math.atan2(s, c) / (2 * math.pi));
+    var place = math.atan2(s, c) / (2 * math.pi);
+    if (places.isNotEmpty) {
+      place += _round(places.last - place);
+      if ((place - places.last).abs() > 0.3) return null;
+    }
+    places.add(place);
   }
-  var total = 0.0;
-  for (var i = 1; i < places.length; i++) {
-    var f = places[i] - places[i - 1];
-    f -= _round(f);
-    if (f.abs() > 0.3) return null;
-    total += f;
+  final third = notes.length ~/ 3;
+  final early = <int, List<double>>{}, late = <int, List<double>>{};
+  for (final (i, q) in notes.indexed) {
+    final into = i < third
+        ? early
+        : i >= notes.length - third
+        ? late
+        : null;
+    if (into == null) continue;
+    final place = places[(i - group ~/ 2).clamp(0, places.length - 1)];
+    into.putIfAbsent(_round(q.key - place), () => []).add(q.key);
   }
-  return _round(100 * total);
+  final off = [
+    for (final MapEntry(:key, :value) in early.entries)
+      if (late[key] case final after?) 100 * (_mean(after) - _mean(value)),
+  ];
+  if (off.length < 3) return null;
+  final mean = _mean(off);
+  final spread = math.sqrt(
+    off.fold(0.0, (a, x) => a + (x - mean) * (x - mean)) / (off.length - 1),
+  );
+  // Few degrees may agree by chance: never surer than this.
+  final error = 2.5 * math.max(8, spread) / math.sqrt(off.length);
+  if (mean.abs() >= moved && mean.abs() - error >= moved / 2) {
+    return (cents: _round(mean), moved: true);
+  }
+  return mean.abs() + error <= kept
+      ? (cents: _round(mean), moved: false)
+      : null;
 }
 
 /// Whether anything was heard at all in a turn: clearly louder than the room

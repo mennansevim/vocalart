@@ -28,7 +28,9 @@ enum Juror {
 /// clips speak Turkish. [clip] names the film in `assets/jury`.
 ///
 /// P11–P13 wait for the two, three and four-note piano recordings. P09 ("a
-/// semitone higher") belonged to the five-note exercise the exam had before.
+/// semitone higher") belonged to the five-note exercise the exam had before,
+/// P10 ("once more, lower") and A09 (a second thank-you) to the lower start
+/// after the piece, taken out on 2026-12-31.
 enum JuryLine {
   a01(
     'A01-karsilama',
@@ -75,7 +77,6 @@ enum JuryLine {
     'Teşekkür ederiz! Burada durabiliriz, bu kadarı yeterli.',
     'Thank you! We can stop here, that is enough.',
   ),
-  a09('A09-eser-bitti', 'Çok teşekkür ederiz!', 'Thank you very much!'),
   a10(
     'A10-kapanis',
     'Ve bitti! Bizimle olduğun için çok teşekkürler. Geçmiş olsun, kendine iyi bak!',
@@ -133,11 +134,6 @@ enum JuryLine {
     'P16-ekranda-gor',
     'Söylediğin notayı ekranda göreceksin. Zorlandığın yerde dur, kendini zorlama.',
     'You will see the note you sing on the screen. Stop where it gets hard, do not strain.',
-  ),
-  p10(
-    'P10-daha-pesten',
-    'Eserinin başını bir de daha pesten söyler misin? Sana rahat gelen yerden başlayabilirsin.',
-    'Would you sing the start of your piece once more, lower? You can begin where it is comfortable for you.',
   ),
 
   /// Said when the claps had nothing to do with the rhythm.
