@@ -43,11 +43,18 @@ class ChoirLab {
 
   Future<void> close() => tmp.delete(recursive: true);
 
-  Future<ChoirStore> phone(String user, {bool synced = true}) async {
+  Future<ChoirStore> phone(
+    String user, {
+    bool synced = true,
+    Future<void> Function()? beforeMediaRoot,
+  }) async {
     final root = await Directory('${tmp.path}/$user').create();
     final store = ChoirStore(
       persistence: roots[user] ??= MemoryChoirPersistence(),
-      mediaRoot: () async => root,
+      mediaRoot: () async {
+        await beforeMediaRoot?.call();
+        return root;
+      },
       clock: () => server.now,
     );
     store.remote = remotes[user] = FakeChoirRemote(

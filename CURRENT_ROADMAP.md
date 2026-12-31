@@ -1,5 +1,9 @@
 # Resonia — Current Roadmap
 
+**2026-12-31 — KORO-DORTSES-01 saklama sırasında geri dönüş:** Dört
+ses önizlemesi, yerel kayıt saklanırken geri çıkmayı engeller.
+Başarıyla saklanan kayıt parti listesine döner. Cihaz kabulü açık.
+
 **2026-12-31 — 1.0.78 (78) TestFlight'a yüklendi:** Ses genişliğinin inişi başlangıç notasından. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 
 **2026-12-31 — SINAV-JURI-01 iniş başlangıç notasından başlıyor (TestFlight 1.0.78'de):** Jüri sınavında ses genişliği, çıkıştan sonra başlangıç notasına dönüp oradan iner; ses aralığı testi değişmedi. Telefon denemesi açık.
@@ -10,6 +14,10 @@
 yolun çizgisi, jürinin yüzünü kapatmayan ince bir şeritte. Yüzde ses aralığı testinin kuralından gelir (60 ve üstü = tutulan nota), başka oktav %0 görünür;
 sonuç bundan değil, ayrı ölçümden yazılır. Bölüm artık sesli ve videolu bir açıklamayla başlıyor (P14, P15, P16; yaklaşık 21 sn). **Açık:** üç yeni klibin
 kulakla onayı, gerçek ses ve telefonda akıcılık, eğitimci.
+
+**2026-12-31 — KORO-DORTSES-01 çıkış sorgusu hatası:** Dört ses
+önizlemesi, ses yolu sorgusu hata verirse bunu kulaklık onayıyla
+aşılabilen “bilinmiyor” durumundan ayırır. Fiziksel cihaz kabulü açık.
 
 **2026-12-31 — 1.0.76 (76) TestFlight'a yüklendi:** Jüri sınavının sırası açılıştaki anlatımla aynı. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 

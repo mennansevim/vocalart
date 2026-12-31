@@ -80,6 +80,7 @@ void main() {
   VoidCallback? onPermission;
   Completer<AudioRouteSnapshot>? stalledRoute;
   Completer<bool>? stalledPermission;
+  Completer<void>? stalledStorage;
 
   Int16List voice(
     ChoirPart part, {
@@ -106,9 +107,13 @@ void main() {
     onPermission = null;
     stalledRoute = null;
     stalledPermission = null;
+    stalledStorage = null;
     lab = await ChoirLab.open();
     lab.work.migrated = true;
-    store = await lab.phone('sef');
+    store = await lab.phone(
+      'sef',
+      beforeMediaRoot: () async => stalledStorage?.future,
+    );
     final f = File('${lab.tmp.path}/gloria.mid')
       ..writeAsBytesSync(breathingSatb());
     final midi = await store.addMidi(
@@ -248,7 +253,15 @@ void main() {
     expect(find.semantics.byLabel('Ölçü 3: 1/2 doğru'), findsOne);
     expect(find.semantics.byLabel('Kaydını dinle'), findsOne);
 
+    final pending = stalledStorage = Completer<void>();
     await tap(tester, 'quartet_keep');
+    expect(tester.widget<BigButton>(key('quartet_keep')).busy, isTrue);
+    final nav = tester.state<NavigatorState>(find.byType(Navigator));
+    expect(await nav.maybePop(), isTrue, reason: 'back is consumed');
+    await tester.pump();
+    expect(key('quartet_keep'), findsOneWidget);
+    stalledStorage = null;
+    pending.complete();
     await wait(tester, find.text('%89 nota uyumu · deneme'));
     expect(find.text('MIDI'), findsNWidgets(3));
     expect(find.text('Alto kaydını al'), findsOneWidget);

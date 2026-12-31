@@ -24,6 +24,7 @@ class FakeCapture implements TakeCapture {
   Completer<void>? stopGate;
   int routeReads = 0;
   int? stallRouteRead;
+  int? failRouteRead;
   final stalledRoute = Completer<AudioRouteSnapshot>();
 
   /// What the mic "heard", written on stop like a real recorder.
@@ -36,8 +37,12 @@ class FakeCapture implements TakeCapture {
   @override
   Future<bool> requestPermission() async => true;
   @override
-  Future<AudioRouteSnapshot> route() async =>
-      ++routeReads == stallRouteRead ? stalledRoute.future : currentRoute;
+  Future<AudioRouteSnapshot> route() async {
+    final read = ++routeReads;
+    if (read == failRouteRead) throw StateError('route failed');
+    return read == stallRouteRead ? stalledRoute.future : currentRoute;
+  }
+
   @override
   Future<int> start({
     required String vocalPath,
@@ -112,6 +117,34 @@ void main() {
       await pumpEventQueue();
       expect(take.phase, TakePhase.interrupted);
     });
+  }
+
+  for (final failAt in [1, 2, 3]) {
+    test(
+      'quartet rejects failed route read on unknown route ($failAt)',
+      () async {
+        capture.failRouteRead = failAt;
+        final take = TakeController(
+          capture: capture,
+          workDirectory: dir,
+          maxSeconds: 600,
+          render: () async => part(),
+          expectedRoute: capture.currentRoute,
+        );
+        addTearDown(take.dispose);
+        await take.begin();
+        if (failAt == 3) {
+          expect(take.phase, TakePhase.recording);
+          await take.finish();
+          expect(await File(capture.vocalPath!).exists(), isFalse);
+        }
+        expect(take.phase, TakePhase.interrupted);
+        expect(take.dryVoice, isNull);
+        expect(capture.started, failAt == 1 ? 0 : 1);
+        expect(capture.cancelled, failAt == 2 ? 1 : 0);
+        expect(capture.stopped, failAt == 3 ? 1 : 0);
+      },
+    );
   }
 
   for (final reportsInterruption in [false, true]) {

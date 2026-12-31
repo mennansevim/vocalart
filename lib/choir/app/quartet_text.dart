@@ -14,9 +14,9 @@ extension QuartetText on CT {
     'Aynı telefona sırayla söyleyin, sonra birlikte dinleyin',
     'Sing into one phone in turn, then listen together',
   );
-  String get quartetRouteTimedOut => _(
-    'Ses çıkışı kontrolü yanıt vermedi. Kulaklığı kontrol edip tekrar dene.',
-    'The audio output check did not respond. Check your headphones and try again.',
+  String get quartetRouteCheckFailed => _(
+    'Ses çıkışı kontrol edilemedi. Kulaklığı kontrol edip tekrar dene.',
+    'Could not check the audio output. Check your headphones and try again.',
   );
 
   // Setting up

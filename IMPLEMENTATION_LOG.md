@@ -1,5 +1,15 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-31 — KORO-DORTSES-01 saklama bitmeden geri çıkma
+
+- Yerel ses kopyası ve oturum bilgisi yazılırken Geri engellenir.
+  Yinelenen saklama çağrısı alınmaz; geç tamamlanan işlem başka
+  bir ekranı kapatmaz. Başarıyla bitince parti listesi güncellenir.
+- Widget testinde depolama bekletilip Geri denendi, sonra saklama
+  tamamlanıp liste doğrulandı. 25 hedefli test geçti; biçim ve statik analiz temiz.
+  Fiziksel cihazda geri hareketi ve eğitimci kabulü açık; yayın
+  bayrağı değişmedi.
+
 ## 2026-12-31 · 1.0.78 (78) TestFlight'a yüklendi
 
 - Kullanıcı "testler bitince commitle, TestFlight'a yükle" dedi. Kaynak: `deneme-bugun-ustte` `48c48e9` + yalnız sürüm artışı, ayrı temiz kopyada derlendi.
@@ -49,6 +59,16 @@
 - Kliplerden önceki tam test: 3941 geçti, 17 atlandı, 1 düştü (`range_ladder_test`, paylaşım kartı, bilgisayar yük altındayken); dosya tek başına üç koşuda 22/22 geçti.
   Biçim ve analiz temiz.
 - Sınır: çizilmiş perdeyle ve test ortamında çizilen ekranlarla denendi; gerçek ses, telefon, Android ve eğitimci açık.
+
+## 2026-12-31 — KORO-DORTSES-01 başarısız çıkış sorgusunu reddet
+
+- Dört ses önizlemesi, başarısız ses yolu sorgusunu doğrulanmış bir
+  “bilinmiyor” yanıtı saymaz. Ön kontrolde yeniden deneme sunulur;
+  kayıt açılışında ve kapanışında güvenli iptal yolu kullanılır.
+  Başarılı “bilinmiyor” yanıtında kulaklık onayı kuralı değişmedi.
+- Açılış öncesi, sonrası ve kapanış sonrası üç yeni sahte hata testi
+  dahil 34 hedefli test, biçim ve statik analiz geçti. Telefon ve eğitimci
+  kabulü açık; yayın bayrağı değişmedi.
 
 ## 2026-12-31 · 1.0.76 (76) TestFlight'a yüklendi
 

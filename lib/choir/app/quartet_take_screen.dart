@@ -46,7 +46,7 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
   TakeController? _take;
   Directory? _dir;
   RouteAdvice? _route;
-  var _routeTimedOut = false;
+  var _routeCheckFailed = false;
   var _checkingRoute = false;
   var _headphonesConfirmed = false;
   var _denied = false;
@@ -136,15 +136,13 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
     AudioRouteSnapshot? route;
     try {
       route = await _capture.route().timeout(const Duration(seconds: 2));
-    } on TimeoutException {
-      // A stalled check is not an unknown route the singer can confirm.
     } catch (_) {
-      route = const AudioRouteSnapshot.unknown();
+      // A failed check is not an unknown route the singer can confirm.
     }
     if (mounted) {
       setState(() {
         _checkingRoute = false;
-        _routeTimedOut = route == null;
+        _routeCheckFailed = route == null;
         _route = route == null ? null : adviseRoute(route);
       });
     }
@@ -268,9 +266,11 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
   }
 
   Future<void> _keep() async {
+    if (_keeping) return;
     final scope = ChoirScope.read(context);
     final text = CT.of(context);
     final nav = Navigator.of(context);
+    final route = ModalRoute.of(context);
     final take = _take!;
     final dry = take.dryVoice!;
     setState(() => _keeping = true);
@@ -287,7 +287,12 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
           score: _score,
         ),
       );
-      nav.pop(next);
+      if (!mounted) return;
+      if (route?.isCurrent == true) {
+        nav.pop(next);
+      } else {
+        setState(() => _keeping = false);
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _keeping = false);
@@ -304,9 +309,12 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
     final phase = take?.phase ?? TakePhase.idle;
     // Nobody touches the phone while singing, and a dark screen would end
     // the take.
-    return ScreenAwake(
-      on: phase == TakePhase.preparing || phase == TakePhase.recording,
-      child: _page(text, take, phase),
+    return PopScope<QuartetSession>(
+      canPop: !_keeping,
+      child: ScreenAwake(
+        on: phase == TakePhase.preparing || phase == TakePhase.recording,
+        child: _page(text, take, phase),
+      ),
     );
   }
 
@@ -407,7 +415,7 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
   Widget _setup(CT text, TakePhase phase) {
     final advice = _route;
     final notices = [
-      if (_routeTimedOut) text.quartetRouteTimedOut,
+      if (_routeCheckFailed) text.quartetRouteCheckFailed,
       if (_startInterrupted || phase == TakePhase.interrupted) text.interrupted,
       if (phase == TakePhase.failed)
         _cleanupFailed ? text.quartetCleanupFailed : text.takeFailed,
@@ -450,7 +458,7 @@ class _QuartetTakeScreenState extends State<QuartetTakeScreen>
               child: Text(text.headphonesOn),
             ),
           ),
-        if (advice == RouteAdvice.speaker || _routeTimedOut)
+        if (advice == RouteAdvice.speaker || _routeCheckFailed)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: OutlinedButton.icon(

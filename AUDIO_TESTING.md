@@ -2,10 +2,21 @@
 
 **Güncelleme:** 2026-10-11. Bu dosya uygulanmış altyapıyı ve henüz uygulanmamış cihaz işlerini ayırır.
 
+**2026-12-31 — KORO-DORTSES-01 saklama sırasında geri:** Yerel
+saklamayı geciktir, Geri'ye bas. Kayıt ekranı açık kalmalı; saklama
+bittiğinde yalnız parti listesine dönmeli. Sahte gecikme kullanıldı;
+telefonda sistem geri hareketi ve cihaz depolaması sınanmadı.
+
 **2026-12-31 — SINAV-JURI-01 canlı nota ve ilerleyiş:** Gerçek telefonda ses genişliği bölümü: (1) ekrandaki nota söylediğin nota mı, yüzde
 ses kayınca gecikmeden değişiyor mu; (2) bir oktav aşağıdan söyle, %0 ve "ince oktavda" yazmalı; (3) susunca ve odada gürültü varken sayı
 görünmemeli; (4) jürinin videosu ve dalga bu sırada takılmamalı; (5) övgü, sesin bitiminden kabaca yarım saniye sonra başlamalı;
 (6) bölümün başındaki üç açıklamada (P14, P15, P16) söz anlaşılır, ağız sesle uyumlu ve düzey öteki sözlerle aynı olmalı.
+
+**2026-12-31 — KORO-DORTSES-01 çıkış sorgusu hatası:** Bilinmeyen
+bir ses yoluyla başla ve sahte sorguyu sırayla kayıt açılmadan,
+açıldıktan sonra ve durdurulduktan sonra hataya düşür. İlki kaydı
+açmamalı, ikincisi iptal etmeli, üçüncüsü WAV'ı silip incelemeyi
+engellemeli. Gerçek telefon ve kulaklık denemesi açık.
 
 **2026-12-30 — KORO-DORTSES-01 saklama hatası:** Yerel testte WAV
 kopyalandıktan sonra oturum yazımı engellendi. Önceki kayıt korunmalı,

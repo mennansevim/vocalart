@@ -201,12 +201,10 @@ class TakeController extends ChangeNotifier {
     AudioRouteSnapshot actual;
     try {
       actual = await capture.route().timeout(_routeDeadline);
-    } on TimeoutException {
-      // A stalled probe cannot verify continuity, even if the initial
+    } catch (_) {
+      // A failed probe cannot verify continuity, even if the initial
       // route was unknown. In particular, do not hold the microphone open.
       return false;
-    } catch (_) {
-      actual = const AudioRouteSnapshot.unknown();
     }
     return actual.signature == expected.signature;
   }
