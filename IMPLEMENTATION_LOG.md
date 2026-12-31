@@ -1,5 +1,13 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-31 — SINAV-JURI-01 iniş başlangıç notasından başlıyor
+
+- Kullanıcı isteği; P15 "aynı notaya dönüp" diyordu, iniş ise bir altındaki notadan başlıyordu. `RangeLadder.start(downFromStart: true)` yalnız jüri
+  sınavında kullanılır; ses aralığı testinin merdiveni aynı.
+- Başlangıç notası, çıkış onu geçtiyse yeniden sorulur. Hiç tutturulmadıysa ya da az önce söylenen nota oysa bir altından devam edilir. Yeniden sorulduğunda
+  iki kez kaçarsa iniş bitmez: o nota çıkışta tutturulmuştu, sesin kalın ucu değildir. Yeni nota sayılmaz, övgü almaz; sonuç hesabı değişmedi.
+- Jüri ve ses aralığı testleri 318 geçti, 1 atlandı. Yalnız bu değişikliği içeren temiz kopyada tam test: 3940 geçti, 17 atlandı, düşen yok (1.0.77'de yük altında düşen beş test dahil). TestFlight'ta değil; telefon ve gerçek ses açık.
+
 ## 2026-12-31 · 1.0.77 (77) TestFlight'a yüklendi
 
 - Kullanıcı "testler bitince commitle, TestFlight'a yükle" dedi. Kaynak: `deneme-bugun-ustte` `cd2824c` + yalnız sürüm artışı, ayrı temiz kopyada derlendi.

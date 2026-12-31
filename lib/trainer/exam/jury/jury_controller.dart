@@ -987,6 +987,8 @@ class JuryController extends ChangeNotifier {
     }
     final before = _ladder ??= RangeLadder.start(
       step.sound!.events.single.midiNotes.single,
+      // As the jury says it: back to the same note, and then down.
+      downFromStart: true,
     );
     // Without a microphone there is nothing to climb on.
     if (!_micAllowed) {

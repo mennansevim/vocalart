@@ -139,6 +139,7 @@ class RangeAttempt {
 class RangeLadder {
   const RangeLadder._({
     required this.startIndex,
+    required this.downFromStart,
     required this.index,
     required this.direction,
     required this.attempt,
@@ -147,11 +148,14 @@ class RangeLadder {
     required this.done,
   });
 
-  factory RangeLadder.start(int startMidi) {
+  /// With [downFromStart] the way down asks the start note again before it
+  /// goes below it.
+  factory RangeLadder.start(int startMidi, {bool downFromStart = false}) {
     final i = rangeLadderNotes.indexOf(startMidi);
     final start = i < 0 ? rangeLadderNotes.indexOf(neutralStartMidi) : i;
     return RangeLadder._(
       startIndex: start,
+      downFromStart: downFromStart,
       index: start,
       direction: RangeDirection.up,
       attempt: 1,
@@ -162,6 +166,7 @@ class RangeLadder {
   }
 
   final int startIndex;
+  final bool downFromStart;
   final int index;
   final RangeDirection direction;
 
@@ -183,6 +188,7 @@ class RangeLadder {
     bool? done,
   }) => RangeLadder._(
     startIndex: startIndex,
+    downFromStart: downFromStart,
     index: index ?? this.index,
     direction: direction ?? this.direction,
     attempt: attempt ?? this.attempt,
@@ -221,6 +227,10 @@ class RangeLadder {
     if (attempt < rangeAttemptsPerNote) {
       return _copy(log: log, attempt: attempt + 1);
     }
+    // The start asked again was reached before: it is not the lowest note.
+    if (direction == RangeDirection.down && index == startIndex) {
+      return _copy(log: log, index: index - 1, attempt: 1);
+    }
     return _copy(log: log)._switchOrFinish();
   }
 
@@ -229,9 +239,12 @@ class RangeLadder {
 
   RangeLadder _switchOrFinish() {
     if (direction == RangeDirection.up && startIndex > 0) {
+      // Only when the voice went past it; never twice in a row.
+      final again =
+          downFromStart && log.isNotEmpty && log.last.targetMidi != startMidi;
       return _copy(
         direction: RangeDirection.down,
-        index: startIndex - 1,
+        index: again ? startIndex : startIndex - 1,
         attempt: 1,
       );
     }

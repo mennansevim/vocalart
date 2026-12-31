@@ -16,7 +16,9 @@ import 'package:resonia/trainer/exam/jury/jury_marks.dart';
 import 'package:resonia/trainer/exam/jury/jury_measure.dart'
     show JuryHit, JuryTally;
 import 'package:resonia/trainer/exam/jury/jury_steps.dart';
-import 'package:resonia/trainer/koro/range_ladder.dart' show rangeLadderNotes;
+import 'package:resonia/trainer/domain/music.dart' show midiToHz;
+import 'package:resonia/trainer/koro/range_ladder.dart'
+    show RangeDirection, RangeLadder, rangeLadderNotes;
 
 import '../../support/fake_clip_player.dart';
 import 'jury_fakes.dart';
@@ -1573,7 +1575,7 @@ void main() {
         ];
         final down = [
           for (final n in rangeLadderNotes.reversed)
-            if (n < start && n >= 48) n,
+            if (n <= start && n >= 48) n,
         ];
         expect(asked, [...up, 69, 69, ...down, 47, 47]);
         final reading = r.jury.readings.values.last as RangeReading;
@@ -1585,9 +1587,32 @@ void main() {
         final said = r.said.sublist(before);
         expect(said.removeLast(), JuryLine.a05);
         expect(said, everyElement(isIn(JuryLine.praises)));
-        expect(said, hasLength(((up.length + down.length) / 4).ceil()));
+        // The start sung again is no new note and earns no word.
+        expect(said, hasLength(((up.length + down.length - 1) / 4).ceil()));
         expect(r.jury.unheard, 0);
       });
+    });
+
+    test('the way down begins at the start note', () {
+      RangeLadder sing(RangeLadder l, int? midi) =>
+          l.record(midi == null ? null : midiToHz(midi));
+      final start = RangeLadder.start(60, downFromStart: true);
+      // Past the start: back to it, and a miss there is not the lowest note.
+      var l = sing(start, 60);
+      expect(l.currentMidi, 62);
+      l = sing(sing(l, null), null);
+      expect((l.currentMidi, l.direction), (60, RangeDirection.down));
+      expect(sing(l, 60).currentMidi, 59);
+      l = sing(sing(l, null), null);
+      expect((l.currentMidi, l.done), (59, false));
+      expect(sing(sing(l, null), null).done, isTrue);
+      // Never reached, or only just sung: straight to the one below.
+      expect(sing(sing(start, null), null).currentMidi, 59);
+      expect(sing(start, 60).skipDirection().currentMidi, 59);
+      // The range test of its own goes on as before.
+      l = sing(RangeLadder.start(60), 60);
+      expect(l.skipDirection().currentMidi, 59);
+      expect(sing(sing(l, null), null).currentMidi, 59);
     });
 
     test('it begins at a note that was just sung right', () {

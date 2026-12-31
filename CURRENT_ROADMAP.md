@@ -1,5 +1,7 @@
 # Resonia — Current Roadmap
 
+**2026-12-31 — SINAV-JURI-01 iniş başlangıç notasından başlıyor (kodlandı, TestFlight'ta değil):** Jüri sınavında ses genişliği, çıkıştan sonra başlangıç notasına dönüp oradan iner; ses aralığı testi değişmedi. Telefon denemesi açık.
+
 **2026-12-31 — 1.0.77 (77) TestFlight'a yüklendi:** Ses genişliğinde sesli açıklama, canlı nota, uyum yüzdesi ve ilerleyiş. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 
 **2026-12-31 — SINAV-JURI-01 ses genişliğinde canlı nota ve ilerleyiş (TestFlight 1.0.77'de):** Söylenen nota, hedefe uyum yüzdesi ve çıkılan

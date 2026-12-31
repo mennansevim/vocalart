@@ -235,7 +235,7 @@ dikey, kamera sabit). MCP'ye bağlı hesap değişti: 40.000 kredi, 10 yarı fiy
 - P16: "Söylediğin notayı ekranda göreceksin. Zorlandığın yerde dur, kendini zorlama."
 - P15'in ilk hâli "Önce inceye çıkacağız, sonra kalına ineceğiz. …" idi; kullanıcı aynı gün beğenmedi. Yeni cümle ayrıca üretildi (`indirilen3/P15-yeni.mp4`,
   7,96 sn, ses 110 + video 2.424 kredi, 1. okunuş); P16 eski klibin 3,24. saniyeden sonrasıdır (5,2 sn, +0,7 dB, kredi harcanmadı). İnişte başlangıç
-  notası yeniden sorulmaz, bir altındaki notadan başlanır. Ekrandaki yön yazıları da "Adım adım yukarı çıkıyoruz" ve "Şimdi adım adım aşağı" oldu.
+  notası yeniden sorulmuyordu; kullanıcının isteğiyle 2026-12-31'den sonra iniş de o notadan başlar (hiç tutturulmadıysa bir altından). Ekrandaki yön yazıları da "Adım adım yukarı çıkıyoruz" ve "Şimdi adım adım aşağı" oldu.
 - Kullanıcının Chrome'undaki hesapta üretildi (Creator, 131.000 kredi); `rWQESASKXUvPDban22pt` akışı o hesaptan açılmıyor, portre (`klipler/P.png`) yeniden
   yüklendi. Ses eleven_v4, Türkçe, ikişer okunuş (231 kredi); birinciler duraklama ölçümüyle seçildi, kulakla değil. Başa 0,2, sona 0,14 ve 0,22 sn sessizlik
   eklendi, −18,9 LUFS'a getirildi. Video HeyGen Avatar 6 Turbo 1080×1920, sakin hareket istemi: P14 7,96 sn (2.424 kredi), P15 8,44 sn (2.727 kredi).
