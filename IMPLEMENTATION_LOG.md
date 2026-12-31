@@ -1,5 +1,18 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-31 · 1.0.79 (79) TestFlight'a yüklendi
+
+- Kullanıcı piyano notaları bitince 1.0.79 olarak yüklenmesini, koro düzeltmesinin de eklenmesini istedi. Kaynak: `deneme-bugun-ustte` `60a4b56` + yalnız sürüm artışı,
+  ayrı temiz kopyada derlendi.
+- 1.0.78'den sonra gelen: Salamander piyano notaları (AUDIO-PIANO-02) ve koro düzeltmesi (KORO-DORTSES-01, aşağıda). Dört ses özelliği yayın derlemesinde
+  kapalı; koro düzeltmesinden yalnız ortak kayıt denetleyicisindeki ses yolu kontrolü yayında çalışır.
+- Bu içerikle tam test, yük altında: 3943 geçti, 17 atlandı, 3 düştü (`online_work_test` geçici klasör silme, `works_screens_test` zaman aşımı,
+  `range_ladder_test` "play-and-listen run saves…"). Üç dosya aynı içerikle 5 koşuda 5 kez geçti; `range_ladder_test` 1.0.78'de de 5 koşunun birinde aynı yerde
+  düştü, yani bu değişikliklerden önce de kırılgandı. Biçim ve analiz temiz.
+- `verify_ios_ipa.py` geçti; 43 jüri dosyası ve 25 piyano dosyası kaynakla aynı. `Vocalart.ipa` 84678465 bayt, SHA-256
+  `98f87b96946a069de9aca8000fc6877769d3636e8dff0a35a6eb9e8955e71c3c`; arşiviyle `build/ios/ipa-1.0.79+79/`. Geçici define dosyası silindi.
+- 18:34'te "Upload succeeded"; App Store Connect'te işleniyor. App Store incelemesine gönderilmedi; fiziksel cihaz denemesi açık.
+
 ## 2026-12-31 — KORO-DORTSES-01 saklama bitmeden geri çıkma
 
 - Yerel ses kopyası ve oturum bilgisi yazılırken Geri engellenir.
