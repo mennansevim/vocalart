@@ -29,6 +29,7 @@ import 'package:resonia/trainer/ranking/daily_challenge_view.dart';
 import 'package:resonia/trainer/domain/trainers.dart';
 import 'package:resonia/trainer/home/daily_route.dart';
 import 'package:resonia/trainer/home/home_shell.dart';
+import 'package:resonia/trainer/home/today_facts.dart';
 import 'package:resonia/trainer/learn/lesson_flow.dart';
 import 'package:resonia/trainer/learn/listen_choice_screen.dart';
 import 'package:resonia/trainer/prepare/breath_screen.dart';
@@ -334,6 +335,9 @@ CheckMark? _check(TrainerStore s, PackageLevel level, {List<bool>? clean}) =>
         _resultFor(p.task, clean: clean?[i] ?? true),
     ]);
 
+Finder _textIn(String key) =>
+    find.descendant(of: find.byKey(Key(key)), matching: find.byType(Text));
+
 void main() {
   group('Müziğe Başlangıç content', () {
     test('two levels of five practice steps and one check, stable ids', () {
@@ -584,6 +588,7 @@ void main() {
       expect(c.failedParts.single.task.skill, PackageSkill.beat);
       expect(c.review!.id, 'music-intro.l1.s4');
       expect(c.step, c.review);
+      expect(packageReason(s, c), 'Seviye kontrolünde bu bölüm eksik kaldı.');
       // After the review the check is next again.
       s.recordPackagePractice(
         musicIntro,
@@ -593,6 +598,10 @@ void main() {
       c = s.packageCursor!;
       expect(c.review, isNull);
       expect(c.step!.isCheck, isTrue);
+      expect(
+        packageReason(s, c),
+        'Eksik kalan bölümü çalıştın, kontrol yeniden açık.',
+      );
       expect(_check(s, l1)!.passed, isTrue);
       expect(s.packageCursor!.level.number, 2);
     });
@@ -1139,7 +1148,7 @@ void main() {
       await settle(tester);
 
       expect(find.text('İki sesin yönünü bul'), findsWidgets);
-      expect(find.text('Seviye 1 · Yön ve vuruş'), findsWidgets);
+      expect(find.text('Seviye 1'), findsWidgets);
       expect(find.text('Başla'), findsOneWidget);
       await tapKey(tester, 'today_begin');
       expect(find.byType(ListenChoiceScreen), findsOneWidget);
@@ -1252,19 +1261,24 @@ void main() {
 
       await tapKey(tester, 'tab_0');
       expect(store.packageDoneToday, isTrue);
-      expect(find.text('Bugünlük tamam'), findsOneWidget);
-      // The ticked row says what is true: a round was done today (not that
-      // it passed); the step that opens tomorrow is named, not as done.
       expect(
-        find.descendant(
-          of: find.byKey(const Key('daily_plan')),
-          matching: find.text('Bugünkü tur yapıldı'),
-        ),
-        findsOneWidget,
+        tester.widget<Text>(find.byKey(const Key('today_title'))).data,
+        'Bugünlük tamam',
       );
+      // The done list names what was played and says what is true of it: one
+      // clean day, so not finished yet.
+      Finder listed(String text) => find.descendant(
+        of: find.byKey(const Key('today_done_list')),
+        matching: find.text(text),
+      );
+      expect(listed('İki sesin yönünü bul'), findsOneWidget);
+      expect(listed('Temiz, bir gün daha temiz yapınca biter'), findsOneWidget);
       // The two-day rule: the step learned today comes back tomorrow, so
       // the next new step is never promised (2026-12-22).
-      expect(find.text('Yarın: İki sesin yönünü bul · 2. gün'), findsOneWidget);
+      expect(
+        find.text('Yarın: İki sesin yönünü bul, ikinci kez'),
+        findsOneWidget,
+      );
       expect(find.text('Daha yakın iki ses'), findsNothing);
     });
 
@@ -1344,8 +1358,7 @@ void main() {
       tester,
     ) async {
       player = FakeClipPlayer();
-      String next() =>
-          tester.widget<Text>(find.byKey(const Key('today_next_step'))).data!;
+      String why() => tester.widget<Text>(_textIn('today_why')).data!;
 
       // A level passed nine days ago: today opens with its re-check.
       final firm = await _store(_beginner(minutes: 10));
@@ -1353,11 +1366,12 @@ void main() {
       expect(firm.packageCursor!.consolidation, isTrue);
       await tester.pumpWidget(app(firm));
       await settle(tester);
-      // The package row opens the day; its time is not known, so none shows.
-      expect(next(), 'Pekiştirmeyle başla');
+      expect(why(), 'Bu seviyeyi geçeli 9 gün oldu.');
+      // Its level is behind the learner: no half-filled bar for it.
+      expect(find.byKey(const Key('today_level_bar')), findsNothing);
       expect(
         tester.widget<Text>(find.byKey(const Key('today_plan_total'))).data,
-        '2 adım, yaklaşık 10 dk',
+        '2 çalışma, yaklaşık 10 dk',
       );
 
       // The whole programme passed yesterday: today is spaced review.
@@ -1380,7 +1394,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(app(day2));
       await settle(tester);
-      expect(next(), 'Aralıklı tekrarla başla');
+      expect(why(), 'Bitirdiklerin içinde en çok zorlandığın çalışma bu.');
     });
 
     testWidgets('the end of the built ladder says the next level is coming', (
@@ -1687,7 +1701,7 @@ void main() {
       await tester.pumpWidget(app(store));
       await settle(tester);
 
-      expect(find.text('2 adım, yaklaşık 10 dk'), findsOneWidget);
+      expect(find.text('2 çalışma, yaklaşık 10 dk'), findsOneWidget);
       // The music comes first; the breathing guide follows.
       await tapKey(tester, 'today_begin');
       expect(find.byType(ListenChoiceScreen), findsOneWidget);
@@ -1967,7 +1981,8 @@ void main() {
       await tester.pumpWidget(app(store));
       await settle(tester);
       expect(find.text('Find the direction of two tones'), findsWidgets);
-      expect(find.text('Level 1 · Direction and beat'), findsWidgets);
+      expect(find.text('Level 1'), findsWidgets);
+      expect(find.text('Start'), findsOneWidget);
     });
   });
 

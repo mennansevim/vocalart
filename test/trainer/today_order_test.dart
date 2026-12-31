@@ -14,8 +14,7 @@ import 'package:resonia/trainer/state/trainer_store.dart';
 import '../support/tour_fonts.dart';
 import 'trainer_app_test.dart' show app, packageStore, settle, tapKey;
 
-/// The Today order list, tomorrow's line and the small tiles (usability
-/// review 2026-12-22).
+/// Today's rows, tomorrow's line and the small tiles.
 Future<TrainerStore> _store() async {
   final store = packageStore({
     'onboardingDone': true,
@@ -53,31 +52,33 @@ void _cleanRound(TrainerStore store) {
   expect(ok, isTrue);
 }
 
-double _deck(WidgetTester tester) => tester
-    .widget<SingleChildScrollView>(find.byKey(const Key('daily_plan')))
-    .controller!
-    .offset;
-
 Finder _in(String key, Finder inner) =>
     find.descendant(of: find.byKey(Key(key)), matching: inner);
 
 void main() {
-  testWidgets('the order ticks what is done, marks the open step and opens it, '
-      'and the deck brings that step to the front', (tester) async {
+  testWidgets('what is done folds away and the next exercise opens', (
+    tester,
+  ) async {
     final store = await _store();
     await tester.pumpWidget(app(store));
     await settle(tester);
-    expect(_in('today_row_lesson', find.text('Şimdi')), findsOneWidget);
+    final first = store.packageCursor!.step!.title;
+    expect(_in('route_lesson', find.text('Başla')), findsOneWidget);
+    expect(_in('route_breath', find.text('Başla')), findsNothing);
     expect(find.byKey(const Key('today_tomorrow')), findsNothing);
-    expect(_deck(tester), 0);
 
     _cleanRound(store);
     await settle(tester);
-    expect(_in('today_row_lesson', find.text('Şimdi')), findsNothing);
-    expect(_in('today_row_breath', find.text('Şimdi')), findsOneWidget);
-    expect(_deck(tester), greaterThan(0));
+    expect(find.byKey(const Key('route_lesson')), findsNothing);
+    expect(_in('route_breath', find.text('Başla')), findsOneWidget);
+    // The done row names the exercise that was played, not the next one.
+    expect(find.text(first), findsNothing);
+    await tapKey(tester, 'today_done');
+    expect(_in('today_done_list', find.text(first)), findsOneWidget);
+    await tapKey(tester, 'today_done');
+    expect(find.byKey(const Key('today_done_list')), findsNothing);
 
-    await tapKey(tester, 'today_row_breath');
+    await tapKey(tester, 'today_begin');
     expect(find.byType(BreathScreen), findsOneWidget);
   });
 
@@ -100,12 +101,14 @@ void main() {
     await tester.pumpWidget(app(store));
     await settle(tester);
     expect(
-      tester.widget<Text>(find.byKey(const Key('today_tomorrow'))).data,
-      'Yarın: ${first.title} · 2. gün',
+      tester
+          .widget<Text>(find.byKey(const Key('today_tomorrow')))
+          .textSpan!
+          .toPlainText(),
+      'Yarın: ${first.title}, ikinci kez',
     );
+    // The row that names tomorrow opens the plan on tomorrow.
     await tapKey(tester, 'today_details');
-    await tester.tap(find.textContaining('Yarın · ').first);
-    await settle(tester);
     expect(_in('plan_tomorrow', find.text(first.title)), findsOneWidget);
     expect(find.textContaining('Aralıklar dersi'), findsNothing);
   });

@@ -37,12 +37,13 @@ import '../ranking/daily_challenge_view.dart';
 import '../stats/streak_screen.dart';
 import '../ui/guide_corner.dart';
 import '../ui/kit.dart';
-import '../ui/mascot_catalog.dart';
 import '../ui/study_page_header.dart';
 import 'choir_today.dart';
 import 'daily_route.dart';
 import 'mode_fade.dart';
 import 'shell_nav_bar.dart';
+import 'today_facts.dart';
+import 'today_rows.dart';
 import 'today_steps.dart';
 import 'today_tile.dart';
 import 'week_plan_screen.dart';
@@ -507,6 +508,11 @@ List<TodayStep> todaySteps(TrainerStore store, {required bool liveAudio}) {
       : sing == null || choirListeningDay(store)
       ? _VoiceStep.listen
       : _VoiceStep.sing;
+  // The range test that ended today's voice step makes way for the singing
+  // step at once; the done list still names what was done.
+  final rangedToday = store.lastRangeDay == dayKey(store.now)
+      ? tr('Ses aralığı testi', 'Vocal range test')
+      : null;
   final due = store.dueReview;
   final weak = route.weakStep ? store.weakPracticeTrainer(trainer) : null;
   // Listening goals open with the lesson, the music itself; the breathing
@@ -518,6 +524,9 @@ List<TodayStep> todaySteps(TrainerStore store, {required bool liveAudio}) {
       (route.goal == PracticeGoal.beginner ||
           route.goal == PracticeGoal.ear ||
           store.packageInToday);
+  // Known only once the day's order is settled at the end; the step pages
+  // read it when they open.
+  late final List<TodayStep> ordered;
   final steps = [
     if (route.breath)
       TodayStep(
@@ -534,15 +543,30 @@ List<TodayStep> todaySteps(TrainerStore store, {required bool liveAudio}) {
               'guided, no microphone',
         ),
         icon: Ic.lungs,
-        isDone: () => store.breathedToday,
-        page: () => BreathScreen(
-          totalSeconds: route.breathSeconds,
-          lessonNext: route.lesson && !lessonFirst,
-          stepLabel: tr(
-            'Adım ${lessonFirst ? 2 : 1} / ${route.stepCount}',
-            'Step ${lessonFirst ? 2 : 1} / ${route.stepCount}',
-          ),
+        tone: StageTone.direction,
+        art: 'breath',
+        tag: stepDurationLabel(Duration(seconds: route.breathSeconds)),
+        note: tr('Mikrofonsuz', 'No microphone'),
+        what: tr(
+          'Ekrana uyarak nefes al, tut ve ver.',
+          'Breathe in, hold and breathe out with the screen.',
         ),
+        isDone: () => store.breathedToday,
+        page: () {
+          final walk = [
+            for (final s in ordered)
+              if (!s.manualOnly) s,
+          ];
+          final at = walk.indexWhere((s) => s.id == 'breath');
+          final count = walk.length;
+          return BreathScreen(
+            totalSeconds: route.breathSeconds,
+            lessonNext: walk
+                .skip(at + 1)
+                .any((s) => s.id == 'lesson' && !s.isDone()),
+            stepLabel: tr('Adım ${at + 1} / $count', 'Step ${at + 1} / $count'),
+          );
+        },
       ),
     // The draft warm-up (user decision 2026-12-07): optional, never holds
     // the plan open, and says it awaits educator approval.
@@ -558,6 +582,17 @@ List<TodayStep> todaySteps(TrainerStore store, {required bool liveAudio}) {
         ),
         icon: Ic.music2,
         optional: true,
+        tone: StageTone.voice,
+        art: 'warmup',
+        tag: tr('İsteğe bağlı', 'Optional'),
+        note: tr(
+          'Taslak, eğitimci onayı bekliyor',
+          'Draft, awaiting educator approval',
+        ),
+        what: tr(
+          'Kısa kalıpları dinle, piyanoyla birlikte söyle.',
+          'Listen to short patterns and sing along with the piano.',
+        ),
         isDone: () => store.warmedUpToday,
         page: () => WarmUpScreen(onFinished: store.markWarmUpDone),
       ),
@@ -575,6 +610,22 @@ List<TodayStep> todaySteps(TrainerStore store, {required bool liveAudio}) {
                 '${due.length} cards · ~${(due.length * 15 / 60).ceil()} min · mixed',
               ),
         icon: Ic.cards,
+        tag: due.isEmpty
+            ? null
+            : tr(
+                '${due.length} kart, ~${(due.length * 15 / 60).ceil()} dk',
+                '${due.length} cards, ~${(due.length * 15 / 60).ceil()} min',
+              ),
+        what: tr(
+          'Kartlardaki soruları yanıtla.',
+          'Answer the questions on the cards.',
+        ),
+        why: due.isEmpty
+            ? null
+            : tr(
+                'Bu kartların tekrar günü geldi.',
+                'These cards are due for review.',
+              ),
         isDone: () => store.reviewedToday || store.dueReview.isEmpty,
         page: () => const ReviewSession(),
       ),
@@ -601,6 +652,10 @@ List<TodayStep> todaySteps(TrainerStore store, {required bool liveAudio}) {
               )
             : tr('Dinle, söyle, ayırt et', 'Listen, sing, tell apart'),
         icon: trainerIcon(trainer),
+        art: 'lesson',
+        tag: tr('Ders', 'Lesson'),
+        // Once a lesson is done, [title] already names the next one.
+        doneTitle: tr('Ders', 'Lesson'),
         isDone: () => store.sessionToday,
         page: () {
           final node = store.nextNode(trainer);
@@ -628,6 +683,11 @@ List<TodayStep> todaySteps(TrainerStore store, {required bool liveAudio}) {
         icon: Ic.micVocal,
         optional: true,
         manualOnly: true,
+        tone: StageTone.voice,
+        art: 'voice',
+        tag: tr('İsteğe bağlı', 'Optional'),
+        note: _singNote,
+        what: _singWhat,
         isDone: () => store.voicedToday,
         page: () => packageStepPage(optionalSing.package, optionalSing.step),
       ),
@@ -652,6 +712,15 @@ List<TodayStep> todaySteps(TrainerStore store, {required bool liveAudio}) {
                 '$weakStepAnswers questions of free practice · lowest first try',
               ),
         icon: trainerIcon(weak),
+        tag: tr('Serbest pratik', 'Free practice'),
+        what: tr(
+          '$weakStepAnswers soru yanıtla.',
+          'Answer $weakStepAnswers questions.',
+        ),
+        why: tr(
+          'İlk denemede en çok zorlandığın beceri bu.',
+          'This is the skill you miss most on the first try.',
+        ),
         isDone: () => store.answersToday(weak) >= weakStepAnswers,
         page: () => PracticeSetupScreen(trainer: weak),
       ),
@@ -679,10 +748,23 @@ List<TodayStep> todaySteps(TrainerStore store, {required bool liveAudio}) {
         subtitle: store.echoedToday
             ? tr('Bugün yapıldı', 'Done today')
             : tr(
-                'taslak ölçüm · mikrofon isteğe bağlı',
-                'draft measurement · microphone optional',
+                'Taslak ölçüm · mikrofon isteğe bağlı',
+                'Draft measurement · microphone optional',
               ),
         icon: echo == EchoStep.melody ? Ic.repeatOnce : Ic.hand,
+        tone: echo == EchoStep.melody ? StageTone.voice : StageTone.rhythm,
+        tag: tr('Taslak ölçüm', 'Draft measurement'),
+        note: tr('Mikrofon isteğe bağlı', 'Microphone optional'),
+        what: switch (echo) {
+          EchoStep.melody => tr(
+            'Kısa ezgiyi dinle, sonra aynısını söyle.',
+            'Listen to a short melody, then sing it back.',
+          ),
+          EchoStep.clap => tr(
+            'Ritmi dinle, sonra aynısını alkışla.',
+            'Listen to the rhythm, then clap it back.',
+          ),
+        },
         isDone: () => store.echoedToday,
         // Melody echo needs the real microphone pipeline, as in the lab.
         unavailable: echo == EchoStep.melody && !liveAudio
@@ -718,6 +800,14 @@ List<TodayStep> todaySteps(TrainerStore store, {required bool liveAudio}) {
             'Voice · optional microphone, draft measurement',
           ),
           icon: Ic.micVocal,
+          tone: StageTone.voice,
+          art: 'voice',
+          tag: tr('Taslak ölçüm', 'Draft measurement'),
+          note: tr('Mikrofon isteğe bağlı', 'Microphone optional'),
+          what: tr(
+            'En pes ve en tiz sesini bul.',
+            'Find your lowest and highest notes.',
+          ),
           isDone: () => store.voicedToday,
           page: () => const RangeTestScreen(),
         ),
@@ -731,6 +821,12 @@ List<TodayStep> todaySteps(TrainerStore store, {required bool liveAudio}) {
             'Voice · Level ${sing.level} · unscored, needs the microphone',
           ),
           icon: Ic.micVocal,
+          tone: StageTone.voice,
+          art: 'voice',
+          tag: tr('Seviye ${sing.level}', 'Level ${sing.level}'),
+          note: _singNote,
+          what: _singWhat,
+          doneTitle: rangedToday,
           isDone: () => store.voicedToday,
           page: () => packageStepPage(sing.package, sing.step),
         ),
@@ -744,6 +840,12 @@ List<TodayStep> todaySteps(TrainerStore store, {required bool liveAudio}) {
             'Voice · tell 2, 3 and 4-part textures apart',
           ),
           icon: Ic.layers3,
+          tag: tr('Mikrofonsuz', 'No microphone'),
+          what: tr(
+            '2, 3 ve 4 sesli dokuyu ayırt et.',
+            'Tell 2, 3 and 4-part textures apart.',
+          ),
+          doneTitle: rangedToday,
           isDone: () => store.voicedToday,
           page: () => const VoiceCountScreen(),
         ),
@@ -753,10 +855,16 @@ List<TodayStep> todaySteps(TrainerStore store, {required bool liveAudio}) {
     final i = steps.indexWhere((s) => s.id == 'lesson');
     if (i > 0) steps.insert(0, steps.removeAt(i));
   }
-  return steps;
+  return ordered = withDeferredLast(steps, store.deferredToday);
 }
 
-/// "Yarın: İki sesin yönünü bul · 2. gün": the lesson the programme opens
+String get _singNote =>
+    tr('Puansız, mikrofon gerekir', 'Unscored, needs the microphone');
+
+String get _singWhat =>
+    tr('Dinle, sonra aynısını sen söyle.', 'Listen, then sing the same back.');
+
+/// "Yarın: İki sesin yönünü bul, ikinci kez": the lesson the programme opens
 /// tomorrow, once today's is done. Null when tomorrow has no lesson on the
 /// plan or nothing can be named; never a guess.
 String? tomorrowLessonLine(TrainerStore store) {
@@ -765,16 +873,11 @@ String? tomorrowLessonLine(TrainerStore store) {
   final cursor = store.tomorrowCursor;
   final step = cursor?.step;
   if (cursor == null || step == null) return null;
+  final name = exerciseName(step, store.ledgerOf(cursor.package.id));
   if (cursor.dueReview) {
-    return tr(
-      'Yarın: ${step.title} · 2. gün',
-      'Tomorrow: ${step.title} · day 2',
-    );
+    return tr('Yarın: $name, ikinci kez', 'Tomorrow: $name, a second time');
   }
-  return tr(
-    'Yarın: ${step.title} · Seviye ${cursor.level.number}',
-    'Tomorrow: ${step.title} · Level ${cursor.level.number}',
-  );
+  return tr('Yarın: $name', 'Tomorrow: $name');
 }
 
 /// Today's lesson step from the active package's cursor. Done once a
@@ -792,8 +895,22 @@ TodayStep _packageStep(TrainerStore store) {
   // names the step that opens tomorrow, never as if it had been done.
   final doneToday = store.packageDoneToday;
   final over = cursor.finished || cursor.programmeDone;
+  final ledger = store.ledgerOf(cursor.package.id);
+  final name = step == null ? null : exerciseName(step, ledger);
+  final tone = step?.task == null ? StageTone.distance : taskTone(step!.task!);
   return TodayStep(
     id: 'lesson',
+    tone: tone,
+    art: tone == StageTone.direction ? 'lesson' : 'warmup',
+    what: step == null
+        ? tr('Önceki çalışmalara dön.', 'Go back to earlier exercises.')
+        : step.subtitle,
+    why: packageReason(store, cursor),
+    tag: step == null
+        ? null
+        : tr('Seviye ${cursor.level.number}', 'Level ${cursor.level.number}'),
+    levelDays: levelCleanDays(cursor, ledger),
+    played: packagePlayedToday(store),
     short: tr('Ders', 'Lesson'),
     // Read from the cursor: the same row can be a new step, a spaced review,
     // a failed check's review or a level's consolidation re-check.
@@ -815,8 +932,8 @@ TodayStep _packageStep(TrainerStore store) {
         : step == null
         ? coming
         : cursor.spaced != null
-        ? tr('Tekrar: ${step.title}', 'Review: ${step.title}')
-        : step.title,
+        ? tr('Tekrar: $name', 'Review: $name')
+        : name!,
     subtitle: doneToday
         ? (step == null
               ? (over
@@ -850,7 +967,11 @@ TodayStep _packageStep(TrainerStore store) {
             '$level · the check opens on another day',
           )
         : level,
-    icon: step?.isCheck == true ? Ic.flag : Ic.notes,
+    icon: step?.isCheck == true
+        ? Ic.flag
+        : step?.task == null
+        ? Ic.notes
+        : skillIcon(step!.task!.skill),
     isDone: () => store.packageDoneToday,
     page: () {
       // Read again: the walk may open it after another step changed it.
@@ -898,9 +1019,9 @@ class _PlayTabState extends State<PlayTab> {
   @override
   Widget build(BuildContext context) {
     final store = TrainerScope.of(context).store;
-    // HOME-DECK-01: "Bugün" with the plan and streak buttons, the steps as a
-    // horizontal deck and the day's order under it. The plan and its
-    // preferences sit behind the calendar button; XP lives on Progress.
+    // BUGUN-SATIR-01: "Bugün" with the streak and profile buttons, then the
+    // day's exercises as rows that open in place. The plan and its
+    // preferences sit behind the "Yarın" row; XP lives on Progress.
     return DecoratedBox(
       decoration: BoxDecoration(gradient: softStageGradient()),
       child: ListView(
@@ -912,64 +1033,19 @@ class _PlayTabState extends State<PlayTab> {
           20,
           32,
         ),
-        children: [_TodayBoard(store: store, onBegin: _beginToday)],
+        children: [
+          _TodayBoard(
+            store: store,
+            onBegin: _beginToday,
+            onFree: widget.onSeeAll,
+          ),
+        ],
       ),
     );
   }
 }
 
-/// A round card-coloured icon button of the light Today header.
-class _RoundAction extends StatelessWidget {
-  const _RoundAction({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: label,
-    excludeSemantics: true,
-    // A screen reader activates the node itself: excludeSemantics drops
-    // the inner tap (dogfood 2026-12-07).
-    onTap: onTap,
-    // A 44 pt circle in a 48 pt touch area (Android's minimum); the ring
-    // around it answers too.
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        tapHaptic(context);
-        onTap();
-      },
-      child: Padding(
-        padding: const EdgeInsets.all(2),
-        child: Material(
-          color: TC.card,
-          shape: const CircleBorder(),
-          elevation: 0,
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: () {
-              tapHaptic(context);
-              onTap();
-            },
-            child: SizedBox(
-              width: 44,
-              height: 44,
-              child: Icon(icon, size: 20, color: TC.ink),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-/// What the Today button says for the open step.
+/// What the plan page's button says for the open step.
 String _todayAction(
   TrainerStore store,
   List<TodayStep> steps,
@@ -997,38 +1073,41 @@ String _todayAction(
   );
 }
 
-/// "Bugün 3 adım", with an optional step named apart so the heading and
-/// the card's "0/3" agree: "Bugün 3 adım · 1 isteğe bağlı".
+/// The plan page's heading, with an optional exercise named apart: "Bugün 3
+/// çalışma · 1 isteğe bağlı". The same word as Today's own line.
 String todayStepsHeading(List<TodayStep> steps) {
   final optional = steps.where((s) => s.optional).length;
   final required = steps.length - optional;
+  final noun = required == 1 ? 'exercise' : 'exercises';
   if (optional == 0) {
-    return tr('Bugün $required adım', '$required steps today');
+    return tr('Bugün $required çalışma', '$required $noun today');
   }
   return tr(
-    'Bugün $required adım · $optional isteğe bağlı',
-    '$required steps today · $optional optional',
+    'Bugün $required çalışma · $optional isteğe bağlı',
+    '$required $noun today · $optional optional',
   );
 }
 
-/// The plan's size under "Bugün": the required steps (an optional one
+/// The plan's size under "Bugün": the required exercises (an optional one
 /// named apart) and the session the route was sized for (the learner's pick
 /// today, else the daily setting). It is the plan's budget, never the next
 /// step's time.
 String todaySummaryLine(List<TodayStep> steps, int minutes) {
   final optional = steps.where((s) => s.optional).length;
   final required = steps.length - optional;
+  final noun = required == 1 ? 'exercise' : 'exercises';
   final count = optional == 0
-      ? tr('$required adım', '$required ${required == 1 ? 'step' : 'steps'}')
+      ? tr('$required çalışma', '$required $noun')
       : tr(
-          '$required adım + $optional isteğe bağlı',
-          '$required ${required == 1 ? 'step' : 'steps'} + $optional optional',
+          '$required çalışma + $optional isteğe bağlı',
+          '$required $noun + $optional optional',
         );
   return tr('$count, yaklaşık $minutes dk', '$count, about $minutes min');
 }
 
-/// "1/3 adım tamam" once something is done; null before, when the plan's
-/// size says more. Optional steps are not counted.
+/// "3 çalışmadan 1 tanesi yapıldı" once something is done; null before, when
+/// the plan's size says more. "Yapıldı", not "bitti": an exercise finishes
+/// under the two-day rule only. Optional ones are not counted.
 String? todayProgressLine(List<TodayStep> steps, List<bool> done) {
   var count = 0, ticked = 0;
   for (var i = 0; i < steps.length; i++) {
@@ -1037,54 +1116,28 @@ String? todayProgressLine(List<TodayStep> steps, List<bool> done) {
     if (done[i]) ticked++;
   }
   if (ticked == 0) return null;
-  return tr('$ticked/$count adım tamam', '$ticked of $count steps done');
-}
-
-/// The line under the step on today's card, from the real order: how the
-/// day starts, what is next and how many steps remain, or that it is done.
-/// A time appears only for a step that knows its own ([TodayStep.duration]).
-String todayNextLine(List<TodayStep> steps, List<bool> done, int current) {
-  final required = [
-    for (var i = 0; i < steps.length; i++)
-      if (!steps[i].optional) i,
-  ];
-  if (current < 0) {
-    return tr(
-      '${required.length} adımın hepsi bitti',
-      'All ${required.length} steps done',
-    );
-  }
-  final step = steps[current];
-  final time = step.duration == null || step.duration == Duration.zero
-      ? ''
-      : ' · ${stepDurationLabel(step.duration!)}';
-  if (!done.contains(true)) return '${step.startWith}$time';
-  final left = required.where((i) => !done[i]).length;
+  if (ticked == count) return tr('Bugünlük tamam', 'Done for today');
   return tr(
-    'Sırada: ${step.short}$time · $left adım kaldı',
-    'Up next: ${step.short}$time · $left ${left == 1 ? 'step' : 'steps'} left',
+    '$count çalışmadan $ticked tanesi yapıldı',
+    '$ticked of $count exercises done',
   );
 }
 
-/// The bird that fits the open step; nothing measured, never a trophy.
-MascotState _stepMascot(String? id) => switch (id) {
-  'breath' => MascotState.breath,
-  'lesson' || 'review' => MascotState.reading,
-  'voice' => MascotState.listening,
-  'echo' => MascotState.yourTurn,
-  null => MascotState.progress,
-  _ => MascotState.lessonStart,
-};
-
-/// HOME-DECK-01 Today body (design canvas "C1 · Son hali", 2026-12-09):
-/// a short header (plan, streak, profile), the way into the mock exam, the
-/// day's steps as a horizontal deck with the open step in front, the day's
-/// order as a ticked list, then the optional things in one row of small tiles
-/// (usability review 2026-12-22: points moved to Progress).
+/// BUGUN-SATIR-01 Today body (design canvas "Açılan satırlar", chosen by the
+/// user on 2027-01-01): a short header (streak, profile), the way into the
+/// mock exam, the day's exercises as rows that open in place, then the
+/// optional things in one row of small tiles.
 class _TodayBoard extends StatelessWidget {
-  const _TodayBoard({required this.store, required this.onBegin});
+  const _TodayBoard({
+    required this.store,
+    required this.onBegin,
+    required this.onFree,
+  });
   final TrainerStore store;
   final void Function(int from) onBegin;
+
+  /// "Serbest çalış" on a finished day: the Exercises tab.
+  final VoidCallback? onFree;
 
   @override
   Widget build(BuildContext context) {
@@ -1121,27 +1174,20 @@ class _TodayBoard extends StatelessWidget {
         const SizedBox(height: 16),
         const ExamTodayButton(),
         const SizedBox(height: 16),
-        _TodayDeck(
-          store: store,
+        TodayRows(
           steps: steps,
           done: done,
-          current: current,
-          action: _todayAction(store, steps, done),
-          onOpen: open,
-        ),
-        const SizedBox(height: 18),
-        _TodayOrder(steps: steps, done: done, current: current, onOpen: open),
-        // Said once: the done card names tomorrow when the day is over.
-        if (current >= 0)
-          if (tomorrowLessonLine(store) case final line?)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
-              child: Text(
-                line,
-                key: const Key('today_tomorrow'),
-                style: TT.small,
-              ),
+          tomorrow: tomorrowLessonLine(store),
+          onStart: open,
+          onDefer: store.deferStep,
+          onPlan: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  _TodayDetails(tab: tomorrowLessonLine(store) == null ? 0 : 1),
             ),
+          ),
+          onFree: onFree,
+        ),
         // The choir stands after the day's own steps, never before them.
         const ChoirToday(),
         const SizedBox(height: 18),
@@ -1178,7 +1224,7 @@ class _TodayBoard extends StatelessWidget {
   }
 }
 
-/// "Bugün", the plan's size and the three header buttons. On a narrow
+/// "Bugün", the plan's size and the two header buttons. On a narrow
 /// screen or with large text the buttons take their own row, so the title
 /// never breaks words.
 class _TodayHeader extends StatelessWidget {
@@ -1208,15 +1254,6 @@ class _TodayHeader extends StatelessWidget {
       ],
     );
     final buttons = [
-      _RoundAction(
-        key: const Key('today_details'),
-        icon: Ic.calendarDays,
-        label: tr('Plan ve çalışma düzeni', 'Plan and routine'),
-        onTap: () => Navigator.of(
-          context,
-        ).push(MaterialPageRoute<void>(builder: (_) => const _TodayDetails())),
-      ),
-      const SizedBox(width: 6),
       _StreakPill(store: store),
       const SizedBox(width: 6),
       const ProfileButton(),
@@ -1265,7 +1302,7 @@ class _StreakPill extends StatelessWidget {
       excludeSemantics: true,
       onTap: open,
       child: Material(
-        color: TC.card,
+        color: TC.streak,
         shape: const StadiumBorder(),
         child: InkWell(
           key: const Key('today_streak'),
@@ -1281,13 +1318,14 @@ class _StreakPill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Ic.flame, size: 19, color: TC.amber),
+                Icon(Ic.flame, size: 19, color: TC.onStreak),
                 const SizedBox(width: 4),
                 Text(
                   '$days',
                   style: TT.title.copyWith(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
+                    color: TC.onStreak,
                   ),
                 ),
               ],
@@ -1297,734 +1335,6 @@ class _StreakPill extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The day's steps in order under the deck: what is done, what is next and
-/// what is left, at one glance. Every open row starts its own step.
-class _TodayOrder extends StatelessWidget {
-  const _TodayOrder({
-    required this.steps,
-    required this.done,
-    required this.current,
-    required this.onOpen,
-  });
-  final List<TodayStep> steps;
-  final List<bool> done;
-  final int current;
-  final void Function(int i) onOpen;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    key: const Key('today_order'),
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Semantics(
-        header: true,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-          child: Text(
-            tr('Bugünün sırası', "Today's order"),
-            style: TT.title.copyWith(fontWeight: FontWeight.w800),
-          ),
-        ),
-      ),
-      RowGroup(
-        children: [
-          for (var i = 0; i < steps.length; i++)
-            _row(steps[i], done[i], i == current, () => onOpen(i)),
-        ],
-      ),
-    ],
-  );
-
-  Widget _row(TodayStep step, bool done, bool now, VoidCallback open) {
-    final note = done
-        ? null
-        : step.optional
-        ? tr('İsteğe bağlı', 'Optional')
-        : step.duration == null || step.duration == Duration.zero
-        ? null
-        : stepDurationLabel(step.duration!);
-    final state = done
-        ? tr('tamam', 'done')
-        : now
-        ? tr('şimdi', 'now')
-        : tr('sırada', 'to do');
-    return Semantics(
-      button: !done,
-      label: [step.title, ?note, state].join(', '),
-      excludeSemantics: true,
-      onTap: done ? null : open,
-      child: ColoredBox(
-        color: now ? TC.primarySoft : Colors.transparent,
-        child: GroupRow(
-          key: Key('today_row_${step.id}'),
-          leading: Icon(
-            done
-                ? Ic.circleCheckFilled
-                : now
-                ? Ic.circleDot
-                : Ic.circle,
-            size: 24,
-            color: done
-                ? TC.green
-                : now
-                ? TC.primary
-                : TC.muted,
-          ),
-          title: step.title,
-          subtitle: note,
-          dim: done,
-          trailing: now
-              ? Text(
-                  tr('Şimdi', 'Now'),
-                  style: TT.small.copyWith(
-                    color: TC.primary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                )
-              : done
-              ? const SizedBox.shrink()
-              : Icon(Ic.chevronRight, size: 18, color: TC.muted),
-          onTap: done ? null : open,
-        ),
-      ),
-    );
-  }
-}
-
-/// Snaps the deck to whole cards, as a page view does for full pages.
-class _DeckPhysics extends ScrollPhysics {
-  const _DeckPhysics({required this.extent, super.parent});
-  final double extent;
-
-  @override
-  _DeckPhysics applyTo(ScrollPhysics? ancestor) =>
-      _DeckPhysics(extent: extent, parent: buildParent(ancestor));
-
-  @override
-  Simulation? createBallisticSimulation(
-    ScrollMetrics position,
-    double velocity,
-  ) {
-    if ((velocity <= 0 && position.pixels <= position.minScrollExtent) ||
-        (velocity >= 0 && position.pixels >= position.maxScrollExtent)) {
-      return super.createBallisticSimulation(position, velocity);
-    }
-    final tolerance = toleranceFor(position);
-    var page = position.pixels / extent;
-    if (velocity < -tolerance.velocity) {
-      page -= 0.5;
-    } else if (velocity > tolerance.velocity) {
-      page += 0.5;
-    }
-    final target = (page.roundToDouble() * extent).clamp(
-      position.minScrollExtent,
-      position.maxScrollExtent,
-    );
-    if ((target - position.pixels).abs() < tolerance.distance) return null;
-    return ScrollSpringSimulation(
-      spring,
-      position.pixels,
-      target,
-      velocity,
-      tolerance: tolerance,
-    );
-  }
-}
-
-/// The day's steps as cards side by side, the open step in front and the
-/// next one peeking at the edge. Every card is built (no lazy pages), so
-/// each step keeps its `route_<id>` key; dots under the deck follow it.
-class _TodayDeck extends StatefulWidget {
-  const _TodayDeck({
-    required this.store,
-    required this.steps,
-    required this.done,
-    required this.current,
-    required this.action,
-    required this.onOpen,
-  });
-  final TrainerStore store;
-  final List<TodayStep> steps;
-  final List<bool> done;
-
-  /// The step the front card opens: the first one not done; -1 = none.
-  final int current;
-  final String action;
-  final void Function(int i) onOpen;
-
-  @override
-  State<_TodayDeck> createState() => _TodayDeckState();
-}
-
-class _TodayDeckState extends State<_TodayDeck> {
-  final _scroll = ScrollController();
-  double _extent = 1;
-  int _page = 0;
-  bool _placed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _scroll.addListener(_follow);
-  }
-
-  @override
-  void didUpdateWidget(covariant _TodayDeck old) {
-    super.didUpdateWidget(old);
-    if (old.current != widget.current) _placed = false;
-  }
-
-  @override
-  void dispose() {
-    _scroll
-      ..removeListener(_follow)
-      ..dispose();
-    super.dispose();
-  }
-
-  void _follow() {
-    final page = (_scroll.offset / _extent).round();
-    if (page != _page) setState(() => _page = page);
-  }
-
-  /// Puts the open step in front once per change of the open step.
-  void _place(int index) {
-    if (_placed) return;
-    _placed = true;
-    _page = index;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scroll.hasClients) return;
-      _scroll.jumpTo(
-        (index * _extent).clamp(0.0, _scroll.position.maxScrollExtent),
-      );
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final steps = widget.steps;
-    final done = widget.done;
-    final allDone = widget.current < 0;
-    final bigText = MediaQuery.textScalerOf(context).scale(16) > 22;
-    final showBird = mascotEnabled(context) && !bigText;
-    final required = [
-      for (var i = 0; i < steps.length; i++)
-        if (!steps[i].optional) i,
-    ];
-    final doneCount = required.where((i) => done[i]).length;
-    final tomorrow = allDone ? tomorrowLessonLine(widget.store) : null;
-    final cardCount = steps.length + (allDone ? 1 : 0);
-    _place(allDone ? 0 : widget.current);
-    return Column(
-      key: const Key('today_hero'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        LayoutBuilder(
-          builder: (context, box) {
-            final width = (box.maxWidth * 0.84).floorToDouble();
-            const gap = 12.0;
-            _extent = width + gap;
-            // Short enough for the day's order to show under it; a larger
-            // text size gets the room its lines need, and with very large
-            // text the cards grow with their words instead.
-            final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-            final height = bigText
-                ? null
-                : 340.0 + 170 * (scale - 1).clamp(0.0, 0.4);
-            return SingleChildScrollView(
-              key: const Key('daily_plan'),
-              controller: _scroll,
-              scrollDirection: Axis.horizontal,
-              physics: _DeckPhysics(extent: _extent),
-              clipBehavior: Clip.none,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (allDone) ...[
-                    SizedBox(
-                      width: width,
-                      height: height,
-                      child: _DoneCard(
-                        showBird: showBird,
-                        fixed: !bigText,
-                        next:
-                            tomorrow ??
-                            todayNextLine(steps, done, widget.current),
-                      ),
-                    ),
-                    const SizedBox(width: gap),
-                  ],
-                  for (var i = 0; i < steps.length; i++) ...[
-                    if (i > 0) const SizedBox(width: gap),
-                    SizedBox(
-                      width: width,
-                      height: height,
-                      child: _StepCard(
-                        step: steps[i],
-                        index: i,
-                        done: done[i],
-                        front: i == widget.current,
-                        showBird: showBird,
-                        fixed: !bigText,
-                        next: i == widget.current
-                            ? todayNextLine(steps, done, widget.current)
-                            : null,
-                        action: widget.action,
-                        onTap: done[i] ? null : () => widget.onOpen(i),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: 14),
-        Semantics(
-          label: tr(
-            '${required.length} adımdan $doneCount tamamlandı',
-            '$doneCount of ${required.length} steps done',
-          ),
-          excludeSemantics: true,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var k = 0; k < cardCount; k++)
-                AnimatedContainer(
-                  duration: ResoniaMotion.quick,
-                  width: k == _page ? 24 : 8,
-                  height: 8,
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  decoration: BoxDecoration(
-                    color: k == _page
-                        ? TC.primary
-                        : TC.primary.withValues(alpha: 0.22),
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The card's soft disc behind the bird, in the card's own ink.
-Widget _deckDisc(Color ink) => Positioned(
-  right: -36,
-  top: -36,
-  child: Container(
-    width: 210,
-    height: 210,
-    decoration: BoxDecoration(
-      color: ink.withValues(alpha: 0.08),
-      shape: BoxShape.circle,
-    ),
-  ),
-);
-
-/// The step's icon and short name at the top of a card.
-Widget _deckChip(IconData icon, String label, Color ink) => Container(
-  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-  decoration: ShapeDecoration(
-    color: ink.withValues(alpha: 0.14),
-    shape: const StadiumBorder(),
-  ),
-  child: Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(icon, size: 16, color: ink),
-      const SizedBox(width: 6),
-      Flexible(
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TT.small.copyWith(color: ink, fontWeight: FontWeight.w700),
-        ),
-      ),
-    ],
-  ),
-);
-
-/// One step of the deck. The open step is solid blue and keeps its mascot
-/// and start button. The other cards open their own step or show completion.
-class _StepCard extends StatelessWidget {
-  const _StepCard({
-    required this.step,
-    required this.index,
-    required this.done,
-    required this.front,
-    required this.showBird,
-    required this.fixed,
-    required this.next,
-    required this.action,
-    required this.onTap,
-  });
-  final TodayStep step;
-  final int index;
-  final bool done;
-  final bool front;
-  final bool showBird;
-
-  /// A fixed-height card pushes its words to the bottom; a large-text card
-  /// grows with them instead.
-  final bool fixed;
-  final String? next;
-  final String action;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final (artwork, tintIndex) = switch (step.id) {
-      'lesson' => ('lesson', 1),
-      'breath' => ('breath', 2),
-      'warmup' => ('warmup', 3),
-      'voice' when step.icon == Ic.micVocal => ('voice', 0),
-      _ => (null, index + 1),
-    };
-    final tints = TC.deckTints;
-    final fill = front ? TC.block : tints[tintIndex % tints.length];
-    final ink = front ? TC.onBlock : TC.ink;
-    final bird = front && showBird ? _stepMascot(step.id) : null;
-    final card = Material(
-      color: fill,
-      borderRadius: BorderRadius.circular(30),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: Key('route_${step.id}'),
-        onTap: onTap == null
-            ? null
-            : () {
-                tapHaptic(context);
-                onTap!();
-              },
-        child: Stack(
-          children: [
-            if (artwork == null || bird != null) _deckDisc(ink),
-            if (artwork == null && bird != null)
-              Positioned(
-                right: 10,
-                top: 18,
-                child: MascotView(bird, size: 130),
-              ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: _deckChip(step.icon, step.short, ink),
-                  ),
-                  if (!fixed)
-                    const SizedBox(height: 28)
-                  else if (artwork != null)
-                    Expanded(
-                      child: _StepArtwork(
-                        asset: artwork,
-                        bird: bird,
-                        done: done,
-                      ),
-                    )
-                  else
-                    const Spacer(),
-                  Text(
-                    step.title,
-                    key: front ? const Key('today_title') : null,
-                    maxLines: fixed ? 3 : null,
-                    overflow: fixed ? TextOverflow.ellipsis : null,
-                    style: TT.display.copyWith(
-                      color: done ? ink.withValues(alpha: 0.6) : ink,
-                      fontSize: front ? 28 : 22,
-                      height: 1.12,
-                      letterSpacing: -0.6,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  // What kind of step it is (draft, unscored, optional):
-                  // never hidden behind the card.
-                  Text(
-                    step.subtitle,
-                    maxLines: fixed ? 2 : null,
-                    overflow: fixed ? TextOverflow.ellipsis : null,
-                    style: TT.small.copyWith(color: ink.withValues(alpha: 0.8)),
-                  ),
-                  if (next != null) ...[
-                    const SizedBox(height: 4),
-                    // Wraps, never cut: the step's time stays readable.
-                    Text(
-                      next!,
-                      key: const Key('today_next_step'),
-                      style: TT.small.copyWith(
-                        color: ink,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  if (front)
-                    _DeckStart(label: action, onTap: onTap)
-                  else if (done)
-                    Row(
-                      children: [
-                        Icon(Ic.check, size: 18, color: TC.teal),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            tr('Tamam', 'Done'),
-                            style: TT.small.copyWith(
-                              color: ink,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-                  else
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: TC.card,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(Ic.chevronRight, size: 20, color: TC.ink),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    // The front card keeps its start button as its own control; the other
-    // cards read as one button each.
-    return Semantics(
-      button: onTap != null,
-      selected: front,
-      label: '${step.title}. ${step.subtitle}',
-      excludeSemantics: !front,
-      onTap: onTap,
-      child: card,
-    );
-  }
-}
-
-class _StepArtwork extends StatelessWidget {
-  const _StepArtwork({
-    required this.asset,
-    required this.bird,
-    required this.done,
-  });
-
-  final String asset;
-  final MascotState? bird;
-  final bool done;
-
-  @override
-  Widget build(BuildContext context) {
-    final artwork = Image.asset(
-      'assets/today/$asset.webp',
-      fit: BoxFit.contain,
-      excludeFromSemantics: true,
-      opacity: AlwaysStoppedAnimation(done || bird != null ? 0.74 : 0.94),
-    );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Stack(
-        children: [
-          if (bird case final mascot?) ...[
-            Align(
-              alignment: const Alignment(-1, 0.45),
-              child: FractionallySizedBox(widthFactor: 0.63, child: artwork),
-            ),
-            Align(
-              alignment: Alignment.topRight,
-              child: MascotView(mascot, size: 125),
-            ),
-          ] else
-            Center(child: SizedBox(width: 236, height: 186, child: artwork)),
-        ],
-      ),
-    );
-  }
-}
-
-/// The white start button on the front card.
-class _DeckStart extends StatelessWidget {
-  const _DeckStart({required this.label, required this.onTap});
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: label,
-    excludeSemantics: true,
-    onTap: onTap,
-    child: Material(
-      color: TC.card,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        key: const Key('today_begin'),
-        customBorder: const StadiumBorder(),
-        onTap: onTap == null
-            ? null
-            : () {
-                tapHaptic(context);
-                onTap!();
-              },
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Ic.play, size: 20, color: TC.primary),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TT.title.copyWith(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-/// The deck's first card once every step is done: no start button, only
-/// what comes tomorrow (or that all steps are done) and the plan.
-class _DoneCard extends StatelessWidget {
-  const _DoneCard({
-    required this.showBird,
-    required this.fixed,
-    required this.next,
-  });
-  final bool showBird;
-  final bool fixed;
-  final String next;
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = TC.onBlock;
-    return Material(
-      color: TC.block,
-      borderRadius: BorderRadius.circular(30),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          _deckDisc(ink),
-          if (showBird)
-            Positioned(
-              right: 10,
-              top: 18,
-              child: ExcludeSemantics(
-                child: MascotView(_stepMascot(null), size: 130),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: _deckChip(Ic.check, tr('Tamam', 'Done'), ink),
-                ),
-                if (fixed) const Spacer() else const SizedBox(height: 28),
-                Text(
-                  tr('Bugünlük tamam', 'Done for today'),
-                  key: const Key('today_title'),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: TT.display.copyWith(
-                    color: ink,
-                    fontSize: 28,
-                    height: 1.12,
-                    letterSpacing: -0.6,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  next,
-                  key: const Key('today_next_step'),
-                  style: TT.small.copyWith(
-                    color: ink.withValues(alpha: 0.8),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _GhostPill(
-                  key: const Key('today_plan'),
-                  label: tr('Planı gör', 'See the plan'),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const _TodayDetails(),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A white pill action beside the blue one on the Today card.
-class _GhostPill extends StatelessWidget {
-  const _GhostPill({super.key, required this.label, required this.onTap});
-  final String label;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: label,
-    excludeSemantics: true,
-    // A screen reader activates the node itself: excludeSemantics drops
-    // the inner tap (dogfood 2026-12-07).
-    onTap: onTap,
-    child: Material(
-      color: TC.card,
-      borderRadius: BorderRadius.circular(99),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(99),
-        onTap: () {
-          tapHaptic(context);
-          onTap();
-        },
-        child: Container(
-          height: 56,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TT.title.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 /// ENVATO-ADAPT-02: the plan page as a quiet, card-less sheet after the
@@ -2032,14 +1342,17 @@ class _GhostPill extends StatelessWidget {
 /// text tabs, a thin timeline of today's steps, one action and the routine
 /// as a plain settings-like list.
 class _TodayDetails extends StatefulWidget {
-  const _TodayDetails();
+  const _TodayDetails({this.tab = 0});
+
+  /// The tab it opens on: today, tomorrow or the week.
+  final int tab;
 
   @override
   State<_TodayDetails> createState() => _TodayDetailsState();
 }
 
 class _TodayDetailsState extends State<_TodayDetails> {
-  int _tab = 0;
+  late int _tab = widget.tab;
 
   @override
   Widget build(BuildContext context) {
@@ -2303,8 +1616,8 @@ class _TimelineRow extends StatelessWidget {
     final title = ghost ? tr('Yarın', 'Tomorrow') : step!.title;
     final note = ghost
         ? tr(
-            '$tomorrowCount adım · taslak plan',
-            '$tomorrowCount steps · draft plan',
+            '$tomorrowCount çalışma · taslak plan',
+            '$tomorrowCount exercises · draft plan',
           )
         : step!.subtitle;
     final dot = Container(

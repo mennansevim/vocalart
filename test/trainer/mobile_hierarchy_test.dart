@@ -24,10 +24,12 @@ void main() {
       store.markBreathDone();
       await tester.pumpWidget(app(store));
       await settle(tester);
-      expect(find.text('Bugünlük tamam'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('today_title'))).data,
+        'Bugünlük tamam',
+      );
       // No greyed "done" button once the day is done; the plan stays.
       expect(find.byKey(const Key('today_begin')), findsNothing);
-      expect(find.byKey(const Key('today_plan')), findsOneWidget);
       await tapKey(tester, 'today_details');
       expect(find.byKey(const Key('plan_tabs')), findsOneWidget);
       await tester.tap(find.byTooltip('Geri').first);

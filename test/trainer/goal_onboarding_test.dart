@@ -485,7 +485,7 @@ void main() {
     expect(store.answers['focus'], isNull);
     expect(find.byKey(const Key('route_lesson')), findsNothing);
     expect(find.byKey(const Key('route_breath')), findsOneWidget);
-    expect(find.text('Hazırlığa başla'), findsOneWidget);
+    expect(find.byKey(const Key('today_begin')), findsOneWidget);
     // What the goal still lacks is said on the profile, next to the goal.
     expect(find.byKey(const Key('route_pending')), findsNothing);
     await tapKey(tester, 'open_settings');
@@ -507,7 +507,7 @@ void main() {
     expect(store.breathedToday, isFalse);
     expect(store.sessionToday, isFalse);
     expect(store.xp, 0);
-    expect(find.text('Hazırlığa başla'), findsOneWidget);
+    expect(find.byKey(const Key('today_begin')), findsOneWidget);
   });
 
   testWidgets('the first session starts with the breath guide, no mic', (
@@ -557,7 +557,9 @@ void main() {
     expect(store.roles, {'singer'});
     expect(store.xp, 120);
     expect(find.byKey(const Key('get_started')), findsNothing);
-    expect(find.byKey(const Key('route_breath')), findsOneWidget);
+    // The breath was done today: it is folded into the done row.
+    expect(find.byKey(const Key('route_breath')), findsNothing);
+    expect(find.text('1 çalışma yapıldı'), findsOneWidget);
     expect(find.byKey(const Key('route_lesson')), findsOneWidget);
     expect(find.byKey(const Key('route_voice')), findsOneWidget);
     expect(find.byKey(const Key('route_pending')), findsNothing);
@@ -724,18 +726,18 @@ void main() {
     );
     String text(String k) => tester.widget<Text>(find.byKey(Key(k))).data!;
     // Breath, lesson, voice: the warm-up is not counted.
-    expect(text('today_next_step'), 'Nefesle başla · 2 dk');
+    expect(text('today_title'), 'Nefes');
+    expect(text('today_tag'), '2 dk');
     expect(
-      find.textContaining('3 adım + 1 isteğe bağlı, yaklaşık'),
+      find.textContaining('3 çalışma + 1 isteğe bağlı, yaklaşık'),
       findsOneWidget,
     );
 
     store.markBreathDone();
     await settle(tester);
-    // The button moves past the warm-up to the next required step.
-    final next = text('today_next_step');
-    expect(next, isNot(contains('Isınma')));
-    expect(next, contains('2 adım kaldı'));
+    // The open card moves past the warm-up to the next required step.
+    expect(text('today_title'), isNot(contains('ısınma')));
+    expect(text('today_plan_total'), '3 çalışmadan 1 tanesi yapıldı');
 
     store
       ..recordSession()
@@ -743,14 +745,19 @@ void main() {
     await settle(tester);
     expect(store.warmedUpToday, isFalse);
     expect(text('today_title'), 'Bugünlük tamam');
-    expect(text('today_next_step'), '3 adımın hepsi bitti');
+    expect(text('today_done_line'), '3 çalışmanın hepsini yaptın.');
+    expect(find.byKey(const Key('today_begin')), findsNothing);
     // Still offered, never ticked as done.
     final tile = tester
-        .getSemantics(find.byKey(const Key('route_warmup')))
+        .getSemantics(find.byKey(const Key('today_row_warmup')))
         .getSemanticsData();
     expect(tile.hasAction(SemanticsAction.tap), isTrue);
     await tester.ensureVisible(find.byKey(const Key('route_warmup')));
-    await tapKey(tester, 'route_warmup');
+    await tapKey(tester, 'today_row_warmup');
+    // Its own labels stay on the open card, and it cannot be "left for last".
+    expect(text('today_tag'), 'İsteğe bağlı');
+    expect(find.byKey(const Key('today_defer')), findsNothing);
+    await tapKey(tester, 'today_begin');
     expect(find.byType(WarmUpScreen), findsOneWidget);
     expect(find.byKey(const Key('warmup_draft_label')), findsOneWidget);
     Navigator.of(tester.element(find.byType(WarmUpScreen))).pop();

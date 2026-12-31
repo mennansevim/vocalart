@@ -647,7 +647,8 @@ StageTone taskTone(PackageTask t) => switch (t.kind) {
 /// thirds on the question is a distance (lanterns).
 bool _wholeOrHalf(StepSizeLevel level) => level.steps.length == 2;
 
-IconData _skillIcon(PackageSkill s) => switch (s) {
+/// The icon of a skill the programme trains.
+IconData skillIcon(PackageSkill s) => switch (s) {
   PackageSkill.beat => Ic.hand,
   PackageSkill.interval => Ic.arrowUpDown,
   PackageSkill.direction => Ic.trendingUp,
@@ -877,10 +878,7 @@ class _PackageCheckFlowState extends State<PackageCheckFlow> {
           AppCard(
             child: Row(
               children: [
-                TintIcon(
-                  _skillIcon(part.task.skill),
-                  tone: taskTone(part.task),
-                ),
+                TintIcon(skillIcon(part.task.skill), tone: taskTone(part.task)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -1962,7 +1960,7 @@ class _LevelBrowserState extends State<_LevelBrowser> {
           ? Ic.play
           : s.task == null
           ? Ic.music2
-          : _skillIcon(s.task!.skill),
+          : skillIcon(s.task!.skill),
       fill: fill,
       ink: ink,
       title: s.title,

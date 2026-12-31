@@ -149,7 +149,10 @@ class ExamTodayButton extends StatelessWidget {
                               )
                             : _daysLeft(days),
                         key: const Key('exam_today_line'),
-                        style: TT.small.copyWith(color: Colors.white),
+                        style: TT.small.copyWith(
+                          color: Colors.white,
+                          fontSize: 14,
+                        ),
                       ),
                     ],
                   ),

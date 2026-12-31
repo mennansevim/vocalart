@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/lang.dart';
 import '../app/scope.dart';
 import '../ui/kit.dart';
+import 'today_facts.dart' show PlayedToday;
 
 /// One step of today's route as the walk sees it: how to tell it is done
 /// and the page that runs it. The home card builds the same list it shows.
@@ -21,6 +22,15 @@ class TodayStep {
     this.duration,
     this.optional = false,
     this.manualOnly = false,
+    this.tone = StageTone.distance,
+    this.art,
+    this.tag,
+    this.what,
+    this.why,
+    this.note,
+    this.levelDays,
+    this.doneTitle,
+    this.played = const [],
   });
 
   /// Stable id ('breath', 'warmup', 'review', 'lesson', 'echo', 'voice').
@@ -63,10 +73,62 @@ class TodayStep {
 
   /// Available by opening its card, never inserted into an automatic walk.
   final bool manualOnly;
+
+  /// The exercise family whose colours its card wears.
+  final StageTone tone;
+
+  /// Its picture (`assets/today/<art>.webp`); null = the bird stands there.
+  final String? art;
+
+  /// The words at the top of its card: the level, the length, "optional".
+  final String? tag;
+
+  /// What the learner does in it, in one sentence; null = [subtitle] says so.
+  final String? what;
+
+  /// Why it is on today; null when the app has no reason to name.
+  final String? why;
+
+  /// What must stay visible about it: draft, unscored, the microphone.
+  final String? note;
+
+  /// The clean days (0–2) of each exercise its programme level waits for;
+  /// null outside the programme.
+  final List<int>? levelDays;
+
+  /// Its name in the day's done list when [title] has already moved on.
+  final String? doneTitle;
+
+  /// The programme exercises behind this step played today, with how each
+  /// went; empty for a step that measures nothing.
+  final List<PlayedToday> played;
 }
 
-/// The step today's button opens: the first required step not done today;
-/// -1 = the plan is done. Optional steps stay on the route and the walk
+/// The day's order with the steps the learner left for last ("Sona bırak")
+/// moved to the end, in the order they were moved. An id not on today's
+/// route is ignored.
+List<TodayStep> withDeferredLast(List<TodayStep> steps, List<String> deferred) {
+  if (deferred.isEmpty) return steps;
+  return [
+    for (final s in steps)
+      if (!deferred.contains(s.id)) s,
+    for (final id in deferred) ...steps.where((s) => s.id == id),
+  ];
+}
+
+/// Whether leaving step [i] for last would change anything: another required
+/// step still to do comes after it. Never for an optional step, which holds
+/// nothing up.
+bool canDefer(List<TodayStep> steps, List<bool> done, int i) {
+  if (steps[i].optional || done[i]) return false;
+  for (var k = i + 1; k < steps.length; k++) {
+    if (!steps[k].optional && !done[k]) return true;
+  }
+  return false;
+}
+
+/// The step today's open card offers: the first required step not done
+/// today; -1 = the plan is done. Optional steps stay on the route and the walk
 /// visits those that are not manual-only, but never keep the plan open.
 int nextRequiredStep(List<TodayStep> steps, List<bool> done) {
   for (var i = 0; i < steps.length; i++) {

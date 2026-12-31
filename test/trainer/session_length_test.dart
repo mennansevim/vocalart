@@ -103,7 +103,7 @@ void main() {
     final s = await _store();
     await tester.pumpWidget(app(s));
     await settle(tester);
-    expect(find.textContaining('3 adım, yaklaşık'), findsOneWidget);
+    expect(find.textContaining('3 çalışma, yaklaşık'), findsOneWidget);
     await tapKey(tester, 'today_details');
     final normal = tester.widget<ChoiceChip>(
       find.byKey(const Key('session_8')),
@@ -112,7 +112,7 @@ void main() {
     await tester.tap(find.byKey(const Key('session_3')));
     await settle(tester);
     expect(s.sessionMinutes, 3);
-    expect(find.text('Bugün 1 adım'), findsOneWidget);
+    expect(find.text('Bugün 1 çalışma'), findsOneWidget);
     expect(find.textContaining('~3 dk'), findsOneWidget);
   });
 }

@@ -1,5 +1,31 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-01 — BUGUN-SATIR-01 Bugün'de açılan satırlar
+
+- Kullanıcı üç Sıra tasarımından "Açılan satırlar"ı seçti ve "Bugün'den başla" dedi. Yalnız Bugün ekranı değişti; sekmeler ve ortadaki oynat düğmesi aynı.
+  Onaylı çizim: `design-exports/kullanim-mimarisi-2026-12-31/` (ana klasörde, depoya eklenmedi).
+- Ekran: `today_rows.dart`. Bir satır açık; dokunmak açar, dersi "Başla" başlatır. Yapılanlar yeşil satırda toplanır, gün bitince listesi açık gelir. Son satır
+  plana götürür: yarın biliniyorsa plan Yarın sekmesinde, bilinmiyorsa Bugün sekmesinde (günün süresi orada) açılır. Üstteki takvim düğmesi kalktı.
+- "Neden bugün" ve yapılanların durumu `today_facts.dart`'ta, yalnız öğrencinin kaydından okunur; neden bilinmiyorsa satır yok. "Dün temiz yaptın" yalnız gerçekten
+  dünse yazılır. "Yeni:" öneki ilk turdan sonra addan düşer.
+- Söz kuralı: "yapıldı" o gün çalınan tur, "bitti" yalnız iki ayrı günde temiz. Temiz olmayan tur "Yapıldı, temiz olmadı" diye görünür. Kupalı kuş yalnız o gün
+  temiz bir tur ya da geçilen kontrol varsa çıkar.
+- "Sona bırak": `TrainerStore.deferStep`; o gün sürer, uygulama kapansa da kalır, ertesi gün silinir. Yalnız sırayı değiştirir, hiçbir şeyi yapılmış saymaz.
+  Arkasında yapılacak zorunlu çalışma yoksa ve isteğe bağlı çalışmada görünmez. Yürüyüş ve ortadaki düğme yeni sırayı izler. Kayda iki alan eklendi
+  (`deferDay`, `deferred`); eski kayıtlar onlarsız açılır.
+- Satır açılınca üstteki kart kapandığı için satır yukarı kayıyor, büyük yazıda adı ekranın 493 pt üstünde kalıyordu. Artık sayfa açılan kartı gösterecek kadar
+  kayar; ekrandan uzun kartta önce adı görünür. Hareketi azalt açıkken de geçerli.
+- Kuş, onaylı çizimdeki gibi açık kartta değil gün bitince görünür (resmi olmayan çalışmalarda açık kartta da).
+- Çizimden farklar: yeşil satır "bitti" yerine "yapıldı" der; yarının çalışması bugünkü tur çalınmadan yazılmaz; aralıklı tekrar günü tekrar ve yeni çalışma tek
+  satırdadır; "Serbest çalış" bugünkü Egzersizler sekmesini açar.
+- Testler: eski deste testleri yeni ekrana uyarlandı, `today_rows_test.dart` eklendi (sona bırakma, neden, yapıldı/bitti, tek açık satır, 320×640'ta metin
+  1,0/1,35/2,0, açık ve koyu, açılan satırın ekranda kalması). Ekran gezintisi testi geçti. iPhone 17 Pro simülatöründe satır açma, sona bırakma, plan ve derse
+  giriş denendi; ondan sonraki kaydırma düzeltmesi ve birkaç söz değişikliği simülatörde görülmedi (diskte yeni derlemeye yer yoktu), yalnız testte.
+- Kontrol: biçim ve analiz temiz. Son hâliyle tam test: 3989 geçti, 17 atlandı, 1 düştü (`works_screens_test` "a MIDI uploaded with an assignment stays with
+  the work"; koro, bu değişikliğin dışında, yük altında zaman aşımı daha önce de yazıldı). Bir önceki tam koşumda geçmişti; tek başına 5 koşuda 5 kez geçti.
+- Sınır: gerçek telefon, VoiceOver, Android ve kullanıcı denemesi yapılmadı. `integration_test` ve `SITE_SHOTS` isteyen site resimleri çalıştırılmadı.
+  Sayfa kaydırılınca satırlar saatin altından geçiyor; bu eskiden de böyleydi.
+
 ## 2026-12-31 · 1.0.80 (80) TestFlight'a yüklendi
 
 - Kullanıcı sınav geçmişinin 1.0.80 olarak yüklenmesini istedi. Kaynak: `deneme-bugun-ustte` `5731973` (`sinav-gecmis` `6a715aa` birleştirildi) + yalnız sürüm

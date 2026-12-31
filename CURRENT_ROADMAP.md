@@ -1,5 +1,10 @@
 # Resonia — Current Roadmap
 
+**2027-01-01 — BUGUN-SATIR-01 Bugün'de açılan satırlar (kodda, `bugun-acilan-satirlar` dalında; main'e alınmadı):** Kart destesi ve "Bugünün sırası" listesi yerine
+tek liste: bir çalışma açık (ne, neden bugün, Başla, Sona bırak), ötekiler tek satır, yapılanlar tek yeşil satır, sonda Yarın. "Yapıldı" o gün çalınan tur,
+"bitti" yalnız iki gün kuralıyla. Kullanıcının seçtiği tasarımın ilk dilimi; dört sekme ve Serbest sayfası onay bekliyor. **Açık:** gerçek telefon,
+VoiceOver, Android, kullanıcı denemesi.
+
 **2026-12-31 — 1.0.80 (80) TestFlight'a yüklendi:** Jüri sınavında son üç sonuç ve grafik, yalnız kesin ses tespitleri. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 
 **2026-12-31 — SINAV-GECMIS-01 son üç sınav, eser ve ezgi denetimi (TestFlight 1.0.80'de):** Genel yüzdesi olan son üç

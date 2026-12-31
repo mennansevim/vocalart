@@ -160,21 +160,21 @@ Future<void> _firstLesson(_Tour t) async {
   await t.popToRoot();
 }
 
-/// Today after the first lesson: the deck, the plan behind "details", the
+/// Today after the first lesson: the rows, the plan behind "details", the
 /// streak calendar.
 Future<void> _today(_Tour t) async {
   await t.tap('tab_0');
   await t.toTop();
   await t.shot('today');
+  // Once tomorrow can be named, its row opens the plan on tomorrow.
   await t.tap('today_details');
-  await t.shot('today_plan');
-  // The plan's second tab: tomorrow's draft.
+  await t.shot('today_plan_tomorrow');
   await t.tapFinder(
     find.descendant(of: t.key('plan_tabs'), matching: find.byType(InkWell)),
-    'plan tab 2',
-    index: 1,
+    'plan tab 1',
+    index: 0,
   );
-  await t.shotOnce('today_plan_tomorrow');
+  await t.shotOnce('today_plan');
   await t.popToRoot();
   t.push(const StreakScreen());
   await t.shot('streak');

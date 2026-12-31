@@ -803,6 +803,23 @@ class TrainerStore extends ChangeNotifier {
     save();
   }
 
+  /// "Sona bırak" on Today (BUGUN-SATIR-01): the ids of today's steps moved
+  /// to the end of the day, in the order they were moved. It lasts one day
+  /// and changes only the order: nothing is ticked, skipped or taken off.
+  String? deferDay;
+  final List<String> _deferred = [];
+  List<String> get deferredToday =>
+      deferDay == dayKey(now) ? List.unmodifiable(_deferred) : const [];
+  void deferStep(String id) {
+    final today = dayKey(now);
+    if (deferDay != today) _deferred.clear();
+    deferDay = today;
+    _deferred
+      ..remove(id)
+      ..add(id);
+    save();
+  }
+
   Future<void> load() async {
     try {
       final doc = await _persistence.read();
@@ -951,6 +968,8 @@ class TrainerStore extends ChangeNotifier {
     echoDay = null;
     voiceDay = null;
     warmUpDay = null;
+    deferDay = null;
+    _deferred.clear();
     language = null;
     darkMode = false;
     memory.clear();
@@ -1570,6 +1589,8 @@ class TrainerStore extends ChangeNotifier {
     'echoDay': echoDay,
     'voiceDay': voiceDay,
     'warmUpDay': warmUpDay,
+    'deferDay': deferDay,
+    'deferred': [..._deferred],
     'language': language,
     'darkMode': darkMode,
     'memoryModel': memoryModelVersion,
@@ -1774,6 +1795,12 @@ class TrainerStore extends ChangeNotifier {
     echoDay = get<String>(doc, 'echoDay');
     voiceDay = get<String>(doc, 'voiceDay');
     warmUpDay = get<String>(doc, 'warmUpDay');
+    deferDay = get<String>(doc, 'deferDay');
+    _deferred
+      ..clear()
+      ..addAll(
+        (get<List>(doc, 'deferred') ?? const []).whereType<String>().toSet(),
+      );
     memory.clear();
     // Another model version's half-lives mean something else: start over
     // rather than reinterpret them.
