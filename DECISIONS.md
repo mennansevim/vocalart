@@ -437,6 +437,8 @@ olmalıdır.
   piyano. Agora'daki 41 WAV hak zinciri teyit edilmeden kopyalanmadı.
   *Güncelleme 2026-12-25:* kaynakta A5–C7 adlı dosyalar bir beyaz tuş tiz çalıyor; kullanıcı onayıyla
   çaldıkları notanın adıyla alındı (B5–C7). La5 kaydı yok, Si5'ten iki yarım ses indirilir.
+  *Güncelleme 2026-12-31:* kullanıcı kararıyla notalar Salamander Grand Piano V3'ten (Alexander Holm, CC BY 3.0)
+  çalıyor; eski kayıtların 10'unun başı kesikti (AUDIO-PIANO-02).
 
 ## ADR-041 — Koro sunucusu: Supabase meta veri + koronun Google Drive'ı dosya deposu
 

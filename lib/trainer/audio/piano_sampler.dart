@@ -12,7 +12,7 @@ class PianoSource {
   final List<double> samples;
   final int sampleRateHz;
 
-  /// Wanted MIDI minus recorded MIDI; 0 or ±1, and -2 for A5.
+  /// Wanted MIDI minus recorded MIDI: 0 or ±1.
   final int shift;
 }
 
@@ -39,26 +39,21 @@ class PianoSampler {
 
   final _sources = <int, Future<_Recorded?>>{};
 
-  /// The source for [midi]: its own recording, else the white key above
-  /// (moved down), else the one below (moved up): recordings cover white
-  /// keys, and a semitone is about 6 % shorter or longer, inaudible as a
-  /// timbre change. A white key missing between two recorded ones (A5: no
-  /// take of it exists) borrows the one above, a whole tone down. Null when
-  /// none is cleared.
+  /// The source for [midi]: its own recording, else the one a semitone above
+  /// (moved down), else the one below (moved up). The recordings lie a minor
+  /// third apart, so no note is ever moved further. Null when none is
+  /// cleared.
   Future<PianoSource?> sourceFor(int midi) async {
     for (final shift in const [0, -1, 1]) {
       final rec = await _recorded(midi - shift);
       if (rec != null) return PianoSource(rec.samples, rec.rate, shift);
     }
-    final above = await _recorded(midi + 2);
-    if (above == null || await _recorded(midi - 2) == null) return null;
-    return PianoSource(above.samples, above.rate, -2);
+    return null;
   }
 
   Future<_Recorded?> _recorded(int midi) => _sources[midi] ??= _load(midi);
 
   Future<_Recorded?> _load(int midi) async {
-    if (PianoNoteBank.noteName(midi) == null) return null;
     final bytes = await bank.wav(midi);
     if (bytes == null) return null;
     try {
@@ -91,7 +86,7 @@ class PianoSampler {
     return mix(spec, sources, evenLevels: evenLevels);
   }
 
-  /// Drops the silence before the attack (recordings start 0–0.4 s late),
+  /// Drops the silence before the attack (a take may start late),
   /// keeping 5 ms before the first sample above 5 % of the peak.
   static List<double> trimOnset(List<double> samples, {int rate = 48000}) {
     var peak = 0.0;
@@ -108,10 +103,9 @@ class PianoSampler {
   /// short fade at its written length; peak-normalised to 0.8 like the synth.
   /// Null when sources disagree on sample rate.
   ///
-  /// The takes were not played equally loud (D4 is about 6 dB under its
-  /// neighbours). With [evenLevels] each one is moved to the average level,
-  /// so in a melody no note stands out for its loudness alone. Off by
-  /// default: every other exercise sounds as before.
+  /// The takes are close in level, but the sharp attack of the top notes
+  /// leaves them quieter. With [evenLevels] each one is moved to the average
+  /// level, so in a melody no note stands out for its loudness alone.
   static Pcm16Wav? mix(
     SoundSpec spec,
     Map<int, PianoSource> sources, {

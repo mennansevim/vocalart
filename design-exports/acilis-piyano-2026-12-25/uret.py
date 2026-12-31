@@ -1,6 +1,6 @@
 """Vocalart açılışı için özgün piyano melodileri (2026-12-25).
 
-Ses: yalnız assets/audio/piano/notes (sahibinin kendi piyano kaydı). Yalnız beyaz
+Ses: yalnız design-exports/piyano-kayitlari-mennan-sevim (sahibinin kendi piyano kaydı). Yalnız beyaz
 tuşlar; perde kaydırma yok. Ezgi ve armoni bu dosyada sıfırdan yazıldı; açılıştaki
 koro kaydından ses, ezgi ya da akor dizisi alınmadı. Salon yankısı yapay efekttir.
 Çalıştır: python uret.py  (numpy, scipy ve ffmpeg gerekir)
@@ -11,7 +11,7 @@ from scipy.io import wavfile
 from scipy.signal import butter, sosfilt, fftconvolve
 warnings.filterwarnings('ignore')
 HERE = os.path.dirname(os.path.abspath(__file__))
-NOTES = os.path.join(HERE, '../../assets/audio/piano/notes/')
+NOTES = os.path.join(HERE, '../../design-exports/piyano-kayitlari-mennan-sevim/')
 SR = 48000
 
 # (başlangıç sn, nota, kuvvet 0-1, susturma sn ya da None = kendi sönüşü)

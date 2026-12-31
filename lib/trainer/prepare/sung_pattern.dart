@@ -239,7 +239,7 @@ int? sungStepAt(SungPattern p, double seconds) {
 }
 
 /// The lowest and highest note a sung pattern may ask for. The recordings
-/// begin at E1 (one semitone under it by moving it) and go on above G♯5; the
+/// begin at E1 (D♯1 by moving it) and go on above G♯5; the
 /// top stays here because it also decides how high a singer is taken.
 const recordedNotes = (27, 80);
 

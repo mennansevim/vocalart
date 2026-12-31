@@ -623,7 +623,7 @@ Future<void> main(List<String> args) async {
       '| note | true Hz | app-yin err c | yin+fallback err c | mpm err c |',
     );
     b.writeln('|---|---|---|---|---|');
-    const names = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11};
+    const names = {'C': 0, 'Ds': 3, 'E': 4, 'Fs': 6, 'A': 9};
     final files =
         dir
             .listSync()
@@ -635,7 +635,10 @@ Future<void> main(List<String> args) async {
     final rows = <(int, String)>[];
     for (final file in files) {
       final base = file.uri.pathSegments.last.replaceAll('.wav', '');
-      final midi = (int.parse(base.substring(1)) + 1) * 12 + names[base[0]]!;
+      final cut = base.length - 1;
+      final midi =
+          (int.parse(base.substring(cut)) + 1) * 12 +
+          names[base.substring(0, cut)]!;
       final wav = Pcm16Wav.decode(file.readAsBytesSync());
       final start = (wav.sampleRateHz * .3).round();
       final end = math.min(wav.samples.length, start + wav.sampleRateHz * 3);

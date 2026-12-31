@@ -1,13 +1,13 @@
 """Vocalart açılışı için bilinen eserlerden kısa düzenlemeler (2026-12-28).
 
-Besteler kamu malı; ses yalnız assets/audio/piano/notes (sahibinin kendi piyano kaydı).
+Besteler kamu malı; ses yalnız design-exports/piyano-kayitlari-mennan-sevim (sahibinin kendi piyano kaydı).
 Başka bir kayıttan ya da nota baskısından ses/düzenleme alınmadı. Pachelbel, Satie ve Beethoven
 Do majöre aktarıldı (beyaz tuşlar). Salon yankısı yapay efekttir.
 Çalıştır: python3 uret.py  (yalnız standart kitaplık ve ffmpeg)
 """
 import array, math, os, random, re, subprocess, tempfile, wave
 HERE = os.path.dirname(os.path.abspath(__file__))
-NOTES = os.path.join(HERE, '../../assets/audio/piano/notes/')
+NOTES = os.path.join(HERE, '../../design-exports/piyano-kayitlari-mennan-sevim/')
 SR = 48000
 T0 = .80                                             # sahnede ilk notanın göründüğü an
 

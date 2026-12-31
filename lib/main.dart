@@ -7,11 +7,13 @@ import 'choir/online/online_choir_controller.dart';
 import 'infrastructure/crash/crash_reporting.dart';
 import 'infrastructure/purchases/revenuecat_observer.dart';
 import 'trainer/app/trainer_app.dart';
+import 'trainer/audio/piano_licence.dart';
 import 'trainer/ui/thinking_orb.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerThinkingOrbsLicense();
+  registerPianoLicence();
   final errors = LocalErrorLog();
   // The local log first: Sentry (when the build has a DSN) chains onto these
   // handlers, so both see every framework and platform error.

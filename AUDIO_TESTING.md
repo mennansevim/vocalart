@@ -7,6 +7,11 @@ saklamayı geciktir, Geri'ye bas. Kayıt ekranı açık kalmalı; saklama
 bittiğinde yalnız parti listesine dönmeli. Sahte gecikme kullanıldı;
 telefonda sistem geri hareketi ve cihaz depolaması sınanmadı.
 
+**2026-12-31 — AUDIO-PIANO-02 yeni piyano notaları:** Gerçek telefonda, hoparlör ve kulaklıkla: (1) jüri sınavı, dinleme soruları, ezgi diktesi
+ve ses aralığında notaların vuruşu duyulmalı, tıklama olmamalı; (2) kalın (Mi1–La2) ve ince (La5–Do7) notalar telefon hoparlöründe seçilebilmeli;
+(3) ezgide bir nota ötekilerden yüksek ya da başka bir piyano gibi gelmemeli.
+Ölçülen: yeni notalar MIDI 45–79 arasında eskisinden ortalama 1,3 dB kısık; birkaç kalın nota (örn. MIDI 44 ve 46) 5–7 dB kısık. Kulakla karar açık.
+
 **2026-12-31 — SINAV-JURI-01 canlı nota ve ilerleyiş:** Gerçek telefonda ses genişliği bölümü: (1) ekrandaki nota söylediğin nota mı, yüzde
 ses kayınca gecikmeden değişiyor mu; (2) bir oktav aşağıdan söyle, %0 ve "ince oktavda" yazmalı; (3) susunca ve odada gürültü varken sayı
 görünmemeli; (4) jürinin videosu ve dalga bu sırada takılmamalı; (5) övgü, sesin bitiminden kabaca yarım saniye sonra başlamalı;

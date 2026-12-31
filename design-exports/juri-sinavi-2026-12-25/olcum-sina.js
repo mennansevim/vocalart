@@ -62,7 +62,7 @@ const B = {
     const a = R.alkis([0, .7, 1.4], {}); for (const g of [{ tur: 'nota', hedef: [55] }, { tur: 'dizi', hedef: [48, 52, 50] }]) { y = O.olc(g, a.x, a.hz); kosul(`${g.tur} sorusunda alkış nota sayılmıyor`, !y.dogru, y.durum); }
   },
   piyano() { // gerçek kayıt, bilinen perde: kullanıcının piyanosu
-    const kok = path.join(__dirname, '../../assets/audio/piano/notes'), AD = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, f = [], kotu = [];
+    const kok = path.join(__dirname, '../../design-exports/piyano-kayitlari-mennan-sevim'), AD = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, f = [], kotu = [];
     for (const d of fs.readdirSync(kok).filter(q => /^[A-G]\d\.wav$/.test(q))) { const m = 12 * (+d[1] + 1) + AD[d[0]]; if (m < 41 || m > 81) continue; const { x, hz } = wav(path.join(kok, d)), y = O.olc({ tur: 'nota', hedef: [m] }, x, hz, -70); if (y.durum !== 'olculdu') { kotu.push(`${d} ${y.durum}`); continue; } f.push(y.adimlar[0].sent); if (!y.dogru) kotu.push(`${d} ${y.adimlar[0].sent.toFixed(0)}`); }
     kosul('gerçek piyano notaları', !kotu.length, `${f.length} nota, ortanca sapma ${orta(f.map(Math.abs)).toFixed(1)}, en çok ${enb(f).toFixed(1)} sent; ${kotu.join(', ') || 'yanlış yok'}`);
   },

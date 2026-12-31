@@ -4,6 +4,10 @@
 ses önizlemesi, yerel kayıt saklanırken geri çıkmayı engeller.
 Başarıyla saklanan kayıt parti listesine döner. Cihaz kabulü açık.
 
+**2026-12-31 — AUDIO-PIANO-02 yeni piyano notaları (kodlandı):** Tek notalar artık Salamander Grand Piano'dan (Alexander Holm, CC BY 3.0)
+çalıyor; eski kayıtların 10'unun başı kesikti. Akorlar hâlâ sentez, 2/3/4 ses piyano kayıtlarını bekliyor. **Açık:** telefonda ve kulaklıkla
+dinleme, eğitimci; TestFlight'a yüklenmedi.
+
 **2026-12-31 — 1.0.78 (78) TestFlight'a yüklendi:** Ses genişliğinin inişi başlangıç notasından. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 
 **2026-12-31 — SINAV-JURI-01 iniş başlangıç notasından başlıyor (TestFlight 1.0.78'de):** Jüri sınavında ses genişliği, çıkıştan sonra başlangıç notasına dönüp oradan iner; ses aralığı testi değişmedi. Telefon denemesi açık.

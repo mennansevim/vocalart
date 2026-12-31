@@ -10,7 +10,7 @@ Koro kaydının yerine geçen iki aday. A uygulamada (`assets/audio/welcome/`), 
 Uzun 9 sn (günün ilk açılışı), kısa 3,5 sn (sonraki açılışlar). Kısa, uzunun son cümlesidir.
 Uzun sürümde ilk girişler 0,80 / 1,28 / 1,76 / 2,77 sn: açılış sahnesinde notaların göründüğü anlar.
 
-- Ses kaynağı: yalnız `assets/audio/piano/notes` (sahibinin kendi piyano kaydı). Beyaz tuşlar, perde
+- Ses kaynağı: yalnız `design-exports/piyano-kayitlari-mennan-sevim` (sahibinin kendi piyano kaydı). Beyaz tuşlar, perde
   kaydırma yok. Salon yankısı yapay efekttir.
 - Koro kaydından ses, ezgi ya da akor dizisi alınmadı. Kayıttaki dizi Fa majör yedili – Sol – Mi majör;
   burada kullanılmadı. Benzeyen yanlar: ağır tempo, geniş aralıklı sesler, uzayan son, süre ve gürlük.

@@ -9,7 +9,7 @@ Pachelbel uygulamada (`assets/audio/welcome/`); öteki üçü kullanılmıyor. �
 | satie-gymnopedie-1 | Gymnopédie No. 1 | E. Satie (1925) | Ezginin ilk cümlesi, giriş kısaltıldı; Re'den Do'ya aktarıldı |
 | beethoven-neseye-ovgu | 9. Senfoni, Neşeye Övgü | L. van Beethoven (1827) | Ezginin ikinci cümlesi; Re'den Do'ya aktarıldı, armoni sade düzenleme |
 
-- Besteciler 70 yıldan uzun süre önce öldü: besteler kamu malı. Ses yalnız `assets/audio/piano/notes`
+- Besteciler 70 yıldan uzun süre önce öldü: besteler kamu malı. Ses yalnız `design-exports/piyano-kayitlari-mennan-sevim`
   (sahibinin kendi piyano kaydı). Başka kayıt ya da düzenleme kullanılmadı. Hukuki görüş değildir.
 - 9 sn, yaklaşık -20 LUFS ("A · Sabah" ile aynı). Nota girişleri sahnenin 0,80 / 1,28 / 1,76 / 2,77 anlarına
   en çok 0,05 sn uzak. Kısa sürüm (3,5 sn) yalnız Pachelbel için yapıldı: ezginin

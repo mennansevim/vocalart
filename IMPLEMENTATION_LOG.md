@@ -10,6 +10,22 @@
   Fiziksel cihazda geri hareketi ve eğitimci kabulü açık; yayın
   bayrağı değişmedi.
 
+## 2026-12-31 — AUDIO-PIANO-02 tek notalar Salamander Grand Piano'dan
+
+- Kullanıcı notaların kötü ses çıkardığını söyledi. Ölçüm: La2–Sol5 arasındaki 21 kayıttan 10'u (La2, Si2, Mi3, Fa3, Sol3, La3, Si3, Mi4, Fa4, La4)
+  sesin ortasından başlıyor; çekicin vuruşu dosyada yok. Kullanıcı karşılaştırma sayfasından sonra "Yeni piyanoya geç" dedi.
+- `assets/audio/piano/notes`: Mi1 ve Fa♯1'den Do7'ye küçük üçlü aralıkla 24 kayıt, 7,8 MB (eskisi 40 kayıt, 11 MB). Aradaki notalar en çok yarım ses
+  kaydırılır (`PianoSampler`); La5'in iki yarım seslik özel kuralı kalktı. Çalınabilen aralık değişmedi (27–97).
+- Hazırlık `design-exports/nota-sesleri-2026-12-31/uygulama.py`: tek vuruş gücü, sağ kanal, akort (kalan sapma en çok 0,6 sent), gürlük eşitleme.
+- Lisans CC BY 3.0: eser sahibi, kaynak ve değişiklikler Ayarlar > Yardım ve gizlilik > Teşekkürler'de ve lisans kaydında (`piano_licence.dart`).
+  Oradaki "üçüncü taraf lisanslı kayıt kullanılmaz" ve "sesler cihazda sentezlenir" cümleleri düzeltildi.
+- Kullanıcının kendi kayıtları `design-exports/piyano-kayitlari-mennan-sevim/` içinde; açılış, sınav kapısı ve jöle sesleri onlardan yapılmıştı, değişmedi.
+- Yeni test: hiçbir kayıt sesin ortasından başlamaz. Tam test (yüklü bilgisayar): 3945 geçti, 17 atlandı, 1 düştü
+  (`range_result_share_test.dart`, "unverified link never appears…", `pumpAndSettle` zaman aşımı). Tek başına 5 koşuda 5 kez geçti; piyano kodunu kullanmıyor.
+  Koşu, aynı klasördeki ses genişliği ve koro değişikliklerini de içeriyordu. Biçim ve analiz temiz.
+- Gürlük ölçümü: MIDI 45–79 arasında eskisinden ortalama 1,3 dB kısık, birkaç kalın nota 5–7 dB kısık; değiştirilmedi, kulakla karar açık.
+- Sınır: kulakla, telefonda ve eğitimciyle denenmedi. Akorlar ve birlikte çalan aralıklar hâlâ sentez.
+
 ## 2026-12-31 · 1.0.78 (78) TestFlight'a yüklendi
 
 - Kullanıcı "testler bitince commitle, TestFlight'a yükle" dedi. Kaynak: `deneme-bugun-ustte` `48c48e9` + yalnız sürüm artışı, ayrı temiz kopyada derlendi.

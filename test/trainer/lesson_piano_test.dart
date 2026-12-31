@@ -156,7 +156,7 @@ void main() {
     expect(keys.reduce(max), greaterThan(81));
   });
 
-  test('a pair is evenly loud, also with the softly played D4', () async {
+  test('a pair is evenly loud', () async {
     for (final (a, b) in [(261.63, 293.66), (293.66, 329.63)]) {
       final clip = tonePairClip(a, b);
       final x = Pcm16Wav.decode(

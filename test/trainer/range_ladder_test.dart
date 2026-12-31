@@ -286,15 +286,15 @@ void main() {
       expect(await bank.wav(60), isNotNull);
       expect(await bank.wav(62), isNull);
       expect(await bank.wav(61), isNull);
-      expect(PianoNoteBank.noteName(61), isNull);
+      expect(PianoNoteBank.noteName(61), 'C#4');
       expect(PianoNoteBank.noteName(57), 'A3');
     });
 
-    test('the bundled catalog is cleared by its owner', () async {
+    test('the bundled catalog names whose recordings it holds', () async {
       final doc =
           jsonDecode(File(PianoNoteBank.catalogPath).readAsStringSync()) as Map;
       expect(doc['kind'], 'prerecorded_piano_notes');
-      expect(doc['rightsReference'], contains('Mennan Sevim'));
+      expect(doc['rightsReference'], contains('Alexander Holm'));
     });
   });
 

@@ -42,40 +42,37 @@ void main() {
   late PianoSampler sampler;
   setUp(() => sampler = PianoSampler(PianoNoteBank()));
 
-  test('white and black keys sound their own pitch, not a neighbour', () async {
-    // C3, F♯3 (moved), C4, C♯4 (moved), E4, B♭4 (moved), G5, G♯5 (moved),
-    // A5 (moved a whole tone), B♭5 (moved), B5, D6, C7.
-    for (final midi in [
-      ...[48, 54, 60, 61, 64, 70, 79, 80],
-      ...[81, 82, 83, 86, 96],
-    ]) {
-      final wav = (await sampler.render(_note(midi)))!;
-      final body = wav.samples.sublist(
-        (0.1 * wav.sampleRateHz).round(),
-        (0.6 * wav.sampleRateHz).round(),
-      );
-      final own = _comb(body, wav.sampleRateHz, midi);
-      for (final other in [midi - 1, midi + 1]) {
-        expect(
-          own,
-          greaterThan(2 * _comb(body, wav.sampleRateHz, other)),
-          reason: '$midi vs $other',
+  test(
+    'recorded and moved notes sound their own pitch, not a neighbour',
+    () async {
+      // Recorded: C3, F♯3, C4, A5, C7. Moved: C♯4, E4, B♭4, G5, G♯5, B♭5, B5, D6.
+      for (final midi in [
+        ...[48, 54, 60, 61, 64, 70, 79, 80],
+        ...[81, 82, 83, 86, 96],
+      ]) {
+        final wav = (await sampler.render(_note(midi)))!;
+        final body = wav.samples.sublist(
+          (0.1 * wav.sampleRateHz).round(),
+          (0.6 * wav.sampleRateHz).round(),
         );
+        final own = _comb(body, wav.sampleRateHz, midi);
+        for (final other in [midi - 1, midi + 1]) {
+          expect(
+            own,
+            greaterThan(2 * _comb(body, wav.sampleRateHz, other)),
+            reason: '$midi vs $other',
+          );
+        }
+        final source = (await sampler.sourceFor(midi))!;
+        // The takes lie a minor third apart (C, D♯, F♯, A).
+        expect(source.shift, switch (midi % 3) {
+          0 => 0,
+          1 => 1,
+          _ => -1,
+        });
       }
-      final source = (await sampler.sourceFor(midi))!;
-      // A black key is a neighbour moved by one semitone (G♯5 borrows G5:
-      // there is no take of A5); a white key is its own recording, and A5
-      // is B5 a whole tone down.
-      expect(
-        source.shift,
-        midi == 81
-            ? -2
-            : PianoNoteBank.noteName(midi) == null
-            ? anyOf(-1, 1)
-            : 0,
-      );
-    }
-  });
+    },
+  );
 
   test(
     'chords, harmonic intervals and unreachable notes stay synthetic',
@@ -106,7 +103,6 @@ void main() {
       'length', () async {
     final wav = (await sampler.render(
       const SoundSpec([
-        // A1 starts ~0.4 s late in its file; trimmed, it starts on time.
         ToneEvent(0, 0.5, [33]),
         ToneEvent(0.7, 0.5, [64]),
       ]),
@@ -188,8 +184,14 @@ void main() {
   });
 
   test('even levels: a quiet take no longer sounds quieter in a melody, and '
-      'the default mix is unchanged', () async {
-    // D4 was recorded about 6 dB under C4 and E4 (measured 2026-12-22).
+      'the default mix is unchanged', () {
+    // The middle take is 6 dB under the others.
+    PianoSource take(double level) => PianoSource(
+      [for (var i = 0; i < 48000; i++) level * math.sin(i * .05)],
+      48000,
+      0,
+    );
+    final sources = {60: take(.5), 62: take(.25), 64: take(.5)};
     const spec = SoundSpec([
       ToneEvent(0, 0.6, [60]),
       ToneEvent(1, 0.6, [62]),
@@ -205,8 +207,8 @@ void main() {
       return levels.reduce(math.max) - levels.reduce(math.min);
     }
 
-    final plain = (await sampler.render(spec))!;
-    final even = (await sampler.render(spec, evenLevels: true))!;
+    final plain = PianoSampler.mix(spec, sources)!;
+    final even = PianoSampler.mix(spec, sources, evenLevels: true)!;
     expect(spread(plain.samples, plain.sampleRateHz), greaterThan(4));
     expect(spread(even.samples, even.sampleRateHz), lessThan(1));
   });

@@ -2,7 +2,7 @@
 
 Johann Pachelbel'in Kanon'undan (besteci 1706'da öldü, beste kamu malı) kısa bir
 bölüm: bas dizisi ve ilk ezgi, Re majörden Do majöre aktarıldı, eşlik sade
-düzenlendi. Ses yalnız `assets/audio/piano/notes` kayıtlarından (sahibinin kendi
+düzenlendi. Ses yalnız `design-exports/piyano-kayitlari-mennan-sevim` kayıtlarından (sahibinin kendi
 piyano kaydı) kuruldu; başkasının kaydı kullanılmadı, salon yankısı yapay
 efekttir. Notaları ve üretimi: `design-exports/acilis-klasik-2026-12-28/`.
 

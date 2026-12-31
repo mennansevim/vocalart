@@ -10,6 +10,7 @@ import '../../application/research_log.dart';
 import '../../choir/app/choir_scope.dart';
 import '../../choir/data/choir_store.dart';
 import '../app/scope.dart';
+import '../audio/piano_licence.dart';
 import '../audio/synth.dart';
 import '../domain/music.dart';
 import '../domain/placement.dart';
@@ -691,11 +692,11 @@ class SettingsTab extends StatelessWidget {
           tr(
             'Her eğitmenin bir Öğren yolu (dersler, kontrol noktaları, final) ve bir Pratik modu vardır. '
                 'Dersler yeni sesi tanıtır, hızlı kontrolle pekiştirir, sonra pratikte ölçer. '
-                'Sesler cihazda sentezlenir. Ses Atölyesi mikrofonla ses aralığı ve tekrar çalışmaları sunar; '
+                'Tek piyano notaları gerçek kayıttır, akorlar ve diğer enstrümanlar cihazda sentezlenir. Ses Atölyesi mikrofonla ses aralığı ve tekrar çalışmaları sunar; '
                 'bu ölçümler deneyseldir ve eğitimci değerlendirmesinin yerini tutmaz.',
             'Each trainer has a Learn path (lessons, checkpoints, a final) and a Practice mode. '
                 'Lessons introduce a new sound, reinforce it with a quick check, then measure it in practice. '
-                'Sounds are synthesised on the device. The Voice Lab offers range and repeat exercises with the microphone; '
+                'Single piano notes are real recordings; chords and the other instruments are synthesised on the device. The Voice Lab offers range and repeat exercises with the microphone; '
                 'these measurements are experimental and do not replace an educator\'s assessment.',
           ),
         ),
@@ -737,8 +738,10 @@ class SettingsTab extends StatelessWidget {
           context,
           tr('Teşekkürler', 'Thanks'),
           tr(
-            'Flutter, just_audio, record ve açık kaynak topluluğuna. Piyano notaları Vocalart için kaydedildi; akorlar ve diğer enstrümanlar uygulama içinde sentezlenir. Üçüncü taraf lisanslı kayıt kullanılmaz.',
-            'To Flutter, just_audio, record and the open source community. Piano notes were recorded for Vocalart; chords and the other instruments are synthesised in the app. No third-party licensed recordings are used.',
+            'Flutter, just_audio, record ve açık kaynak topluluğuna. Akorlar ve diğer enstrümanlar uygulama içinde sentezlenir.\n\n'
+                '$pianoCreditTr',
+            'To Flutter, just_audio, record and the open source community. Chords and the other instruments are synthesised in the app.\n\n'
+                '$pianoCreditEn',
           ),
         ),
       ),

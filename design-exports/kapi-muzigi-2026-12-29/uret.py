@@ -1,7 +1,7 @@
 """Deneme sınavının kapı müziği (SINAV-JURI-01, 2026-12-29): J. S. Bach, Prelüd, Do majör, BWV 846.
 
 Beste kamu malı (besteci 1750'de öldü). Alınan yer: ölçü 1–11; kapanış akoru (Do) düzenlemedir. Notalar bellekten yazıldı,
-baskıyla karşılaştırılmadı. Ses yalnız assets/audio/piano/notes (sahibinin kendi piyano kaydı); Fa♯4 ve La5 kaydı olmadığı
+baskıyla karşılaştırılmadı. Ses yalnız design-exports/piyano-kayitlari-mennan-sevim (sahibinin kendi piyano kaydı); Fa♯4 ve La5 kaydı olmadığı
 için komşu notadan perdesi kaydırıldı. Salon yankısı yapay efekttir. Çalıştır: python3 uret.py (standart kitaplık, ffmpeg)
 """
 import importlib.util, os, subprocess, tempfile

@@ -6,7 +6,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:resonia/domain/audio/recording_pitch_analyzer.dart';
 import 'package:resonia/trainer/audio/piano_notes.dart';
-import 'package:resonia/trainer/koro/range_ladder.dart';
+import 'package:resonia/trainer/audio/piano_licence.dart';
+import 'package:resonia/trainer/koro/range_ladder.dart' show centsBetween;
 
 /// Mono PCM16 samples of a RIFF/WAVE file, walking past LIST and other chunks.
 (List<double>, int) readPcm16(Uint8List bytes) {
@@ -73,15 +74,12 @@ double _comb(List<double> x, int rate, num midi, {double offset = 0}) {
   return sum / count;
 }
 
-/// The source files A5–C7 sounded one white key high (ADR-040); since
-/// 2026-12-25 they go by the note they sound, which leaves no take of A5.
-const missing = ['A5'];
+/// A minor third apart from F♯1 to C7, and E1 for the lowest notes.
+final recorded = [28, for (var m = 30; m <= 96; m += 3) m];
 
 /// Why the WAV at [path] does not sound [name], or null when it does.
 String? labelProblem(String name, String path) {
-  final midi = rangeLadderNotes.firstWhere(
-    (m) => PianoNoteBank.noteName(m) == name,
-  );
+  final midi = recorded.firstWhere((m) => PianoNoteBank.noteName(m) == name);
   final (samples, rate) = readPcm16(File(path).readAsBytesSync());
   if (rate != 48000) return '$name: $rate Hz';
   final seg = samples.sublist(
@@ -116,15 +114,20 @@ void main() {
       jsonDecode(File(PianoNoteBank.catalogPath).readAsStringSync()) as Map;
   final notes = (catalog['notes'] as Map).cast<String, String>();
 
-  test('the catalog is cleared and says which note has no take', () {
+  test('the catalog is cleared, credited and lists every take', () {
     expect(catalog['kind'], 'prerecorded_piano_notes');
-    expect((catalog['rightsReference'] as String).trim(), isNotEmpty);
-    expect((catalog['missing'] as Map).keys, missing);
-    expect(catalog.containsKey('heldBack'), isFalse);
+    // CC BY 3.0: the author and the licence are named, here and in the app.
+    for (final text in [
+      catalog['rightsReference'] as String,
+      pianoCreditTr,
+      pianoCreditEn,
+    ]) {
+      expect(text, contains('Alexander Holm'));
+      expect(text, contains('CC BY 3.0'));
+      expect(text, contains('creativecommons.org/licenses/by/3.0'));
+    }
     expect(notes.keys.toSet(), {
-      for (final m in rangeLadderNotes)
-        if (!missing.contains(PianoNoteBank.noteName(m)))
-          PianoNoteBank.noteName(m)!,
+      for (final m in recorded) PianoNoteBank.noteName(m),
     });
     final onDisk = Directory('assets/audio/piano/notes')
         .listSync()
@@ -132,6 +135,20 @@ void main() {
         .where((n) => n.endsWith('.wav'))
         .toSet();
     expect(onDisk, {for (final p in notes.values) p.split('/').last});
+  });
+
+  test('no take begins in the middle of its sound', () {
+    // Ten of the takes before 2026-12-31 did: the hammer was missing.
+    for (final entry in notes.entries) {
+      final (x, rate) = readPcm16(File(entry.value).readAsBytesSync());
+      double peak(Iterable<double> s) =>
+          s.fold(0, (m, v) => math.max(m, v.abs()));
+      expect(
+        peak(x.take(rate ~/ 200)),
+        lessThan(.05 * peak(x)),
+        reason: entry.key,
+      );
+    }
   });
 
   test('each recording sounds the note its name says', () {
