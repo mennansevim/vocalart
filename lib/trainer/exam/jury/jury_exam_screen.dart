@@ -202,7 +202,12 @@ class _JuryExamScreenState extends State<JuryExamScreen>
     if (phase != JuryPhase.summary) {
       return ScreenAwake(
         on: phase != JuryPhase.door,
-        child: JuryScene(jury: _jury, player: _player, onInfo: _info),
+        child: JuryScene(
+          jury: _jury,
+          player: _player,
+          onInfo: _info,
+          notation: TrainerScope.of(context).store.notation,
+        ),
       );
     }
     final name = tr('Jüri karşısında', 'In front of the jury');
@@ -230,8 +235,8 @@ class _JuryExamScreenState extends State<JuryExamScreen>
     title: tr('Bu sınav hakkında', 'About this exam'),
     paragraphs: [
       tr(
-        'Gerçek sınavın akışını prova edersin. Bir cevabın baştan sona doğruysa jüri bunu hemen söyler; yanlışta bir şey demez. Tek seslerin ardından ses genişliğine bakılır: piyano birer ses çalar, önce inceye çıkar, sonra kalına iner; söyleyemediğin seste sus ya da “Sınırım bu”ya bas. Ezgi ve ritim üç seviyede sorulur, giderek uzar. Eserin en sona kalır. Notlarını sınav bitince okursun.',
-        'You rehearse how a real exam goes. When all of an answer is right the jury says so at once; about a slip they say nothing. After the single notes comes your vocal range: the piano plays one note at a time, first going up, then down; at a note you cannot sing, stay silent or tap “That is my limit”. Melody and rhythm come in three levels, each longer than the last. Your piece comes last. You read their notes when the exam is over.',
+        'Gerçek sınavın akışını prova edersin. Bir cevabın baştan sona doğruysa jüri bunu hemen söyler; yanlışta bir şey demez. Tek seslerin ardından ses genişliğine bakılır: piyano birer ses çalar, önce başlangıç notasından adım adım yukarı çıkar, sonra aynı yerden aşağı iner; söyleyemediğin seste sus ya da “Sınırım bu”ya bas. O sırada söylediğin nota ve hedefe yakınlığı ekranda canlı görünür; bu bir yol göstericidir, sonuca sesinin bütünü ayrıca ölçülerek yazılır. Ezgi ve ritim üç seviyede sorulur, giderek uzar. Eserin en sona kalır. Notlarını sınav bitince okursun.',
+        'You rehearse how a real exam goes. When all of an answer is right the jury says so at once; about a slip they say nothing. After the single notes comes your vocal range: the piano plays one note at a time, first going up, then down; at a note you cannot sing, stay silent or tap “That is my limit”. Meanwhile the screen shows live which note you sing and how close it is; that is a guide, the result is measured apart from all of your answer. Melody and rhythm come in three levels, each longer than the last. Your piece comes last. You read their notes when the exam is over.',
       ),
       tr(
         'Mikrofon kapıdaki denemede ve sıra sendeyken açılır; jüri konuşurken, piyano çalarken ve kapıdaki müzikte kapalıdır. Adını ve eserinin adını söylerken yalnız ses düzeyine bakılır; söylediğin ölçülmez, sıran bitince silinir. Sesin telefonda ölçülür, hiçbir yere gönderilmez. Piyanoya verdiğin cevaplar, sonuçta dinleyebilmen için sonucu kapatana kadar telefonda tutulur, sonra silinir.',

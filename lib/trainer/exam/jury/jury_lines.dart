@@ -117,6 +117,23 @@ enum JuryLine {
     'Şimdi birlikte küçük bir ses alıştırması yapalım.',
     'Now let us do a little vocal exercise together.',
   ),
+
+  /// How the vocal range is found, before its first note.
+  p14(
+    'P14-ses-araligi',
+    'Ses aralığını, sırayla vereceğim notalarla ölçeceğiz. Her birini dinle, sonra “na” hecesiyle aynısını söyle.',
+    'We will measure your vocal range with notes I give you in order. Listen to each one, then sing the same on “na”.',
+  ),
+  p15(
+    'P15-adim-adim',
+    'Önce başlangıç notasından adım adım yukarı çıkacağız. Sonra aynı notaya dönüp bu kez adım adım aşağı ineceğiz.',
+    'First we will go up step by step from the starting note. Then we will come back to the same note and go down step by step.',
+  ),
+  p16(
+    'P16-ekranda-gor',
+    'Söylediğin notayı ekranda göreceksin. Zorlandığın yerde dur, kendini zorlama.',
+    'You will see the note you sing on the screen. Stop where it gets hard, do not strain.',
+  ),
   p10(
     'P10-daha-pesten',
     'Eserinin başını bir de daha pesten söyler misin? Sana rahat gelen yerden başlayabilirsin.',

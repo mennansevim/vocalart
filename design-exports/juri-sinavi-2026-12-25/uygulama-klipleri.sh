@@ -8,7 +8,7 @@ sessiz(){ ffmpeg -v error -y -i "$1" -map 0:v:0 -an -c:v libx264 -preset slow -p
 export -f soz sessiz; export D
 {
   for f in klipler2/J2-A*.mp4; do b=$(basename "$f" .mp4); echo "soz $f ${b#J2-}"; done
-  for f in klipler3/J3-P0[1-7]*.mp4 klipler3/J3-P10*.mp4 klipler3/J3-Y*.mp4; do b=$(basename "$f" .mp4); echo "soz $f ${b#J3-}"; done
+  for f in klipler3/J3-P0[1-7]*.mp4 klipler3/J3-P10*.mp4 klipler3/J3-P1[456]*.mp4 klipler3/J3-Y*.mp4; do b=$(basename "$f" .mp4); echo "soz $f ${b#J3-}"; done
   for k in A-dinliyor P-dinliyor P-caliyor-kisa P-caliyor-orta; do echo "sessiz klipler3/J3-$k.mp4 $k 23"; done
   echo "sessiz kapi/kapi-acilis.mp4 kapi 26"
 } | xargs -P 4 -I{} bash -c '{}'

@@ -17,6 +17,7 @@ import 'package:resonia/trainer/exam/jury/jury_exam_screen.dart';
 import 'package:resonia/trainer/exam/jury/jury_lines.dart';
 import 'package:resonia/trainer/exam/jury/jury_marks.dart';
 import 'package:resonia/trainer/exam/jury/jury_measure.dart';
+import 'package:resonia/trainer/exam/jury/jury_range_climb.dart';
 import 'package:resonia/trainer/exam/jury/jury_result_chart.dart';
 import 'package:resonia/trainer/exam/jury/jury_room.dart';
 import 'package:resonia/trainer/exam/jury/jury_steps.dart';
@@ -949,6 +950,56 @@ void main() {
     expect(find.text('Mikrofon açık'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('the climb stays for the whole vocal range, and only there', (
+    tester,
+  ) async {
+    for (final (size, scale) in const [
+      (Size(390, 844), 1.0),
+      (Size(320, 568), 1.0),
+      (Size(320, 568), 2.0),
+    ]) {
+      await show(tester, size: size, scale: scale);
+      await goIn(tester);
+      final climb = key('jury_live_fit');
+      bool inRange() => find.text('Ses genişliği').evaluate().isNotEmpty;
+      while (!inRange()) {
+        expect(climb, findsNothing);
+        press(tester, 'jury_done') || press(tester, 'jury_skip');
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      var turns = 0;
+      while (inRange()) {
+        expect(climb, findsOneWidget);
+        if (key('jury_done').evaluate().isNotEmpty) {
+          turns++;
+          // Nothing but the turn itself ends this wait: no frame without it.
+          await tester.pump(const Duration(milliseconds: 500));
+          final panel = tester.getRect(find.byType(JuryRangeClimb));
+          expect(
+            panel.top,
+            greaterThan(tester.getRect(find.byType(ProgressBar)).bottom),
+          );
+          // A line, not a page: the juror stays in sight.
+          expect(panel.height, lessThan(size.height * .16));
+          expect(
+            panel.bottom,
+            lessThanOrEqualTo(tester.getRect(key('jury_caps')).top),
+          );
+          press(tester, 'jury_done');
+        } else {
+          press(tester, 'jury_skip');
+        }
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(tester.takeException(), isNull, reason: '$size $scale');
+      }
+      expect(turns, 2, reason: 'up and down');
+      await tester.pump(const Duration(seconds: 1));
+      expect(climb, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 3));
+    }
   });
 
   testWidgets('with a screen reader the words wait for a tap', (tester) async {

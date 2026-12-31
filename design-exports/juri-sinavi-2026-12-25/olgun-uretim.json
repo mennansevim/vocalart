@@ -75,6 +75,21 @@
    "sn": 5.8,
    "kredi": 909
   },
+  "P14": {
+   "id": null,
+   "sn": 7.96,
+   "kredi": 2424
+  },
+  "P15": {
+   "id": null,
+   "sn": 7.96,
+   "kredi": 2424
+  },
+  "P15-eski (P16 bundan kesildi)": {
+   "id": null,
+   "sn": 8.44,
+   "kredi": 2727
+  },
   "P-caliyor-uzun": {
    "id": "UzQ4ptMZxZcjNveQLOz7",
    "sn": 8,
@@ -91,5 +106,5 @@
    "kredi": 1248
   }
  },
- "toplam_video_kredisi": 15096
+ "toplam_video_kredisi": 22671
 }

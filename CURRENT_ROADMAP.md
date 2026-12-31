@@ -1,5 +1,10 @@
 # Resonia — Current Roadmap
 
+**2026-12-31 — SINAV-JURI-01 ses genişliğinde canlı nota ve ilerleyiş (kodlandı):** Söylenen nota, hedefe uyum yüzdesi ve çıkılan
+yolun çizgisi, jürinin yüzünü kapatmayan ince bir şeritte. Yüzde ses aralığı testinin kuralından gelir (60 ve üstü = tutulan nota), başka oktav %0 görünür;
+sonuç bundan değil, ayrı ölçümden yazılır. Bölüm artık sesli ve videolu bir açıklamayla başlıyor (P14, P15, P16; yaklaşık 21 sn). **Açık:** üç yeni klibin
+kulakla onayı, gerçek ses ve telefonda akıcılık, eğitimci; TestFlight'a yüklenmedi.
+
 **2026-12-31 — 1.0.76 (76) TestFlight'a yüklendi:** Jüri sınavının sırası açılıştaki anlatımla aynı. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 
 **2026-12-31 — SINAV-JURI-01 ses genişliği tek seslerin arkasında (TestFlight 1.0.76'da):** Jüri açılışta ses genişliğini saymıyordu, bölüm ritimle

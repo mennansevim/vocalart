@@ -44,10 +44,13 @@ class FakePiano implements JuryPiano {
   }
 }
 
-class FakeEar implements JuryEar, AudioRouteProbe {
+class FakeEar implements JuryEar, JuryPitchEar, AudioRouteProbe {
   FakeEar(this.log);
   final List<String> log;
   final levels = StreamController<double>.broadcast();
+  final pitches = StreamController<double?>.broadcast();
+  @override
+  Stream<double?> get livePitchHz => pitches.stream;
   final events = StreamController<AudioLabInterruption>.broadcast();
   bool grants = true, openFails = false, isOpen = false, disposed = false;
   bool shutFails = false;

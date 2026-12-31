@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show immutable;
+
 import '../../../domain/audio/audio_capture.dart';
 import '../../../domain/audio/capture_quality.dart';
+import '../../../domain/audio/live_pitch_tracker.dart';
 import '../../../domain/models/measurement_provenance.dart';
 import '../../../infrastructure/audio/plugin_audio_lab_backend.dart';
 import 'jury_marks.dart';
@@ -32,8 +35,28 @@ abstract interface class JuryEar {
   Future<void> dispose();
 }
 
+/// A microphone that also follows the pitch while someone listens to it. Only
+/// for the eye: no answer is judged by it.
+abstract interface class JuryPitchEar {
+  /// Hz, or null while there is no clear pitch.
+  Stream<double?> get livePitchHz;
+}
+
+/// One look at the pitch being sung. Two looks at the same pitch are still
+/// two: [look] tells them apart.
+@immutable
+class SungPitch {
+  const SungPitch(this.look, this.hz);
+  static const none = SungPitch(0, null);
+  final int look;
+
+  /// Null without a clear pitch.
+  final double? hz;
+  SungPitch then(double? hz) => SungPitch(look + 1, hz);
+}
+
 /// One backend for the whole sitting: opened and discarded at every turn.
-class MicJuryEar implements JuryEar, AudioRouteProbe {
+class MicJuryEar implements JuryEar, JuryPitchEar, AudioRouteProbe {
   // Live PCM stays in memory and is dropped by discardCapture; the plugin's
   // file recorder would put the learner's voice on disk.
   final _backend = PluginAudioLabBackend(
@@ -43,7 +66,11 @@ class MicJuryEar implements JuryEar, AudioRouteProbe {
   );
   final _chunks = <Int16List>[];
   StreamSubscription<List<double>>? _samples;
+  final _pitch = StreamController<double?>.broadcast();
+  LivePitchTracker? _tracker;
 
+  @override
+  Stream<double?> get livePitchHz => _pitch.stream;
   @override
   Stream<double> get levelDb => _backend.inputLevelDb;
   @override
@@ -56,11 +83,19 @@ class MicJuryEar implements JuryEar, AudioRouteProbe {
   Future<void> open({bool keep = true}) async {
     await _forget();
     if (keep) {
-      _samples = _backend.liveSamples.listen(
-        (chunk) => _chunks.add(
+      _samples = _backend.liveSamples.listen((chunk) {
+        _chunks.add(
           Int16List.fromList([for (final s in chunk) (s * 32768).round()]),
-        ),
-      );
+        );
+        if (!_pitch.hasListener) return;
+        (_tracker ??= LivePitchTracker(
+          // The quietest the marks are read from, see [answerLevel].
+          silenceDb: -58,
+          onPitch: (hz) {
+            if (!_pitch.isClosed) _pitch.add(hz);
+          },
+        )).add(chunk, _backend.liveSampleRateHz);
+      });
     }
     await _backend.startCapture();
   }
@@ -84,6 +119,7 @@ class MicJuryEar implements JuryEar, AudioRouteProbe {
   Future<void> _forget() async {
     await _samples?.cancel();
     _samples = null;
+    _tracker?.reset();
     _chunks.clear();
   }
 
@@ -100,6 +136,8 @@ class MicJuryEar implements JuryEar, AudioRouteProbe {
   Future<void> dispose() async {
     try {
       await _forget();
+      await _tracker?.close();
+      await _pitch.close();
     } finally {
       await _backend.close();
     }

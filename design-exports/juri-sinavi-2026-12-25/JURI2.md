@@ -226,6 +226,24 @@ dikey, kamera sabit). MCP'ye bağlı hesap değişti: 40.000 kredi, 10 yarı fiy
 - **Sözler:** P08'in yalnız ilk cümlesi kullanılır ("Şimdi birlikte küçük bir ses alıştırması yapalım."); klip 2,88. saniyede, ağız kapalıyken kesildi. P09
   uygulamadan çıktı. "Şimdi kalına iniyoruz" gibi yön sözleri yalnız ekranda yazar, seslendirilmedi.
 
+## Ses genişliğinin açıklaması (31 Aralık 2026, uygulamada)
+
+- Kullanıcı bölümün başında ayrıntılı, sesli ve videolu bir açıklama istedi ("ses aralığını sıralı vereceğim notalarla ölçeceğiz gibi"). Sözleri ve yaklaşık
+  5.600 krediyi onayladı. P08'in arkasına üç klip geldi, Pehlevan'ın sesi ve sakallı jüriyle:
+- P14: "Ses aralığını, sırayla vereceğim notalarla ölçeceğiz. Her birini dinle, sonra “na” hecesiyle aynısını söyle."
+- P15: "Önce başlangıç notasından adım adım yukarı çıkacağız. Sonra aynı notaya dönüp bu kez adım adım aşağı ineceğiz." (kullanıcının cümlesi)
+- P16: "Söylediğin notayı ekranda göreceksin. Zorlandığın yerde dur, kendini zorlama."
+- P15'in ilk hâli "Önce inceye çıkacağız, sonra kalına ineceğiz. …" idi; kullanıcı aynı gün beğenmedi. Yeni cümle ayrıca üretildi (`indirilen3/P15-yeni.mp4`,
+  7,96 sn, ses 110 + video 2.424 kredi, 1. okunuş); P16 eski klibin 3,24. saniyeden sonrasıdır (5,2 sn, +0,7 dB, kredi harcanmadı). İnişte başlangıç
+  notası yeniden sorulmaz, bir altındaki notadan başlanır. Ekrandaki yön yazıları da "Adım adım yukarı çıkıyoruz" ve "Şimdi adım adım aşağı" oldu.
+- Kullanıcının Chrome'undaki hesapta üretildi (Creator, 131.000 kredi); `rWQESASKXUvPDban22pt` akışı o hesaptan açılmıyor, portre (`klipler/P.png`) yeniden
+  yüklendi. Ses eleven_v4, Türkçe, ikişer okunuş (231 kredi); birinciler duraklama ölçümüyle seçildi, kulakla değil. Başa 0,2, sona 0,14 ve 0,22 sn sessizlik
+  eklendi, −18,9 LUFS'a getirildi. Video HeyGen Avatar 6 Turbo 1080×1920, sakin hareket istemi: P14 7,96 sn (2.424 kredi), P15 8,44 sn (2.727 kredi).
+  İlk tur 5.382, yeni cümleyle birlikte toplam 7.916 kredi.
+- Karelere bakıldı: yüz, giysi ve kadraj öncekilerle aynı, baş dik, sonda ağız kapalı; ilk karede dudak hafif aralık. Ağız ve ses uyumu ile okunuşlar için
+  kulakla onay açık. Ham dosyalar `indirilen3/P14.mp4`, `P15.mp4`, `P15-yeni.mp4`; `klipler3/` altında `J3-P14-ses-araligi`, `J3-P15-adim-adim`, `J3-P16-ekranda-gor`.
+- Prova sayfasında ses alıştırması eskisi gibi beş seslik dizidir, bu üç klip orada yok.
+
 ## Piyanodaki patlama
 
 - Neden: ses dosyaları sıfırdan başlamıyordu ve hemen her notanın başında çıt vardı; sonları da kesiliyordu. `ses.js` 5 ms'lik giriş ve yumuşak bitiş ekler.

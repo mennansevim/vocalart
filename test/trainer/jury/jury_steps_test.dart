@@ -33,7 +33,7 @@ void main() {
       ).allMatches(source))
         m[1]!: m[2]!,
     };
-    expect(approved, hasLength(51));
+    expect(approved, hasLength(54));
     // Only the first sentence of this film is left: the rest and P09 were
     // about the five-note exercise.
     expect(
@@ -129,6 +129,13 @@ void main() {
     final range = steps.indexWhere((s) => s.section == JurySection.range);
     expect(steps[range - 1].turn, JuryTurn.singNote);
     expect(steps[range + 1].turn, JuryTurn.singMelody);
+    // How it is measured is told in full before its first note.
+    expect(steps[range].lines, [
+      JuryLine.p08,
+      JuryLine.p14,
+      JuryLine.p15,
+      JuryLine.p16,
+    ]);
     // "The listening part is over" is said when it is.
     final piece = steps.indexWhere((s) => s.lines.contains(JuryLine.a06));
     expect(steps[piece - 1].turn, JuryTurn.clap);

@@ -1,5 +1,29 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-31 — SINAV-JURI-01 ses genişliğinde canlı nota, uyum yüzdesi ve ilerleyiş
+
+- Kullanıcı isteği: bölümün başında sesli ve videolu ayrıntılı açıklama; yukarı çıkarken söylenen nota, anlık uyum yüzdesi ve ilerleyiş
+  görüntüsü; övgü sözleri kalsın, yalnız zamanlaması kontrol edilsin.
+- `jury_range_climb.dart`: 84 noktalık ince şerit, kutusuz. Solda söylenen nota, ortada ulaşılan yere kadar parlayan eğri ve sesin yerinde kayan ışık,
+  sağda yüzde halkası; altta kısa yön ("Biraz daha ince", "Hedef Sol4, ince oktavda") ve tutulan en kalın–en ince nota. İlk çizim (basamaklı büyük
+  panel) yüzü kapattığı için kullanıcı isteğiyle bırakıldı. Bölüm boyunca kalır, notalar arasında yanıp sönmez; "hareketi azalt"ta kaymaz.
+- Tur sessizlikle bittiği için ekran "tut" demez; bir saniye tutulan notada "Tamam, bırakabilirsin" yazar.
+- Yüzde `judgeRangeTake` yakınlığıdır; halkadaki işaret 60'tadır (±40 sent). Başka oktav %0. Net ses yoksa sayı yok. Son üç perde ölçümünün ortancası gösterilir.
+  Çizgiyi canlı sayı değil, mevcut ölçüm uzatır; puanlama, toleranslar ve sınavın akışı değişmedi.
+- Canlı perde yalnız bu bölümde ve mikrofon açıkken izlenir (`JuryPitchEar`, `LivePitchTracker`); saklanmaz.
+- Övgü zamanlaması, kod değişmedi: yapay sesle son sesten 450 ms sonra söz başlıyor, ölçüm bu bilgisayarda 57–77 ms ekliyor (önizlemede ölçüm
+  sahteydi), S01–S06 kliplerinin başında en çok 54 ms sessizlik var; sözün başından sıradaki piyano notasına 2,55 sn (sahte filmle). Telefonda mikrofonun kapanma süresi ölçülmedi.
+- Açıklama aynı gün kullanıcının onayıyla ElevenLabs'te üretildi ve bağlandı: P08'den sonra P14 (nasıl ölçüleceği), P15 (yön) ve P16
+  (ekrandaki nota, zorlamama), toplam 21,1 sn, ilk notadan önce. P15 kullanıcının kendi cümlesiyle yeniden üretildi, P16 ilk P15'ten kesildi; toplam 7.916
+  kredi. Ekrandaki yön yazıları aynı sözlere uyduruldu. Uygulama 4,4 MB büyüdü. Ayrıntı `JURI2.md`. Kulakla onay açık.
+- Klipler bağlandıktan sonra, commit'e giren içeriğin temiz kopyasında tam test: 3934 geçti, 17 atlandı, 5 düştü (`single_tone_session_test` 3,
+  `audio_lab_calibration_test` 1, `range_result_share_test` 1); jüri testlerinin hepsi geçti. Bilgisayarın yük ortalaması 600–730'du. Üç dosya tek başına
+  iki koşuda 57/57 geçti, üçüncüde ikisi yine düştü. Bu testlerin yüklediği kodda bu işte değişen dosya yok. Yük altında kırılgan; sakin
+  bilgisayarda yeniden koşulmalı. Biçim ve analiz temiz.
+- Kliplerden önceki tam test: 3941 geçti, 17 atlandı, 1 düştü (`range_ladder_test`, paylaşım kartı, bilgisayar yük altındayken); dosya tek başına üç koşuda 22/22 geçti.
+  Biçim ve analiz temiz.
+- Sınır: çizilmiş perdeyle ve test ortamında çizilen ekranlarla denendi; gerçek ses, telefon, Android ve eğitimci açık.
+
 ## 2026-12-31 · 1.0.76 (76) TestFlight'a yüklendi
 
 - Kullanıcı "TestFlight'a yükle" dedi. Kaynak: `main` `24ceabc` + yalnız sürüm artışı, ayrı temiz kopyada derlendi; paket git'ten yeniden üretilebilir.

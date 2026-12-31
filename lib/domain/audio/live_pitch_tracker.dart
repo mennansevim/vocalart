@@ -9,12 +9,15 @@ import 'yin_pitch_frame_analyzer.dart';
 /// singer's trace while a take runs; it never decides a take. Judgements stay
 /// on the whole-recording analysis.
 class LivePitchTracker {
-  LivePitchTracker({required this.onPitch}) {
+  LivePitchTracker({required this.onPitch, this.silenceDb = -50}) {
     _ready = _startWorker();
   }
 
   /// Called for analyzed hops with Hz, or null for silence/unpitched frames.
   final void Function(double? hz) onPitch;
+
+  /// A frame at or under this level has no pitch.
+  final double silenceDb;
 
   static const rateHz = 16000, frameSamples = 1024, hopSamples = 320;
   final _ring = Float64List(frameSamples);
@@ -61,11 +64,10 @@ class LivePitchTracker {
         _submit(next);
       }
     });
-    final isolate = await Isolate.spawn(
-      _livePitchWorker,
+    final isolate = await Isolate.spawn(_livePitchWorker, (
       receive.sendPort,
-      debugName: 'resonia-live-pitch',
-    );
+      silenceDb,
+    ), debugName: 'resonia-live-pitch');
     final send = await _handshake.future;
     if (_closed) {
       isolate.kill(priority: Isolate.immediate);
@@ -152,11 +154,13 @@ class LivePitchTracker {
   }
 }
 
-void _livePitchWorker(SendPort owner) {
+void _livePitchWorker((SendPort, double) start) {
+  final (owner, silenceDb) = start;
   final inbox = ReceivePort();
   final analyzer = YinPitchFrameAnalyzer(
     minFrequencyHz: 60,
     maxFrequencyHz: 1100,
+    silenceDb: silenceDb,
   );
   owner.send(inbox.sendPort);
   inbox.listen((message) {

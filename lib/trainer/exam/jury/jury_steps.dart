@@ -260,7 +260,7 @@ List<JuryStep> buildJurySteps(
     // comes next depends on the answers: the controller asks them.
     JuryStep(
       JurySection.range,
-      lines: const [JuryLine.p08],
+      lines: const [JuryLine.p08, JuryLine.p14, JuryLine.p15, JuryLine.p16],
       sound: juryRangeSpec(first),
       turn: JuryTurn.singRange,
     ),

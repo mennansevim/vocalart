@@ -8,6 +8,7 @@ import '../../../app/theme/resonia_theme.dart';
 import '../../../app/ui/stage_tone.dart';
 import '../../../domain/lang.dart';
 import '../../../infrastructure/permissions/permission_handler_microphone_recovery.dart';
+import '../../domain/music.dart' show NoteNotation;
 import '../../koro/range_ladder.dart';
 import '../../ui/exercise_header.dart';
 import '../../ui/jelly_stage.dart' show largeText, stageTitleSize;
@@ -15,6 +16,7 @@ import '../../ui/kit.dart';
 import 'jury_controller.dart';
 import 'jury_lines.dart';
 import 'jury_player.dart';
+import 'jury_range_climb.dart';
 import 'jury_room.dart';
 import 'jury_steps.dart';
 
@@ -26,6 +28,7 @@ class JuryScene extends StatefulWidget {
     super.key,
     required this.jury,
     required this.onInfo,
+    required this.notation,
     this.player,
     this.openSettings,
   });
@@ -35,6 +38,9 @@ class JuryScene extends StatefulWidget {
   final Future<bool> Function()? openSettings;
   final JuryPlayer? player;
   final VoidCallback onInfo;
+
+  /// How the notes of the vocal range are called.
+  final NoteNotation notation;
 
   @override
   State<JuryScene> createState() => _JurySceneState();
@@ -134,12 +140,12 @@ class _JurySceneState extends State<JuryScene> {
 
   /// Where the notes of the vocal range are going.
   static String _wayWords(RangeLadder? ladder) => ladder == null
-      ? tr('Birer birer inceye çıkıyoruz', 'Going up, note by note')
+      ? tr('Adım adım yukarı çıkıyoruz', 'Going up, step by step')
       : ladder.attempt > 1
       ? tr('Aynı ses, bir daha', 'The same note once more')
       : ladder.direction == RangeDirection.up
-      ? tr('Birer birer inceye çıkıyoruz', 'Going up, note by note')
-      : tr('Şimdi birer birer kalına', 'Now down, note by note');
+      ? tr('Adım adım yukarı çıkıyoruz', 'Going up, step by step')
+      : tr('Şimdi adım adım aşağı', 'Now down, step by step');
 
   /// Who has the word, the headline, and the line under it.
   (String, String, String) _words() {
@@ -316,6 +322,7 @@ class _JurySceneState extends State<JuryScene> {
                 ],
                 stops: const [0, 0.4, 1],
               ),
+              _climb(context, foot, side),
               Align(
                 alignment: Alignment.topCenter,
                 child: _topStrip(context, colors, side),
@@ -335,6 +342,58 @@ class _JurySceneState extends State<JuryScene> {
                 ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// The climb through the vocal range: a thin line of its own above the
+  /// words, under the face of the juror. It stays for the whole part, so
+  /// nothing flashes between two notes.
+  Widget _climb(BuildContext context, double foot, double side) {
+    final step = _jury.step;
+    final shown =
+        step.turn == JuryTurn.singRange &&
+        step.sound != null &&
+        !const {
+          JuryPhase.door,
+          JuryPhase.opening,
+          JuryPhase.paused,
+          JuryPhase.summary,
+        }.contains(_jury.phase);
+    // Under the bar at the top, also on a small phone in very large type.
+    final media = MediaQuery.of(context);
+    final room =
+        media.size.height -
+        foot -
+        media.padding.top -
+        31 -
+        media.textScaler.scale(36);
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: foot,
+      height: room.clamp(JuryRangeClimb.least, JuryRangeClimb.height),
+      child: IgnorePointer(
+        child: AnimatedSwitcher(
+          duration: ResoniaMotion.of(
+            context,
+            const Duration(milliseconds: 520),
+          ),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          child: shown
+              ? JuryRangeClimb(
+                  key: const ValueKey('climb'),
+                  target: step.sound!.events.single.midiNotes.single,
+                  reached: _jury.ladder?.reached ?? const {},
+                  open: _jury.phase == JuryPhase.turn && _jury.micOpen,
+                  pitch: _jury.pitch,
+                  level: _jury.level,
+                  notation: widget.notation,
+                  side: side,
+                )
+              : const SizedBox.shrink(),
         ),
       ),
     );

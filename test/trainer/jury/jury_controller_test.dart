@@ -1615,7 +1615,11 @@ void main() {
             expect(start, placed.events.single.midiNotes.single);
           }
           expect(rangeLadderNotes, contains(start));
-          expect(r.said, contains(JuryLine.p08));
+          expect(
+            r.said.sublist(r.said.length - 4),
+            [JuryLine.p08, JuryLine.p14, JuryLine.p15, JuryLine.p16],
+            reason: 'explained before the first note',
+          );
         });
       }
     });
@@ -1720,6 +1724,41 @@ void main() {
         r.ear.hears = voice();
         climb(r);
         r.go(JuryTurn.sayPiece);
+      });
+    });
+
+    test('the pitch is followed only while a note of it is listened to', () {
+      _inRoom((r) {
+        void sing(double? hz) {
+          r.ear.pitches.add(hz);
+          r.pass(10);
+        }
+
+        r.go(JuryTurn.singNote);
+        expect(r.ear.pitches.hasListener, isFalse);
+        r.go(JuryTurn.singRange);
+        var told = 0;
+        r.jury.addListener(() => told++);
+        sing(262);
+        expect(r.jury.pitch.value.hz, 262);
+        sing(null);
+        expect(r.jury.pitch.value.hz, isNull);
+        sing(330);
+        final before = r.jury.pitch.value;
+        sing(330);
+        expect(r.jury.pitch.value, isNot(before), reason: 'a look of its own');
+        expect(told, 0, reason: 'the whole page is not built for it');
+        r.jury.pause();
+        r.pass(100);
+        expect(r.jury.pitch.value.hz, isNull);
+        expect(r.ear.pitches.hasListener, isFalse);
+        r.jury.resume();
+        r.untilTurn(JuryTurn.singRange);
+        sing(262);
+        r.ear.pitches.addError(StateError('worker'));
+        r.pass(10);
+        expect(r.jury.pitch.value.hz, isNull);
+        expect(r.jury.phase, JuryPhase.turn, reason: 'the turn goes on');
       });
     });
   });

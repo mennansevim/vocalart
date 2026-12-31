@@ -324,6 +324,10 @@ class JuryController extends ChangeNotifier {
   final ValueNotifier<double> level = ValueNotifier(_noLevel);
   static const _noLevel = -160.0;
 
+  /// What is being sung in the vocal range, for the picture of the climb. The
+  /// answer itself is measured apart.
+  final ValueNotifier<SungPitch> pitch = ValueNotifier(SungPitch.none);
+
   /// The door was tapped and the system may be asking for the microphone.
   bool get entering => _entering;
   bool _entering = false;
@@ -524,6 +528,21 @@ class JuryController extends ChangeNotifier {
     );
   }
 
+  StreamSubscription<double?>? _followPitch(int run) => switch (ear) {
+    final JuryPitchEar sung => sung.livePitchHz.listen(
+      (hz) {
+        if (_live(run) && _micOpen && !_captureFailed) {
+          pitch.value = pitch.value.then(hz);
+        }
+      },
+      // Only the picture goes without it.
+      onError: (Object _) {
+        if (_live(run)) pitch.value = SungPitch.none;
+      },
+    ),
+    _ => null,
+  };
+
   Future<bool> _askForMic(int run) async {
     try {
       return await (_permission = Future<bool>.microtask(
@@ -685,6 +704,7 @@ class JuryController extends ChangeNotifier {
     film.dispose();
     music.dispose().ignore();
     level.dispose();
+    pitch.dispose();
     super.dispose();
   }
 
@@ -1322,6 +1342,7 @@ class JuryController extends ChangeNotifier {
       }
     }
     StreamSubscription<double>? levels;
+    StreamSubscription<double?>? pitches;
     final end = AnswerEndDetector(
       claps: turn.claps,
       speech: turn.spoken,
@@ -1381,6 +1402,7 @@ class JuryController extends ChangeNotifier {
           lookEarly(task, calm);
         }
       });
+      if (range) pitches = _followPitch(run);
     }
     _set(() {
       _phase = JuryPhase.turn;
@@ -1388,6 +1410,7 @@ class JuryController extends ChangeNotifier {
     });
     if (!_live(run)) {
       levels?.cancel().ignore();
+      pitches?.cancel().ignore();
       return _Cue.dropped;
     }
     Timer? silence;
@@ -1449,6 +1472,7 @@ class JuryController extends ChangeNotifier {
     listening = false;
     silence?.cancel();
     levels?.cancel().ignore();
+    pitches?.cancel().ignore();
     if (!_live(run)) return _Cue.dropped;
     if (piece && open && _captureFailed) {
       // The recorder gave up, the singer did not: the jury listens on.
@@ -1583,12 +1607,14 @@ class JuryController extends ChangeNotifier {
         _phase = JuryPhase.paused;
         _line = null;
         level.value = _noLevel;
+        pitch.value = SungPitch.none;
       });
       return;
     }
     _set(() {
       _micOpen = false;
       level.value = _noLevel;
+      pitch.value = SungPitch.none;
     });
   }
 
