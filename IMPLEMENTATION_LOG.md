@@ -1,5 +1,16 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-31 · 1.0.80 (80) TestFlight'a yüklendi
+
+- Kullanıcı sınav geçmişinin 1.0.80 olarak yüklenmesini istedi. Kaynak: `deneme-bugun-ustte` `5731973` (`sinav-gecmis` `6a715aa` birleştirildi) + yalnız sürüm
+  artışı, ayrı temiz kopyada derlendi. Birleştirmede ses genişliği açıklaması (P14–P16) kaldı, "daha pesten" (P10, A09) çıktı.
+- 1.0.79'dan sonra gelen: SINAV-GECMIS-01 (aşağıda). Dört ses özelliği yayın derlemesinde kapalı.
+- Birleşmiş içerikle tam test, yük altında: 3965 geçti, 17 atlandı, 1 düştü (`range_ladder_test` "play-and-listen run saves…"; tek başına 3 koşuda 3 kez
+  geçti). Test, paylaşım kartının resmi için sabit 150 ms bekliyor; yük altında yetmiyor. Biçim ve analiz temiz.
+- `verify_ios_ipa.py` geçti; 41 jüri dosyası ve 25 piyano dosyası kaynakla aynı. `Vocalart.ipa` 83178864 bayt, SHA-256
+  `962d7c4bc975df5e961b846bb1bd68a66d87eb03e51ba40b12756e0e3d9e1f53`; arşiviyle `build/ios/ipa-1.0.80+80/`. Geçici define dosyası silindi.
+- 19:04'te "Upload succeeded"; App Store Connect'te işleniyor. App Store incelemesine gönderilmedi; fiziksel cihaz denemesi açık.
+
 ## 2026-12-31 — SINAV-GECMIS-01 son üç sınav, eser ve ezgi denetimi
 
 - Kullanıcı isteği: sınav geçmişi (en çok 3) ve grafik, ezgide hesap hatası denetimi, "daha pesten" bölümünün kalkması, eserde yalnız emin olunan cümleler.
