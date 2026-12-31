@@ -214,7 +214,6 @@ class JuryController extends ChangeNotifier {
 
   /// Quiet for this long, a piece is over. Pauses in it are shorter.
   static const pieceQuiet = Duration(seconds: 8);
-  static const lowerQuiet = Duration(milliseconds: 6500);
 
   /// A name that is being said when its time is up may be finished.
   static const nameEnds = Duration(seconds: 6);
@@ -226,9 +225,6 @@ class JuryController extends ChangeNotifier {
   /// A second silence on one note closes that whole way, so whoever is only
   /// late gets more time before it.
   static const lastRangeSilence = Duration(seconds: 8);
-
-  /// The start of the piece once more is short; nobody is cut off in it.
-  static const lowerLimit = Duration(seconds: 60);
 
   /// The jury asks again at most this often per question, whatever for, then
   /// goes on. It never takes the learner's own repeat.
@@ -854,9 +850,7 @@ class JuryController extends ChangeNotifier {
       }
       if (turn == JuryTurn.singPiece) _cut = cue == _Cue.time;
       _gone.add(step.section);
-      if (_heardAnswer && turn != JuryTurn.singLower) {
-        _answered.add(step.section);
-      }
+      if (_heardAnswer) _answered.add(step.section);
       if (turn == JuryTurn.singRange) {
         if (!await _climb(cue, run)) return false;
         if (_settled) return true;
@@ -1326,11 +1320,7 @@ class JuryController extends ChangeNotifier {
       claps: turn.claps,
       speech: turn.spoken,
       oneNote: turn == JuryTurn.singNote || range,
-      pause: piece
-          ? pieceQuiet
-          : turn.ownPiece
-          ? lowerQuiet
-          : null,
+      pause: piece ? pieceQuiet : null,
       // A few notes and a long silence are no piece yet.
       atLeast: piece ? pieceAtLeast : Duration.zero,
     );
@@ -1437,8 +1427,6 @@ class JuryController extends ChangeNotifier {
         : await _wait(
             !open || piece || turn.spoken
                 ? _limitOf(turn)
-                : turn.ownPiece
-                ? lowerLimit
                 : range
                 ? rangeLimit
                 : micLimit,

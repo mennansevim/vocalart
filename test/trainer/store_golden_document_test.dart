@@ -26,7 +26,12 @@ Future<Map<String, Object?>> _written(
   return jsonDecode(jsonEncode(p.document)) as Map<String, Object?>;
 }
 
-const _constants = {'version', 'rangeScoreModel', 'memoryModel'};
+const _constants = {
+  'version',
+  'rangeScoreModel',
+  'examScoreModel',
+  'memoryModel',
+};
 
 void main() {
   final now = DateTime(2026, 12, 18, 12);

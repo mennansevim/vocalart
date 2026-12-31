@@ -66,6 +66,16 @@
   "wrongNoteLevel": 2,
   "clapLevel": 5,
   "examAsked": ["exam-note-60", "exam-M1231", "exam-eeqqq"],
+  "examResults": [
+    {
+      "at": "2026-12-16T18:05:00.000",
+      "overall": 65,
+      "singleTone": 100,
+      "melody": 44,
+      "rhythm": 50
+    }
+  ],
+  "examScoreModel": "jury-1",
   "clapLook": "rings",
   "passPercent": 80,
   "package": "music-intro",

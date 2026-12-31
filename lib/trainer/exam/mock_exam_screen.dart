@@ -15,13 +15,15 @@ import '../ui/mascot_catalog.dart';
 import '../ui/result_stage.dart';
 import '../sing/sing_note_station_screen.dart';
 import 'exam_plan_view.dart';
+import 'exam_progress.dart';
 import 'jury/jury_exam_screen.dart';
 import 'mock_exam.dart';
 
 /// Conservatory aptitude mock exam: the stations a jury walks through, in
 /// order, each opening the existing exercise. It reports which stations were
-/// gone through; it gives no mark, because microphone measurement is still
-/// experimental and the jury rubric is not decided.
+/// gone through, and shows the last results in front of the jury; it gives no
+/// exam mark, because microphone measurement is still experimental and the
+/// jury rubric is not decided.
 class MockExamScreen extends StatefulWidget {
   const MockExamScreen({super.key});
   @override
@@ -103,6 +105,7 @@ class _MockExamScreenState extends State<MockExamScreen> {
   @override
   Widget build(BuildContext context) {
     const stations = ExamStation.values;
+    final results = TrainerScope.of(context).store.examResults;
     final next = _finished ? null : _sitting.next;
     final open = _sitting.open.length;
     final done = _sitting.doneCount;
@@ -111,7 +114,7 @@ class _MockExamScreenState extends State<MockExamScreen> {
     return ExercisePage(
       tone: StageTone.exam,
       header: ExerciseHeader(
-        category: tr('Deneme sınavı · puansız', 'Mock exam · unscored'),
+        category: tr('Deneme sınavı', 'Mock exam'),
         title: tr('Konservatuvar denemesi', 'Conservatory mock exam'),
         progress: done / open,
         counter: '$done / $open',
@@ -158,6 +161,8 @@ class _MockExamScreenState extends State<MockExamScreen> {
           ),
         ),
         below: [
+          if (results.isNotEmpty)
+            ExamProgressCard(results, key: const Key('exam_progress')),
           const SizedBox(height: 12),
           if (!_finished) ...[
             Text(
@@ -197,11 +202,10 @@ class _MockExamScreenState extends State<MockExamScreen> {
           ],
           ResultRule(
             tr(
-              'Bu deneme sınav notu vermez: hangi istasyonları '
-                  'yaptığını gösterir. Mikrofon ölçümleri deneyseldir.',
-              'This mock exam gives no mark: it shows which stations '
-                  'you went through. Microphone measurements are '
-                  'experimental.',
+              'Yüzdeler sınav notu değildir; mikrofon ölçümleri '
+                  'deneyseldir. İstasyonlar yalnız yapıldı diye işaretlenir.',
+              'The percentages are no exam mark; microphone measurements '
+                  'are experimental. The stations are only ticked as done.',
             ),
           ),
         ],

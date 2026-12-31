@@ -360,8 +360,8 @@ class ContinueInfo {
 /// Shown under any list that holds unfinished work.
 String get draftNoteText => tr(
   'Deneysel ve taslak etiketli çalışmalar henüz bitmedi: mikrofon ölçümleri '
-      'deneyseldir, sonuçları puan ya da sınav notu değildir.',
+      'deneyseldir, sonuçları kesin puan ya da sınav notu değildir.',
   'Work tagged experimental or draft is not finished yet: microphone '
-      'measurements are experimental, their results are not scores or exam '
+      'measurements are experimental, their results are not exact scores or exam '
       'marks.',
 );

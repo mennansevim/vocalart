@@ -23,6 +23,11 @@ Bu, gerçek kulaklık ve cihaz doğrulaması değildir.
 açılışında yol yanıtı gecikirse kayıt/sonuç görünmemeli; kaynak
 kapatılmalı. İki sahte sorguyla sınandı; telefon ve kulaklık açık.
 
+**2026-12-31 — SINAV-GECMIS-01 geçmiş, ezgi ve eser cümleleri:** Gerçek telefonda: (1) dört sınav bitir; yalnız son üçü, doğru sırayla ve doğru farkla
+görünmeli, uygulama kapanıp açılınca kalmalı; (2) aynı ezgiyi bir düz, bir de seslere alttan kayarak söyle; ikisinde de fazla nota çıkmamalı, bilerek
+eklenen nota sayılmalı; (3) bildiğin bir eseri söyle, her cümleyi kayıtla ve bir öğretmenle karşılaştır: aralık, en uzun ses, akort kayması, vibrato.
+Yanlış çıkan tek cümle bile kaydedilsin. Sentetik testler bunun yerine geçmez.
+
 **2026-12-30 — SINAV-HAVUZ-01 yeni sınav soruları:** Gerçek telefonda art arda üç jüri sınavı: ezgi ve ritimler değişmeli, uygulama kapatılıp
 açılınca da aynıları gelmemeli. Yeni noktalı ve senkoplu ritimlerde alkış, 5/8 kalıplarda art arda iki sekizlik ayrı duyulmalı. Çizilmiş sesle sınandı;
 gerçek ses, kulak ve eğitimci açık.

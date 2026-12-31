@@ -158,10 +158,10 @@ void main() {
       expect(r.said.last, JuryLine.a10);
       // Nine questions, and one note up and one down.
       expect(r.piano.plays, 11);
-      expect(r.log.where((e) => e == 'open'), hasLength(13));
+      expect(r.log.where((e) => e == 'open'), hasLength(12));
       // The two names.
       expect(r.log.where((e) => e == 'open for the level'), hasLength(2));
-      expect(r.log.where((e) => e == 'shut'), hasLength(15));
+      expect(r.log.where((e) => e == 'shut'), hasLength(14));
       expect(r.log.where((e) => e == 'permission'), hasLength(1));
     });
   });
@@ -324,8 +324,8 @@ void main() {
         } else {
           r.jury.next();
         }
-        r.until(() => r.said.contains(JuryLine.p10));
-        expect(r.said, contains(toTheEnd ? JuryLine.a08 : JuryLine.a09));
+        r.until(() => r.said.contains(JuryLine.s07));
+        expect(r.said.contains(JuryLine.a08), toTheEnd);
         expect(r.jury.pieceCut, toTheEnd);
         expect(r.jury.answered, contains(JurySection.piece));
         expect(r.jury.readings, isEmpty);
@@ -804,7 +804,7 @@ void main() {
         expect(r.music.sounding, isTrue, reason: 'fades while it opens');
         r.until(() => r.jury.phase == JuryPhase.speaking);
         expect(r.music.log, ['music', 'music off', 'music', 'music off']);
-        r.go(JuryTurn.singLower);
+        r.go(JuryTurn.singPiece);
         expect(r.music.log, hasLength(4));
       });
     });
@@ -1087,7 +1087,7 @@ void main() {
   test('without permission every turn still works', () {
     _inRoom((r) {
       r.ear.grants = false;
-      r.go(JuryTurn.singLower);
+      r.go(JuryTurn.singPiece);
       expect(r.log, isNot(contains('open')));
       while (r.jury.phase != JuryPhase.summary) {
         r.jury.next();
@@ -1171,22 +1171,14 @@ void main() {
   });
 
   test('the piece: finished, or thanked when it runs long', () {
-    for (final (wait, thanks) in [
-      (30000, JuryLine.a09),
-      (89000, JuryLine.a09),
-      (91000, JuryLine.a08),
-    ]) {
+    for (final (wait, cut) in [(30000, false), (89000, false), (91000, true)]) {
       _inRoom((r) {
         r.go(JuryTurn.singPiece);
         expect(r.jury.micOpen, isTrue);
         r.pass(wait);
         r.jury.next();
-        r.until(() => r.said.contains(JuryLine.p10));
-        expect(r.said, contains(thanks), reason: '$wait');
-        expect(
-          r.said,
-          isNot(contains(thanks == JuryLine.a08 ? JuryLine.a09 : JuryLine.a08)),
-        );
+        r.until(() => r.said.contains(JuryLine.s07));
+        expect(r.said.contains(JuryLine.a08), cut, reason: '$wait');
       });
     }
   });
@@ -1291,7 +1283,7 @@ void main() {
         r.ear
           ..grants = false
           ..hears = quiet;
-        r.go(JuryTurn.singLower);
+        r.go(JuryTurn.singPiece);
         expect(r.said, isNot(contains(JuryLine.y15)));
         r.jury.next();
         r.pass(400);
@@ -1521,23 +1513,6 @@ void main() {
       r.marks.add(const JuryMark.none(JuryMarkStatus.unclear, mic));
       levels(r, [(1000, -60), (100, -30), (12000, -60)]);
       expect(r.jury.line, JuryLine.y15);
-    });
-  });
-
-  test('the lower start is heard, and does not count as the piece', () {
-    _inRoom((r) {
-      r.go(JuryTurn.singLower);
-      r.ear.hears = voice();
-      expect(r.jury.micOpen, isTrue);
-      levels(r, [(500, -60), (3000, -30), (4000, -60)]);
-      expect(r.jury.phase, JuryPhase.turn, reason: 'a pause is not its end');
-      // Nobody has to find the button after it.
-      levels(r, [(2700, -60)]);
-      expect(r.jury.micOpen, isFalse);
-      r.pass(400);
-      expect(r.reads.single.turn, JuryTurn.singLower);
-      expect(r.jury.answered, isEmpty);
-      r.until(() => r.jury.line == JuryLine.a10);
     });
   });
 
@@ -2000,15 +1975,8 @@ void main() {
         final before = r.said.length;
         r.pass(12000);
         r.jury.next();
-        r.untilTurn(JuryTurn.singLower);
-        r.jury.next();
         r.until(() => r.jury.line == JuryLine.a10);
-        expect(r.said.sublist(before), [
-          JuryLine.a09,
-          JuryLine.p10,
-          JuryLine.s07,
-          JuryLine.a10,
-        ]);
+        expect(r.said.sublist(before), [JuryLine.s07, JuryLine.a10]);
       });
     });
 
@@ -2140,7 +2108,7 @@ void main() {
         r.pass(10);
         final opened = r.log.where((e) => e == 'open').length;
         unawaited(r.jury.resume(withMic: false));
-        r.go(JuryTurn.singLower);
+        r.go(JuryTurn.singPiece);
         expect(r.log.where((e) => e == 'open'), hasLength(opened));
       });
     });
@@ -2149,12 +2117,12 @@ void main() {
       _inRoom((r) {
         r.go(JuryTurn.singPiece);
         r.jury.next();
-        r.until(() => r.jury.line == JuryLine.a09);
+        r.until(() => r.jury.line == JuryLine.s07);
         r.jury.pause();
         unawaited(r.jury.resume());
         r.pass(400);
-        expect(r.jury.line, JuryLine.a09);
-        r.until(() => r.jury.line == JuryLine.p10);
+        expect(r.jury.line, JuryLine.s07);
+        r.until(() => r.jury.line == JuryLine.a10);
       });
     });
 

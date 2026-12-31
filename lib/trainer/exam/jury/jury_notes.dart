@@ -15,18 +15,21 @@ import 'jury_steps.dart';
 /// (approved prototype: `design-exports/juri-sinavi-2026-12-25/yorum.js`).
 ///
 /// Behind every sentence stands a number of [readJuryAnswer]; what was not
-/// measured gets no sentence. Nothing is said about character, talent,
-/// timbre, diction or interpretation.
+/// measured gets no sentence, and neither does what is only likely. Nothing is
+/// said about character, talent, timbre, diction, interpretation, or about
+/// how loud the voice was: a phone does not know how far away it lies.
 
 /// Only choose which sentence is said, never what counts as right. Drafts
 /// awaiting an educator.
 abstract final class _Bound {
-  static const tuning = 12.0, tuningOfPiece = 30, steadyTuning = 20;
+  static const tuning = 12.0;
   static const scoop = 60, scoopSeconds = .1;
-  static const drift = 20, steady = 10.0, wobble = 22.0, fade = 8.0;
   static const tempo = .15, melodyTempo = .25, beatMs = 60.0;
   static const longPause = 2.5, lateStart = 2.5;
-  static const flatDynamics = 7.0, richDynamics = 14.0;
+  static const longNote = 1.5;
+
+  /// Semitones: the same note sung a little too high is no higher note.
+  static const beyond = 2;
 }
 
 /// What the jury has to say about one part.
@@ -193,12 +196,12 @@ abstract final class _Practice {
     'Play the same note in two octaves on the piano and tell which one you sang. The questions follow your vocal range; if they do not fit, measure your range again.',
   );
   static String get flat => tr(
-    'Uzun bir sesi tutarken nefesini sonuna kadar canlı tut; notanın hafifçe üstünü düşün.',
-    'Keep your breath alive to the end of a long note, and think slightly above it.',
+    'Aynı sesi piyanodan yeniden çal, üstüne söyle ve hafifçe yukarı kaydırarak tam oturduğu yeri bul.',
+    'Play the note on the piano again, sing along, and slide up a little until it settles.',
   );
   static String get sharp => tr(
-    'Aynı sesleri daha hafif söyle; iten ses tizleşir.',
-    'Sing the same notes more softly; a pushed voice goes sharp.',
+    'Aynı sesi piyanodan yeniden çal, üstüne söyle ve hafifçe aşağı kaydırarak tam oturduğu yeri bul.',
+    'Play the note on the piano again, sing along, and slide down a little until it settles.',
   );
   static String byEar(double cents) => cents < 0 ? flat : sharp;
   static String get scoop => tr(
@@ -206,20 +209,12 @@ abstract final class _Practice {
     'Hear the note inside before you sing it, then land straight on it.',
   );
   static String get sinking => tr(
-    'Sesi dört vuruş tut ve son vuruşta gevşeme; nefesin sese sonuna kadar eşlik etsin.',
-    'Hold the note for four beats without letting go on the last one; let the breath carry it to the end.',
-  );
-  static String get rising => tr(
-    'Uzun sesi yarı güçte tut; ses uzadıkça itme.',
-    'Hold the long note at half strength; do not push as it goes on.',
+    'Bir sesi dört vuruş tut, sonra piyanodan yeniden çal: sonu başladığın yerde mi, dinle.',
+    'Hold a note for four beats, then play it on the piano again: hear whether you ended where you began.',
   );
   static String get wobble => tr(
     'Rahat bir seste düz ve kısık bir “na”yı altı vuruş tut; önce düzgünlük, sonra güç.',
     'Hold a plain, quiet “na” for six beats on a comfortable note; evenness first, strength later.',
-  );
-  static String get fade => tr(
-    'Uzun sesi hafif başlat, sonuna doğru azaltmadan tut.',
-    'Begin the long note softly and hold it without fading.',
   );
   static String get key => tr(
     'Başlamadan ilk sesi içinden duy. Piyanodan yalnız ilk notayı al, gerisini oradan söyle.',
@@ -396,9 +391,11 @@ class _Writer {
   static String _extraTr(int n) => n == 0 ? '' : ', $n fazla';
   static String _extraEn(int n) => n == 0 ? '' : ', $n extra';
 
-  /// Whether the right notes lean to one side, or sit in the middle.
-  (String, double?)? _tuning(List<double> cents) {
-    if (cents.length < 2) return null;
+  /// Whether the right notes lean to one side, or sit in the middle. Nothing
+  /// is said of fewer than three, or when most of the [asked] were not right:
+  /// praise for the tuning would then say the wrong thing.
+  (String, double?)? _tuning(List<double> cents, int asked) {
+    if (cents.length < 3 || 2 * cents.length < asked) return null;
     final mean = _mean(cents), size = _mean([for (final c in cents) c.abs()]);
     final leaning = cents.where((c) => c.sign == mean.sign).length;
     if (mean.abs() >= _Bound.tuning && leaning >= cents.length * .75) {
@@ -420,14 +417,16 @@ class _Writer {
     );
   }
 
+  /// How wide it swings is not said: a phone's microphone and the room
+  /// flatten that.
   static String _swing(({double hz, double cents}) v) => tr(
-    'saniyede ${_tenths(v.hz)} salınım, ±${v.cents.round()} sent',
-    '${_tenths(v.hz)} swings a second, ±${v.cents.round()} cents',
+    'saniyede yaklaşık ${_tenths(v.hz)} salınım',
+    'about ${_tenths(v.hz)} swings a second',
   );
 
-  /// How notes were begun and held.
-  List<_Trait> _traits(List<HeldNote> all) {
-    if (all.isEmpty) return const [];
+  /// How notes were begun and held: only what is true of nearly all of them.
+  /// [least]: how many long notes it takes to speak of a habit.
+  List<_Trait> _traits(List<HeldNote> all, {required int least}) {
     final scooped = all
         .where(
           (h) =>
@@ -435,8 +434,9 @@ class _Writer {
               h.entryCents <= -_Bound.scoop,
         )
         .length;
-    final out = [
-      if (scooped > 0 && scooped >= all.length / 2)
+    final habit = HeldHabit.of(all, least: least);
+    return [
+      if (scooped >= 2 && 4 * scooped >= 3 * all.length)
         _Trait(
           tr(
             'Sese alttan girip sonra yerine oturuyorsun.',
@@ -444,82 +444,38 @@ class _Writer {
           ),
           _Practice.scoop,
         ),
-    ];
-    final long = [
-      for (final h in all)
-        if (h.wobbleCents != null) h,
-    ];
-    if (long.isEmpty) return out;
-    final drift = _middle([for (final h in long) h.driftCents!.toDouble()]);
-    final wobble = _middle([for (final h in long) h.wobbleCents!]);
-    final fade = _middle([for (final h in long) h.fadeDb!]);
-    final swings = [for (final h in long) ?h.vibrato];
-    if (drift.abs() >= _Bound.drift) {
-      out.add(
-        drift < 0
-            ? _Trait(
-                tr(
-                  'Uzun tutunca ses pesleşiyor: yaklaşık ${_cents(drift)} sent.',
-                  'A long note sinks: about ${_cents(drift)} cents.',
-                ),
-                _Practice.sinking,
-              )
-            : _Trait(
-                tr(
-                  'Uzun tutunca ses tizleşiyor: yaklaşık ${_cents(drift)} sent.',
-                  'A long note rises: about ${_cents(drift)} cents.',
-                ),
-                _Practice.rising,
-              ),
-      );
-    }
-    if (wobble >= _Bound.wobble) {
-      out.add(
+      if (habit.driftCents case final drift?)
         _Trait(
           tr(
-            'Tutarken perde dalgalanıyor (${wobble.round()} sent).',
-            'The pitch wavers while you hold it (${wobble.round()} cents).',
+            'Uzun seslerin sonu ${drift < 0 ? 'pesleşiyor' : 'tizleşiyor'}: yaklaşık ${_cents(drift)} sent.',
+            'Your long notes ${drift < 0 ? 'sink' : 'rise'} towards the end: about ${_cents(drift)} cents.',
+          ),
+          _Practice.sinking,
+        ),
+      if (habit.wanderCents case final wander?)
+        _Trait(
+          tr(
+            'Uzun seslerde perde dalgalanıyor (${wander.round()} sent).',
+            'The pitch wavers in long notes (${wander.round()} cents).',
           ),
           _Practice.wobble,
         ),
-      );
-    }
-    if (fade <= -_Bound.fade) {
-      out.add(
+      if (habit.vibrato case final v?)
         _Trait(
           tr(
-            'Sesin sonuna doğru gücün belirgin düşüyor.',
-            'Your voice clearly fades towards the end of the note.',
-          ),
-          _Practice.fade,
-        ),
-      );
-    }
-    if (swings.isNotEmpty && swings.length >= long.length / 2) {
-      final v = (
-        hz: _middle([for (final s in swings) s.hz]),
-        cents: _middle([for (final s in swings) s.cents]),
-      );
-      out.add(
-        _Trait(
-          tr(
-            'Vibraton düzenli: ${_swing(v)}.',
-            'Your vibrato is regular: ${_swing(v)}.',
+            'Uzun seslerde vibraton var: ${_swing(v)}.',
+            'There is a vibrato in your long notes: ${_swing(v)}.',
           ),
           null,
           good: true,
-        ),
-      );
-    } else if (wobble <= _Bound.steady && drift.abs() < _Bound.drift) {
-      out.add(
+        )
+      else if (habit.even)
         _Trait(
-          tr('Uzun sesi düzgün tutuyorsun.', 'You hold a long note evenly.'),
+          tr('Uzun sesleri düzgün tutuyorsun.', 'You hold long notes evenly.'),
           null,
           good: true,
         ),
-      );
-    }
-    return out;
+    ];
   }
 
   /// One slip, named. [place]: "Third note".
@@ -563,6 +519,9 @@ class _Writer {
 
   static bool _isOctave(double shift) => (shift.abs() - 12).abs() < .5;
   static String _semitones(double shift) {
+    if (shift.abs() < .75) {
+      return tr('${_cents(100 * shift)} sent', '${_cents(100 * shift)} cents');
+    }
     final n = math.max(1, shift.abs().round());
     return n < 2
         ? tr('yarım ses', 'a semitone')
@@ -603,8 +562,8 @@ class _Writer {
     final tuning = _tuning([
       for (final m in ok)
         if (m.right > 0) off(m),
-    ]);
-    final traits = _traits([for (final m in ok) ?m.held]);
+    ], ok.length);
+    final traits = _traits([for (final m in ok) ?m.held], least: 2);
     final bad = traits.where((t) => !t.good).firstOrNull;
     final good = traits.where((t) => t.good).firstOrNull;
     final wrong = slips.where((s) => s.$2.wrong > 0);
@@ -674,13 +633,13 @@ class _Writer {
     if (ok.isEmpty) return _nothing(JurySection.melody, all);
     final several = all.length > 1;
     String titleOf(int i) => juryQuestion(JurySection.melody, i, asked.length);
+    final right = ok.fold(0, (s, m) => s + m.right);
+    final expected = ok.fold(0, (s, m) => s + m.expected);
     final tuning = _tuning([
       for (final m in ok)
         for (final t in m.tallies)
           if (t.hit == JuryHit.right) t.off,
-    ]);
-    final right = ok.fold(0, (s, m) => s + m.right);
-    final expected = ok.fold(0, (s, m) => s + m.expected);
+    ], expected);
     final extra = ok.fold(0, (s, m) => s + m.extra);
     final remarks = _partly(all.length, ok.length).toList();
     final said = <String>{};
@@ -694,12 +653,10 @@ class _Writer {
         final words = [...slips.take(3), ...manner.where(said.add)];
         remarks.add('${titleOf(i)}: ${words.join(' ')}');
       } else {
-        remarks.addAll(
-          [...slips, if (right >= 3) ?tuning?.$1, ...manner].take(5),
-        );
+        remarks.addAll([...slips, ?tuning?.$1, ...manner].take(5));
       }
     }
-    if (several && right >= 3) {
+    if (several) {
       if (tuning case (final words, _)) remarks.add(words);
     }
     return JuryNote(
@@ -949,38 +906,6 @@ class _Writer {
     );
   }
 
-  /// How much lower the start was sung the second time.
-  String? get _lowerWords {
-    final asked = result.steps.indexWhere((s) => s.turn == JuryTurn.singLower);
-    if (result.piece == null || result.readings[asked] == null) return null;
-    final lower = result.lower;
-    final by = lower == null
-        ? null
-        : startShift(result.piece!.opening, lower.opening);
-    if (by == null) {
-      return tr(
-        'Eserinin ikinci başlangıcı ilkiyle karşılaştırılamadı.',
-        'The second start of your piece could not be compared with the first.',
-      );
-    }
-    if (by <= -.7) {
-      return tr(
-        'Eserinin başını yaklaşık ${_semitones(by)} pesten aldın; isteneni yaptın.',
-        'You took the start of your piece about ${_semitones(by)} lower, as asked.',
-      );
-    }
-    if (by >= .7) {
-      return tr(
-        'Eserinin başını daha pesten istedik, yaklaşık ${_semitones(by)} tizden söyledin.',
-        'We asked for the start of your piece lower; you sang it about ${_semitones(by)} higher.',
-      );
-    }
-    return tr(
-      'Eserinin başını daha pesten istedik, aynı yerden söyledin.',
-      'We asked for the start of your piece lower; you sang it at the same height.',
-    );
-  }
-
   JuryNote _piece() {
     final p = result.piece;
     if (p == null) {
@@ -988,11 +913,11 @@ class _Writer {
       return JuryNote(JurySection.piece, remarks: [_whyNot(problem)]);
     }
     final bad = <(String, String)>[], good = <String>[];
-    if (p.longestPause >= _Bound.longPause) {
+    if (p.longestSilence >= _Bound.longPause) {
       bad.add((
         tr(
-          'Bir yerde ${_tenths(p.longestPause)} saniye sustun. Eserde orada es yoksa akışı kesme.',
-          'You were silent for ${_tenths(p.longestPause)} seconds at one point. If the piece has no rest there, keep it flowing.',
+          'Bir yerde ${_tenths(p.longestSilence)} saniye hiç ses gelmedi. Eserde orada es yoksa akışı kesme.',
+          'There was no sound for ${_tenths(p.longestSilence)} seconds at one point. If the piece has no rest there, keep it flowing.',
         ),
         tr(
           'Eseri baştan sona, yanlış yapsan da durmadan bir kez söyle.',
@@ -1000,50 +925,18 @@ class _Writer {
         ),
       ));
     }
-    final tuning = p.tuningCents, drift = p.driftCents, wobble = p.wobbleCents;
-    if (tuning != null && tuning.abs() >= _Bound.tuningOfPiece) {
+    if (p.tuning case (:final cents, moved: true)) {
       bad.add((
         tr(
-          'Eserin başıyla sonu arasında akordun yaklaşık ${_cents(tuning)} sent ${tuning < 0 ? 'pesleşti' : 'tizleşti'}.',
-          'Between the start and the end of the piece your tuning went about ${_cents(tuning)} cents ${_side(tuning)}.',
+          'Aynı sesler eserin son üçte birinde, ilk üçte birine göre yaklaşık ${_cents(cents)} sent ${cents < 0 ? 'pes' : 'tiz'}.',
+          'In the last third of the piece the same notes were about ${_cents(cents)} cents ${_side(cents)} compared with the first third.',
         ),
         tr(
           'Eserin sonunda ilk sesi piyanodan yeniden al ve ne kadar kaydığını dinle.',
           'At the end of the piece take the first note from the piano again and hear how far you moved.',
         ),
       ));
-    }
-    if (drift != null && drift.abs() >= _Bound.drift) {
-      bad.add((
-        tr(
-          'Uzun seslerin sonu ${drift < 0 ? 'pesleşiyor' : 'tizleşiyor'}: yaklaşık ${_cents(drift)} sent.',
-          'Your long notes ${drift < 0 ? 'sink' : 'rise'} towards the end: about ${_cents(drift)} cents.',
-        ),
-        drift < 0 ? _Practice.sinking : _Practice.rising,
-      ));
-    }
-    if (wobble != null && wobble >= _Bound.wobble) {
-      bad.add((
-        tr(
-          'Uzun seslerde perde dalgalanıyor (${wobble.round()} sent).',
-          'The pitch wavers in long notes (${wobble.round()} cents).',
-        ),
-        _Practice.wobble,
-      ));
-    }
-    if (p.dynamicsDb < _Bound.flatDynamics) {
-      bad.add((
-        tr(
-          'Gürlüğün neredeyse hep aynı (fark ${p.dynamicsDb.round()} dB).',
-          'Your loudness hardly changes (${p.dynamicsDb.round()} dB apart).',
-        ),
-        tr(
-          'Bir cümleyi hafif, sonrakini dolgun söyleyerek eseri konuştur.',
-          'Let the piece speak: one phrase soft, the next one full.',
-        ),
-      ));
-    }
-    if (tuning != null && tuning.abs() < _Bound.steadyTuning) {
+    } else if (p.tuning != null) {
       good.add(
         tr(
           'Baştan sona akordunu korudun.',
@@ -1051,25 +944,8 @@ class _Writer {
         ),
       );
     }
-    if (p.vibrato case final v?) {
-      good.add(
-        tr(
-          'Uzun seslerde vibraton düzenli: ${_swing(v)}.',
-          'Your vibrato is regular in long notes: ${_swing(v)}.',
-        ),
-      );
-    } else if (wobble != null && wobble <= _Bound.steady) {
-      good.add(
-        tr('Uzun sesleri düzgün tutuyorsun.', 'You hold long notes evenly.'),
-      );
-    }
-    if (p.dynamicsDb >= _Bound.richDynamics) {
-      good.add(
-        tr(
-          'Hafif ile güçlü arasında belirgin fark var (${p.dynamicsDb.round()} dB).',
-          'There is a clear difference between soft and loud (${p.dynamicsDb.round()} dB).',
-        ),
-      );
+    for (final t in _traits(p.held, least: 3)) {
+      t.good ? good.add(t.words) : bad.add((t.words, t.practice!));
     }
     final n = p.pauses.length;
     return JuryNote(
@@ -1089,14 +965,9 @@ class _Writer {
                 'Duraksız en uzun söyleyişin ${_tenths(p.longestPhrase)} saniye; $n durak var, en uzunu ${_tenths(p.longestPause)} saniye.',
                 'Your longest stretch without a pause was ${_tenths(p.longestPhrase)} seconds; there ${n == 1 ? 'was one pause of' : 'were $n pauses, the longest'} ${_tenths(p.longestPause)} seconds.',
               ),
-        if ((p.low, p.high) case (final low?, final high?))
-          tr(
-            'Söylediğin aralık yaklaşık ${_full(low)}–${_full(high)}.',
-            'You sang from about ${_full(low)} to ${_full(high)}.',
-          ),
+        ..._pitches(p),
         ...good.take(2),
         for (final (words, _) in bad.take(2)) words,
-        ?_lowerWords,
       ],
       practice:
           bad.firstOrNull?.$2 ??
@@ -1105,10 +976,51 @@ class _Writer {
             'One step further: sing the piece in two keys on the same day.',
           ),
       caution: tr(
-        'Eserinin notaları bilinmediği için yanlış nota ya da oktav söylenmez, yüzde verilmez.',
-        'The notes of your piece are not known, so no wrong note or octave is named and there is no percentage.',
+        'Yalnız güvenle ölçülebilen şeyler yazılır. Eserinin notaları bilinmediği için yanlış nota söylenmez, yüzde verilmez.',
+        'Only what could be measured for certain is written here. The notes of your piece are not known, so no wrong note is named and there is no percentage.',
       ),
     );
+  }
+
+  /// Where in the voice the piece lay.
+  List<String> _pitches(PieceReading p) {
+    final low = p.low, high = p.high, longest = p.longestNote;
+    if (low == null || high == null) return const [];
+    final bounds = result.range?.bounds;
+    return [
+      low == high
+          ? tr(
+              'Güvenle ölçülen tek perde ${_full(low)}.',
+              'The one pitch measured for certain is ${_full(low)}.',
+            )
+          : tr(
+              'Eserde sesin en az ${_full(low)}–${_full(high)} arasını kullandı.',
+              'Your voice covered at least ${_full(low)} to ${_full(high)} in the piece.',
+            ),
+      if (p.core case (
+        final from,
+        final to,
+      ) when from < to && (from > low || to < high))
+        tr(
+          'Söylediğin sürenin beşte dördü ${_full(from)}–${_full(to)} arasında geçti.',
+          'Four fifths of the time you sang lay between ${_full(from)} and ${_full(to)}.',
+        ),
+      if (longest != null && longest.seconds >= _Bound.longNote)
+        tr(
+          'En uzun kaldığın ses ${_full(longest.midi)}: ${_tenths(longest.seconds)} saniye.',
+          'You stayed longest on ${_full(longest.midi)}: ${_tenths(longest.seconds)} seconds.',
+        ),
+      if (bounds != null && high >= bounds.highMidi + _Bound.beyond)
+        tr(
+          'Eserde, tek tek seslerde tutturduğun en ince sesin (${_full(bounds.highMidi)}) üstüne çıktın.',
+          'In the piece you went above the highest note you matched one by one (${_full(bounds.highMidi)}).',
+        ),
+      if (bounds != null && low <= bounds.lowMidi - _Bound.beyond)
+        tr(
+          'Eserde, tek tek seslerde tutturduğun en kalın sesin (${_full(bounds.lowMidi)}) altına indin.',
+          'In the piece you went below the lowest note you matched one by one (${_full(bounds.lowMidi)}).',
+        ),
+    ];
   }
 
   JuryNote _range() {

@@ -20,6 +20,9 @@ import '../../ui/kit.dart';
 import '../../ui/mascot_catalog.dart';
 import '../../ui/result_stage.dart';
 import '../../ui/screen_awake.dart';
+import '../../ui/round_streak.dart' show ratioPercent;
+import '../exam_history.dart';
+import '../exam_progress.dart';
 import '../mock_exam_screen.dart' show PieceStationScreen;
 import 'jury_controller.dart';
 import 'jury_ear.dart';
@@ -38,9 +41,9 @@ import 'jury_steps.dart';
 /// A whole sitting in front of two jurors, from the door to the summary
 /// (SINAV-JURI-01). The jury praises an answer that was right throughout and
 /// says nothing about a slip; at the end the learner reads their notes, a
-/// trial measurement, and can listen to the answers they speak of. No XP, and
-/// nothing is kept but which questions were asked, so that the next sitting
-/// asks other ones.
+/// trial measurement, and can listen to the answers they speak of. No XP.
+/// What is kept: which questions were asked, so that the next sitting asks
+/// other ones, and the percentages of the last three exams.
 class JuryExamScreen extends StatefulWidget {
   const JuryExamScreen({
     super.key,
@@ -77,6 +80,10 @@ class _JuryExamScreenState extends State<JuryExamScreen>
   JuryListening? _listening;
   JuryPhase _seen = JuryPhase.door;
   bool _restarting = false, _restartFailed = false;
+
+  /// Whether this sitting's result has been looked at for keeping, and was
+  /// kept.
+  bool _settled = false, _kept = false;
 
   /// What the learner says was hard. Their own note, gone with the screen.
   final _hard = <JurySection>{};
@@ -145,7 +152,31 @@ class _JuryExamScreenState extends State<JuryExamScreen>
       widget.onFinished?.call(_jury.answered);
     }
     _seen = phase;
+    if (phase == JuryPhase.summary && !_jury.measuring && !_settled) {
+      _settled = true;
+      _keep();
+    }
     setState(() {});
+  }
+
+  /// Adds this exam to the last ones. Without an overall percentage there is
+  /// nothing to compare: it is left out, never counted as nought.
+  void _keep() {
+    final result = JuryResult(_jury.steps, _jury.readings);
+    final overall = result.overall;
+    if (overall == null) return;
+    int part(JurySection s) => ratioPercent(result.sections[s]!.ratio!);
+    final store = TrainerScope.read(context).store;
+    _kept = true;
+    store.addExamResult(
+      ExamRecord(
+        at: store.now,
+        overall: ratioPercent(overall),
+        singleTone: part(JurySection.singleTone),
+        melody: part(JurySection.melody),
+        rhythm: part(JurySection.rhythm),
+      ),
+    );
   }
 
   @override
@@ -188,6 +219,7 @@ class _JuryExamScreenState extends State<JuryExamScreen>
     _listening = null;
     setState(() {
       _hard.clear();
+      _settled = _kept = false;
       _seen = JuryPhase.door;
       _controller = _newSitting(octave: old.octave)
         ..holdLines = MediaQuery.accessibleNavigationOf(context);
@@ -234,8 +266,8 @@ class _JuryExamScreenState extends State<JuryExamScreen>
         'You rehearse how a real exam goes. When all of an answer is right the jury says so at once; about a slip they say nothing. After the single notes comes your vocal range: the piano plays one note at a time, first going up, then down; at a note you cannot sing, stay silent or tap “That is my limit”. Melody and rhythm come in three levels, each longer than the last. Your piece comes last. You read their notes when the exam is over.',
       ),
       tr(
-        'Mikrofon kapıdaki denemede ve sıra sendeyken açılır; jüri konuşurken, piyano çalarken ve kapıdaki müzikte kapalıdır. Adını ve eserinin adını söylerken yalnız ses düzeyine bakılır; söylediğin ölçülmez, sıran bitince silinir. Sesin telefonda ölçülür, hiçbir yere gönderilmez. Piyanoya verdiğin cevaplar, sonuçta dinleyebilmen için sonucu kapatana kadar telefonda tutulur, sonra silinir.',
-        'The microphone opens for the test at the door and on your turn; it is off while the jury speaks, the piano plays and the music at the door sounds. While you say your name and the name of the piece only the loudness is looked at; what you say is not measured and is deleted when your turn ends. Your voice is measured on the phone and not sent anywhere. Your answers to the piano stay on the phone until you close the result, so you can listen to them there; then they are deleted.',
+        'Mikrofon kapıdaki denemede ve sıra sendeyken açılır; jüri konuşurken, piyano çalarken ve kapıdaki müzikte kapalıdır. Adını ve eserinin adını söylerken yalnız ses düzeyine bakılır; söylediğin ölçülmez, sıran bitince silinir. Sesin telefonda ölçülür, hiçbir yere gönderilmez. Piyanoya verdiğin cevaplar, sonuçta dinleyebilmen için sonucu kapatana kadar telefonda tutulur, sonra silinir. Son üç sınavın yüzdeleri, gelişimini görebilmen için telefonda kalır.',
+        'The microphone opens for the test at the door and on your turn; it is off while the jury speaks, the piano plays and the music at the door sounds. While you say your name and the name of the piece only the loudness is looked at; what you say is not measured and is deleted when your turn ends. Your voice is measured on the phone and not sent anywhere. Your answers to the piano stay on the phone until you close the result, so you can listen to them there; then they are deleted. The percentages of your last three exams stay on the phone so that you can follow your progress.',
       ),
       tr(
         'Sonuç bir denemedir: gerçek seslerle henüz doğrulanmadı. Sınav kararı yerine geçmez.',
@@ -257,7 +289,8 @@ class _JuryExamScreenState extends State<JuryExamScreen>
   Widget _summary() {
     final result = JuryResult(_jury.steps, _jury.readings);
     final waiting = _jury.measuring;
-    final notation = TrainerScope.of(context).store.notation;
+    final store = TrainerScope.of(context).store;
+    final notation = store.notation;
     final notes = juryNotes(
       result,
       notation: notation,
@@ -285,6 +318,12 @@ class _JuryExamScreenState extends State<JuryExamScreen>
             ),
       below: [
         if (!waiting) ...[
+          if (store.examResults.isNotEmpty)
+            ExamProgressCard(
+              store.examResults,
+              key: const Key('jury_progress'),
+              missing: !_kept,
+            ),
           for (final s in JurySection.asked)
             JuryNoteCard(
               key: Key('jury_note_${s.name}'),
@@ -325,8 +364,8 @@ class _JuryExamScreenState extends State<JuryExamScreen>
           ),
         ResultRule(
           tr(
-            'Tını, diksiyon, yorum ve duruş ölçülmez; onları öğretmenin değerlendirir. Taslak: sorular eğitimci onayı bekliyor. Sonuç, ses kayıtların ve işaretlerin sen çıkınca silinir.',
-            'Tone, diction, interpretation and posture are not measured; your teacher judges those. Draft: the questions await educator approval. The result, your recordings and your ticks are deleted when you leave.',
+            'Tını, diksiyon, yorum ve duruş ölçülmez; onları öğretmenin değerlendirir. Taslak: sorular eğitimci onayı bekliyor. Ses kayıtların, jürinin notları ve işaretlerin sen çıkınca silinir; yalnız son üç sınavın yüzdeleri telefonda kalır.',
+            'Tone, diction, interpretation and posture are not measured; your teacher judges those. Draft: the questions await educator approval. Your recordings, the jury’s notes and your ticks are deleted when you leave; only the percentages of the last three exams stay on the phone.',
           ),
         ),
       ],

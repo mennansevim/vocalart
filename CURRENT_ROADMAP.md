@@ -1,5 +1,10 @@
 # Resonia — Current Roadmap
 
+**2026-12-31 — SINAV-GECMIS-01 son üç sınav, eser ve ezgi denetimi (kodlandı, `sinav-gecmis` dalında, TestFlight'ta değil):** Genel yüzdesi olan son üç
+jüri sınavı telefonda saklanır; sonuç ekranında ve deneme sayfasında sütun grafikle, bir öncekine göre artış ya da azalışla görünür. "Daha pesten" adımı
+kalktı. Ezgide sese kayarak girmek artık fazla nota sayılmıyor. Eserde yalnız güvenle ölçülebilen cümleler yazılır; gürlük yorumu kalktı.
+**Açık:** gerçek ses, telefon, eğitimci; bütün denemeler çizilmiş sesle.
+
 **2026-12-31 — SINAV-JURI-01 ses genişliği tek seslerin arkasında (kodlandı, TestFlight'ta değil):** Jüri açılışta ses genişliğini saymıyordu, bölüm ritimle
 eser arasında habersiz geliyordu. Yeni sıra: tek ses, ses genişliği, ezgi, ritim, eser (kullanıcı kararı). Yeni jüri videosu gerekmedi.
 **Açık:** en ince ve en kalın seslerin ezgiden önce söylenmesine eğitimci onayı, telefon.

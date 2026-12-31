@@ -250,15 +250,13 @@ class PieceReading extends JuryReading {
     required this.seconds,
     required this.longestPhrase,
     required this.pauses,
-    required this.heldNotes,
-    required this.low,
-    required this.high,
-    this.opening = const [],
-    this.wobbleCents,
-    this.driftCents,
-    this.vibrato,
-    this.dynamicsDb = 0,
-    this.tuningCents,
+    this.longestSilence = 0,
+    this.low,
+    this.high,
+    this.core,
+    this.longestNote,
+    this.held = const [],
+    this.tuning,
     super.roomDb,
     super.startedAt,
   }) : super(source);
@@ -269,29 +267,28 @@ class PieceReading extends JuryReading {
   /// Seconds sung without a pause.
   final double longestPhrase;
 
-  /// The length of every pause.
+  /// The length of every pause: nothing with a pitch was heard.
   final List<double> pauses;
   double get longestPause => pauses.fold(0, math.max);
 
-  /// The first notes, to tell where a second start of the same piece lies.
-  final List<double> opening;
+  /// The longest pause in which nothing at all was heard.
+  final double longestSilence;
 
-  /// Notes long enough to say how they were held, and what their middle one
-  /// did: moved besides vibrato, and slid from start to end. Null without
-  /// one.
-  final int heldNotes;
-  final double? wobbleCents;
-  final int? driftCents;
-  final ({double hz, double cents})? vibrato;
+  /// How the long notes were held.
+  final List<HeldNote> held;
 
-  /// Between the soft and the loud moments.
-  final double dynamicsDb;
+  /// Whether the tuning slid through the piece; null when that is not sure.
+  final TuningDrift? tuning;
 
-  /// How far the tuning slid through the piece; null when that is unknown.
-  final int? tuningCents;
-
-  /// MIDI numbers of the lowest and highest note that lasted.
+  /// MIDI numbers of the lowest and highest note that is certain: sung twice,
+  /// or for long. One short sound may be a slip of the measurement.
   final int? low, high;
+
+  /// Between these two lay four fifths of the time that was sung.
+  final (int, int)? core;
+
+  /// Where the voice stayed longest on one pitch, and for how long.
+  final ({int midi, double seconds})? longestNote;
 }
 
 /// How far the voice reached, note by note. Its bounds are those of the range
@@ -694,7 +691,7 @@ List<int> _lastGo(List<int> beats, List<int> claps) {
 /// Starting values, not yet checked on real voices. A consonant is shorter
 /// than a pause.
 const _pauseSeconds = 0.25, _leastSung = 5.0;
-const _noteSeconds = 0.2, _heldSeconds = 0.6;
+const _noteSeconds = 0.2, _heldSeconds = 0.8, _sureSeconds = 0.8;
 
 JuryReading _piece(Float64List x, JuryHeard heard) {
   final (track, problem, span) = _track(x, heard);
@@ -707,6 +704,7 @@ JuryReading _piece(Float64List x, JuryHeard heard) {
   ];
   if (voiced.isEmpty) return none(JuryMarkStatus.unclear);
   final phrases = <double>[], pauses = <double>[];
+  var longestSilence = 0.0;
   var from = voiced.first.time;
   for (var i = 1; i <= voiced.length; i++) {
     final last = voiced[i - 1].time;
@@ -715,6 +713,14 @@ JuryReading _piece(Float64List x, JuryHeard heard) {
     if (i == voiced.length) break;
     from = voiced[i].time;
     pauses.add(from - last - 0.01);
+    final between = [
+      for (final p in track)
+        if (p.time > last && p.time < from) p,
+    ];
+    if (between.where((p) => p.db < span.gateDb).length >=
+        .8 * between.length) {
+      longestSilence = math.max(longestSilence, pauses.last);
+    }
   }
   if (phrases.fold(0.0, (a, b) => a + b) < _leastSung) {
     return none(JuryMarkStatus.tooShort);
@@ -724,14 +730,13 @@ JuryReading _piece(Float64List x, JuryHeard heard) {
     for (final n in notes)
       if (n.seconds >= _noteSeconds) n,
   ];
-  final held = [
-    for (final n in notes)
-      if (n.seconds >= _heldSeconds)
-        if (heldNote(n, track) case final h when h.wobbleCents != null) h,
+  final sure = [
+    for (final n in lasting)
+      if (n.seconds >= _sureSeconds ||
+          lasting.any((o) => o != n && (o.key - n.key).abs() <= .5))
+        n.key,
   ];
-  final swinging = [for (final h in held) ?h.vibrato];
-  final levels = [for (final p in voiced) p.db]..sort();
-  final keys = [for (final n in lasting) n.key];
+  final longest = _longest(lasting);
   return PieceReading(
     source: heard.source,
     roomDb: span.roomDb,
@@ -739,28 +744,36 @@ JuryReading _piece(Float64List x, JuryHeard heard) {
     seconds: voiced.last.time - voiced.first.time,
     longestPhrase: phrases.reduce(math.max),
     pauses: pauses,
-    opening: keys.take(10).toList(),
-    low: keys.isEmpty ? null : keys.reduce(math.min).round(),
-    high: keys.isEmpty ? null : keys.reduce(math.max).round(),
-    heldNotes: held.length,
-    wobbleCents: held.isEmpty
+    longestSilence: longestSilence,
+    low: sure.isEmpty ? null : sure.reduce(math.min).round(),
+    high: sure.isEmpty ? null : sure.reduce(math.max).round(),
+    core: _core(lasting),
+    longestNote: longest == null
         ? null
-        : _middle([for (final h in held) h.wobbleCents!]),
-    driftCents: held.isEmpty
-        ? null
-        : _middle([for (final h in held) h.driftCents!.toDouble()]).round(),
-    // Two swinging notes, and half of the long ones: less is chance.
-    vibrato: swinging.length >= 2 && swinging.length * 2 >= held.length
-        ? (
-            hz: _middle([for (final v in swinging) v.hz]),
-            cents: _middle([for (final v in swinging) v.cents]),
-          )
-        : null,
-    dynamicsDb:
-        levels[(levels.length * 0.95).floor()] -
-        levels[(levels.length * 0.1).floor()],
-    tuningCents: tuningDrift(lasting),
+        : (midi: longest.key.round(), seconds: longest.seconds),
+    held: [
+      for (final n in notes)
+        if (n.seconds >= _heldSeconds) heldNote(n, track),
+    ],
+    tuning: tuningDrift(lasting),
   );
+}
+
+/// The middle four fifths of the time spent on [notes].
+(int, int)? _core(List<SungNote> notes) {
+  if (notes.isEmpty) return null;
+  final all = [...notes]..sort((a, b) => a.key.compareTo(b.key));
+  final total = all.fold(0.0, (s, n) => s + n.seconds);
+  int at(double share) {
+    var sum = 0.0;
+    for (final n in all) {
+      sum += n.seconds;
+      if (sum >= share * total) return n.key.round();
+    }
+    return all.last.key.round();
+  }
+
+  return (at(.1), at(.9));
 }
 
 // ---- All together ----
@@ -801,7 +814,6 @@ class JurySectionMark {
 class JuryResult {
   JuryResult(this.steps, this.readings)
     : piece = _pieceOf(steps, readings, JuryTurn.singPiece),
-      lower = _pieceOf(steps, readings, JuryTurn.singLower),
       range = [
         for (final r in readings.values)
           if (r is RangeReading && r.source == MeasurementSource.microphone) r,
@@ -854,8 +866,6 @@ class JuryResult {
   final PieceReading? piece;
   final JuryMarkStatus? pieceProblem;
 
-  /// The start of the piece, sung once more and lower.
-  final PieceReading? lower;
   final RangeReading? range;
 
   int get asked => sections.values.fold(0, (s, m) => s + m.asked);

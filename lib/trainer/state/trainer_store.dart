@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -25,6 +26,7 @@ import '../domain/progress_insight.dart';
 import '../domain/skill_axes.dart';
 import '../domain/trainers.dart';
 import '../home/daily_route.dart';
+import '../exam/exam_history.dart';
 import '../koro/range_score.dart' show rangeScoreModelVersion;
 import '../ui/round_streak.dart' show passPercentChoices;
 import '../../domain/lang.dart' show Lang;
@@ -432,6 +434,18 @@ class TrainerStore extends ChangeNotifier {
       ..remove(id)
       ..add(id);
     if (_examAsked.length > maxExamAsked) _examAsked.removeAt(0);
+    save();
+  }
+
+  /// The last mock exams that had an overall percentage, oldest first
+  /// (SINAV-GECMIS-01).
+  List<ExamRecord> get examResults => List.unmodifiable(_examResults);
+  final List<ExamRecord> _examResults = [];
+  static const maxExamResults = 3;
+
+  void addExamResult(ExamRecord result) {
+    _examResults.add(result);
+    if (_examResults.length > maxExamResults) _examResults.removeAt(0);
     save();
   }
 
@@ -926,6 +940,7 @@ class TrainerStore extends ChangeNotifier {
     wrongNoteLevel = 0;
     clapLevel = 0;
     _examAsked.clear();
+    _examResults.clear();
     clapLook = null;
     passPercent = 100;
     breathDay = null;
@@ -1537,6 +1552,8 @@ class TrainerStore extends ChangeNotifier {
     'wrongNoteLevel': wrongNoteLevel,
     'clapLevel': clapLevel,
     'examAsked': [..._examAsked],
+    'examResults': [for (final r in _examResults) r.toJson()],
+    'examScoreModel': examScoreModelVersion,
     'clapLook': clapLook,
     'passPercent': passPercent,
     'package': packageChoice,
@@ -1729,6 +1746,15 @@ class TrainerStore extends ChangeNotifier {
               .whereType<String>(),
         }.take(maxExamAsked),
       );
+    final results = [
+      if (get<String>(doc, 'examScoreModel') == examScoreModelVersion)
+        for (final r in get<List<Object?>>(doc, 'examResults') ?? const [])
+          ?ExamRecord.tryParse(r),
+    ];
+    _examResults
+      ..clear()
+      // The newest ones are the last.
+      ..addAll(results.skip(math.max(0, results.length - maxExamResults)));
     clapLook = get<String>(doc, 'clapLook');
     passPercent = passPercentChoices.contains(get<int>(doc, 'passPercent'))
         ? get<int>(doc, 'passPercent')!

@@ -48,7 +48,15 @@ void main() {
       approved.keys.where((k) => !k.startsWith('Y')).toSet().difference({
         for (final l in JuryLine.values) l.clip,
       }),
-      {'P09-yarim-ses', 'P11-iki-ses', 'P12-uc-ses', 'P13-dort-ses'},
+      {
+        // Left out of the exam on 2026-12-31, with the lower start.
+        'A09-eser-bitti',
+        'P10-daha-pesten',
+        'P09-yarim-ses',
+        'P11-iki-ses',
+        'P12-uc-ses',
+        'P13-dort-ses',
+      },
     );
   });
 
@@ -134,21 +142,18 @@ void main() {
     expect(steps[piece - 1].turn, JuryTurn.clap);
   });
 
-  test('the lower start and the thanks follow the piece, never without it', () {
+  test('the thanks follow the piece, never without it', () {
     final steps = buildJurySteps((53, 69), Random(1));
     final piece = steps.indexWhere((s) => s.turn == JuryTurn.singPiece);
-    final after = steps.sublist(piece + 1, piece + 4);
-    expect(after.first.lines, [JuryLine.a09]);
-    expect(after.first.linesIfCut, [JuryLine.a08]);
-    expect(after[1].lines, [JuryLine.p10]);
-    expect(after[1].turn, JuryTurn.singLower);
-    expect(after.last.lines, [JuryLine.s07]);
-    expect(after.last.turn, isNull);
+    final after = steps[piece + 1];
+    expect(after.lines, [JuryLine.s07]);
+    expect(after.linesIfCut, [JuryLine.a08, JuryLine.s07]);
+    expect(after.turn, isNull);
     for (final (i, s) in steps.indexed) {
-      expect(s.afterPiece, i > piece && i <= piece + 3, reason: '$i');
+      expect(s.afterPiece, i == piece + 1, reason: '$i');
     }
     expect(
-      steps.sublist(piece + 4).single.section,
+      steps.sublist(piece + 2).single.section,
       JurySection.closing,
       reason: 'the song comes last',
     );

@@ -103,10 +103,6 @@ class _JurySceneState extends State<JuryScene> {
       _go,
       tr('“Na” ile aynı sesi söyle', 'Sing the same note on “na”'),
     ),
-    JuryTurn.singLower => (
-      tr('Eserinin başını daha pesten söyle', 'Sing the start of it lower'),
-      tr('Rahat ettiğin yerden başla', 'Begin where it is comfortable'),
-    ),
   };
 
   static String _hintWords(JuryHint hint) => switch (hint) {
