@@ -1,5 +1,15 @@
 # Resonia — Uygulama kaydı
 
+## 2026-12-31 · 1.0.77 (77) TestFlight'a yüklendi
+
+- Kullanıcı "testler bitince commitle, TestFlight'a yükle" dedi. Kaynak: `deneme-bugun-ustte` `cd2824c` + yalnız sürüm artışı, ayrı temiz kopyada derlendi.
+- 1.0.76'dan sonra gelen: jüri sınavında ses genişliğinin sesli ve videolu açıklaması, canlı nota, uyum yüzdesi ve ilerleyiş çizgisi (aşağıda).
+  Aynı klasörde bekleyen piyano notaları (AUDIO-PIANO-02) ve koro düzeltmesi bu sürümde yok; dört ses özelliği yayın derlemesinde kapalı.
+- Tam testte yük altında 5 test düştü, ayrıntısı aşağıdaki kayıtta; sakin bilgisayarda yeniden koşulmadı.
+- `verify_ios_ipa.py` geçti; 43 jüri dosyası kaynakla aynı. `Vocalart.ipa` 88633723 bayt, SHA-256
+  `eb241e2a6d46dea912dc601d28165180b624cc28fe73a90fda62885e7013e35c`; arşiviyle `build/ios/ipa-1.0.77+77/`. Geçici define dosyası silindi.
+- 17:07'de "Upload succeeded"; App Store Connect'te işleniyor. App Store incelemesine gönderilmedi; fiziksel cihaz denemesi açık.
+
 ## 2026-12-31 — SINAV-JURI-01 ses genişliğinde canlı nota, uyum yüzdesi ve ilerleyiş
 
 - Kullanıcı isteği: bölümün başında sesli ve videolu ayrıntılı açıklama; yukarı çıkarken söylenen nota, anlık uyum yüzdesi ve ilerleyiş
