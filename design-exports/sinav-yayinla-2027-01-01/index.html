@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Sınav sonucunu yayınla</title>
+<meta name="claude:search" content="Vocalart deneme sınavının sonucunu yayınlama ekranlarının çizimi: sonuç ekranındaki düğme, paylaşım penceresi, korodaki sınav listesi ve paylaşım resmi. Lacivert, krem ve bal rengi telefon taslakları.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--navy:#22304F;--deep:#172340;--honey:#F0B54A;--cream:#FBF6EC;--soft:#F1E7D3;--ink:#121F3D;--muted:#5B6785;--blue:#2A5BB2;--blues:#DCE9FF}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#E4E7EE;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+header,section{max-width:1240px;margin:auto;padding:28px 20px 8px}
+h1{font:800 34px/1.1 Manrope,sans-serif;margin:0 0 8px}h2{font:800 23px/1.2 Manrope,sans-serif;margin:0 0 4px}
+p{margin:0 0 8px;max-width:68ch}
+.row{display:flex;flex-wrap:wrap;gap:28px;padding:16px 0 20px}
+figure{margin:0;width:320px;max-width:100%}figcaption{margin-top:10px;font-size:15px}figcaption b{display:block;font:700 16px Manrope,sans-serif}
+.ph{width:320px;max-width:100%;height:640px;border-radius:38px;overflow:hidden;background:var(--cream);position:relative;padding:22px 16px;font-size:14px;line-height:1.4;box-shadow:0 0 0 7px #121826}
+.ph.choir{background:#F3F6FC}
+.ttl{font:800 21px/1.2 Manrope,sans-serif;margin:2px 0 12px}.crumb{font-size:13px;color:var(--muted)}
+.stage{background:var(--navy);color:#fff;border-radius:26px;padding:16px 18px 14px;text-align:center}
+.stage svg{display:block;margin:auto;width:200px}.pc{font:800 46px/1 Manrope,sans-serif;margin-top:-50px}
+.small{font-size:13px}.stage p{margin:10px 0 6px}
+.bar{display:grid;grid-template-columns:66px 1fr 40px;gap:8px;align-items:center;margin:8px 0;text-align:left;font-weight:700}
+.bar i{height:11px;border-radius:6px;background:#ffffff24;overflow:hidden}.bar i:after{content:"";display:block;height:100%;border-radius:6px;background:var(--honey);width:var(--w)}.bar b{text-align:right}
+.btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:24px;font:800 15px Manrope,sans-serif;margin-top:10px;padding:8px 14px;text-align:center}
+.h{background:var(--honey);color:#241703}.s{background:var(--soft);color:#7A4E08}.l{min-height:40px;color:#7A4E08;margin:0}
+.card{background:#fff;border-radius:20px;padding:13px 14px;margin-top:10px}.card h3,.sheet h3{font:800 16px Manrope,sans-serif;margin:0 0 4px}
+.pin{position:absolute;inset:auto 0 0;background:var(--cream);padding:6px 16px 12px}
+.dim:before{content:"";position:absolute;inset:0;background:#0b1226a0;z-index:1}
+.sheet{position:absolute;inset:auto 0 0;z-index:2;background:var(--cream);border-radius:28px 28px 0 0;padding:20px 16px 18px}
+.sheet .ttl{margin-bottom:8px}
+.li{display:flex;align-items:center;gap:10px;background:#fff;border-radius:18px;padding:11px 13px;margin-top:8px}.li.me{background:var(--blues)}
+.li .n{font:800 21px Manrope,sans-serif;width:24px;text-align:center}.li div{flex:1}.li div b{display:block;font:700 15px Manrope,sans-serif}.li div span{font-size:13px;color:var(--muted)}.li .v{font:800 20px Manrope,sans-serif}
+.share{display:flex;gap:13px;align-items:center}.mini{flex:none;width:68px;height:121px;border-radius:9px;overflow:hidden}.mini .story{transform:scale(.2125);transform-origin:0 0}
+.story{width:320px;height:569px;background:var(--navy);color:#fff;text-align:center;padding:82px 26px 0;font:600 15px/1.4 Inter,sans-serif;position:relative}
+.story .br{font:800 24px Manrope,sans-serif}.story .what{margin:2px 0 22px;font-size:16px}.story svg{display:block;margin:auto;width:236px}.story .pc{font-size:58px;margin-top:-62px;margin-bottom:16px}
+.story .bar{font-size:15px;grid-template-columns:72px 1fr 46px}.story .note{margin:18px auto 0;font-weight:400;font-size:14px;max-width:250px}
+.link{color:var(--blue);font-weight:700;text-align:center;padding:14px}
+.rng{background:var(--deep);margin:12px -18px -14px;padding:10px 18px 9px;font-weight:700;border-radius:0 0 26px 26px}.rng div{display:flex;justify-content:space-between}.stage .rng svg.keys,.story .rng svg.keys{width:100%;margin:5px 0 3px}.rng small{font-size:13px;font-weight:400}
+.story{padding-top:72px}.story .what{margin-bottom:12px}.story svg{width:206px}.story .pc{font-size:50px;margin-top:-54px;margin-bottom:10px}.story .bar{margin:6px 0}.story .rng{margin:12px 0 0;border-radius:14px;padding:9px 14px;font-size:15px}.story .note{margin-top:11px;font-size:13px}
+</style></head><body>
+<header><h1>Sınav sonucunu yayınla</h1><p>Çizim. Adlar, yüzdeler ve koro örnektir; kod yazılmadı.</p></header>
+<section><h2>Sonuç ekranı ve paylaşım penceresi</h2><p>“Yayınla” tek başına hiçbir şey göndermez; önce ne paylaşılacağı görünür.</p><div class="row" id="a"></div></section>
+<section><h2>Korodaki liste</h2><p>Koro › Diğer altında, “Ses aralığı sıralaması”nın yanında ayrı bir sayfa: “Deneme sınavı sonuçları”.</p><div class="row" id="b"></div></section>
+<section><h2>Paylaşılan resim</h2><div class="row" id="c"></div></section>
+<script>{
+const arc=`<svg viewBox="0 0 248 132" aria-hidden="true"><g fill="none" stroke-width="16" stroke-linecap="round"><path d="M8 124a116 116 0 0 1 232 0" stroke="#ffffff24"/><path d="M8 124a116 116 0 0 1 232 0" stroke="#F0B54A" pathLength="100" stroke-dasharray="78 200"/></g></svg>`;
+const bars=[['Tek ses',100],['Ezgi',67],['Ritim',67]].map(([n,v])=>`<div class="bar"><span>${n}</span><i style="--w:${v}%"></i><b>%${v}</b></div>`).join('');
+const whites=[];for(let m=36;m<=84;m++)if([0,2,4,5,7,9,11].includes(m%12))whites.push(m);
+const w=276/whites.length;
+const keys=`<svg class="keys" viewBox="0 0 276 30" aria-hidden="true">${whites.map((m,i)=>`<rect x="${i*w}" width="${w-2}" height="30" rx="2" fill="${m>=57&&m<=77?'#fff':'#ffffff24'}"/>`).join('')}${whites.map((m,i)=>i&&m-whites[i-1]>1?`<rect x="${i*w-1-w*.31}" width="${w*.62}" height="17" rx="1.5" fill="#172340"/>`:'').join('')}</svg>`;
+const range=`<div class="rng"><div><span>Ses genişliği</span><b>1,7 oktav</b></div>${keys}<small>La3 – Fa5</small></div>`;
+const stage=`<div class="stage">${arc}<div class="pc">%78</div><p>Tek sesleri doğru verdin. Ezgide ve ritimde birer yer kaçtı.</p>${bars}${range}</div>`;
+const story=`<div class="story"><div class="br">Vocalart</div><div class="what">Deneme sınavı sonucum</div>${arc}<div class="pc">%78</div>${bars}${range}<div class="note">1 Ocak 2027<br>Uygulamadaki otomatik ölçüm. Gerçek bir jüri ya da okul notu değildir.</div></div>`;
+const row=(n,ad,alt,v,me)=>`<div class="li ${me?'me':''}"><span class="n">${n}</span><div><b>${ad}</b><span>${alt}</span></div><span class="v">%${v}</span></div>`;
+const img=(h)=>`<div class="card share"><div class="mini">${story}</div><div><h3>Resim olarak</h3>WhatsApp, Instagram ya da başka bir uygulamayı telefonun paylaşım menüsünden sen seçersin. Ses genişliğin de resimde; adın yok.</div></div><div class="btn ${h?'h':'s'}">Resmi paylaş</div>`;
+const back=`<div class="crumb">Deneme sınavı</div><div class="ttl">Jüri karşısında</div>${stage}`;
+const fig=(cls,body,t,d)=>`<figure><div class="ph ${cls}">${body}</div><figcaption><b>${t}</b>${d}</figcaption></figure>`;
+a.innerHTML=
+fig('',`${back}<div class="btn s">Yayınla</div><div class="pin"><div class="btn h">Kapat</div><div class="btn l">Yeniden gir</div></div>`,'Sonuç','Ses genişliği bugün olduğu gibi grafiğin altında kalır. Genel yüzde çıkmadıysa “Yayınla” görünmez.')+
+fig('dim',`${back}<div class="sheet"><div class="ttl">Sonucunu yayınla</div><div class="card"><h3>Nota Korosu’nda</h3>Korodakiler şunu görür:${row('','Ece','Soprano · 1 Ocak',78,1)}</div><div class="btn h">Koroda yayınla</div>${img(0)}</div>`,'Koro üyesi','Listeye girecek satırı aynen görür. Birden çok korosu varsa her biri ayrı seçilir.')+
+fig('dim',`${back}<div class="sheet"><div class="ttl">Sonucunu yayınla</div><div class="card"><h3>Nota Korosu’nda yayında</h3>Korodakiler %78 sonucunu görüyor.<div class="btn s">Listeyi aç</div><div class="btn l">Yayından kaldır</div></div>${img(1)}</div>`,'Yayınladıktan sonra','Geri almak tek dokunuş; satır sunucudan silinir.')+
+fig('dim',`${back}<div class="sheet"><div class="ttl">Sonucunu paylaş</div>${img(1)}</div>`,'Koro üyesi olmayan','Yalnız resim. Koroya katılma çağrısı ya da kilitli düğme yok.');
+const top=`<div class="crumb">Nota Korosu</div><div class="ttl">Deneme sınavı sonuçları</div><div class="card small" style="background:var(--blues);margin:0 0 12px">Uygulamadaki otomatik ölçüm. Sorular her sınavda değişir; bir jüri notu değildir.</div>`;
+b.innerHTML=
+fig('choir',`${top}${row(1,'Aylin','Alto · 29 Aralık',86)}${row(2,'Ece (sen)','Soprano · 1 Ocak',78,1)}${row(3,'Deniz','Tenor · 30 Aralık',71)}<div class="link">Yayından kaldır</div>`,'Yayınlayan üye','Ad, parti, tarih ve genel yüzde; ses genişliği koroda görünmez. Madalya ve kürsü yok. Eşit yüzdeler aynı sırayı alır.')+
+fig('choir',`${top}<div class="card"><h3>Önce kendi sonucun</h3>Diğerlerinin sonucunu görmek için deneme sınavını bitir ve “Yayınla”ya dokun.</div>`,'Henüz yayınlamayan üye','Ses aralığı listesindeki kuralın aynısı. Şef, yayınlanan her sonucu görür.');
+c.innerHTML=`<figure><div style="border-radius:18px;overflow:hidden;width:320px">${story}</div><figcaption><b>1080 × 1920</b>Instagram hikâyesine tam oturur, WhatsApp’ta da okunur. Üstte ve altta Instagram’ın kendi düğmeleri için boşluk var. Ses genişliği ölçülmediyse o bölüm resimde yer almaz. Ad, koro, eser ve jüri yüzleri yok.</figcaption></figure>`;
+}</script></body></html>

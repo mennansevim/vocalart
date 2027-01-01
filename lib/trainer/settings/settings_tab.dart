@@ -711,11 +711,11 @@ class SettingsTab extends StatelessWidget {
             'Cevapların, ilerlemen ve tercihlerin yalnız bu cihazda saklanır. Hesap, reklam ya da izleme yoktur. '
                 'Mikrofon yalnız kaydı sen başlattığında kullanılır; kayıtlar yüklenmez. '
                 'Derslerdeki son denemen, dinleyebilmen için cihazda geçici olarak tutulur ve dersten çıkınca silinir; uygulama beklenmedik kapanırsa bir sonraki açılışta silinir. '
-                'Koro kayıtların yalnız sen paylaşırsan şefe gider.',
+                'Koro kayıtların yalnız sen paylaşırsan şefe gider; ses aralığı ve sınav sonucun da ancak sen paylaşırsan bu cihazdan çıkar.',
             'Your answers, progress and preferences are kept only on this device. There is no account, advertising or tracking. '
                 'The microphone is used only when you start a recording; recordings are not uploaded. '
                 'Your last lesson take is kept temporarily on this device so you can listen back, and is deleted when you leave the lesson; if the app closes unexpectedly, it is deleted at the next start. '
-                'Your choir takes reach the conductor only if you share them.',
+                'Your choir takes reach the conductor only if you share them; your range and exam results, too, leave this device only if you share them.',
           ),
         ),
       ),

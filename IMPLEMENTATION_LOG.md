@@ -1,5 +1,31 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-01 — SINAV-YAYIN-01 jüri sınavının sonucunu yayınlama
+
+- Kullanıcı isteği: sonuçta "Yayınla"; koro üyesi korosunun listesinde paylaşsın, herkes sonucu resim olarak WhatsApp ya da Instagram'dan gönderebilsin.
+  Kararları (çizim üzerinden): koroda yalnız genel yüzde ve tarih; son yayınlanan sonuç geçerli, düşük olsa da; korodaki adla ve karşılıklı görünür
+  (üye, kendi sonucunu yayınlayınca diğerlerini görür; şef hepsini); ses genişliği sonuç ekranında ve paylaşım resminde de olsun.
+  Çizim: `design-exports/sinav-yayinla-2027-01-01/index.html`.
+- Uygulama: `exam_share.dart` (pencere ve resim), `exam_publish_cards.dart`, `exam_board_screen.dart`, `SharedExam`. Pencere, o an biten sınavın kaydını
+  paylaşır; genel yüzde yoksa düğme yok. Hiçbir şey dokunmadan gönderilmez, yeni sınav listeyi kendiliğinden değiştirmez. Ses genişliği ölçülmediyse
+  resimde yer almaz. Resimde ad, koro, eser ve jüri yüzü yok; "Gerçek bir jüri ya da okul notu değildir" yazar. Yeni paket yok (`share_plus`).
+- Liste RANK-01'den (uygulama geneli, takma ad) ayrı; ses aralığı listesinin korodaki kuralları kullanıldı. Farkları: şef de yayınlayabilir, günlük sınır
+  ve madalya yok. Yalnız çevrimiçi korolara sunulur. Başka hesap sürümüyle çıkan yüzdeler yan yana konmaz.
+- Sunucu: `20270101120000_exam_results.sql` (`exam_results`, `share_exam`, `unshare_exam`). **Uzak projeye uygulanmadı.** Tablo doğrudan yazılmaz;
+  veli onayı eksik ya da geri çekilmişse yayın reddedilir, kaldırmak her zaman serbest; korodan çıkanın sonucu silinir; koronun değişiklik sayacı artar.
+  İstemci `EXAM_BOARD_SERVER` (varsayılan kapalı) ile: kapalıyken tablo sorulmaz, koro düğmesi ve liste görünmez, resim çalışır.
+- pgTAP dosyası `exam_results_test.sql` (21 kontrol): gerçek pgTAP ve Supabase ile çalıştırılmadı. Geçici yerel Postgres 16'da bütün migration'lar
+  ve bu dosya, Supabase şemaları ile pgTAP işlevlerinin küçük yerine geçenleriyle çalıştırıldı: 21/21. Aynı düzende `range_results_test.sql` 14/14.
+- Metinler: sınav bilgisi, sonuç altındaki not ve Ayarlar > Gizlilik "ancak sen paylaşırsan çıkar" diyecek biçimde güncellendi.
+- **Site metni eksik, değiştirilmedi.** Bayrak açılmadan `gizlilik.html` ve `privacy.html` "Çevrimiçi koro" tablosuna eklenmesi gereken satırın taslağı:
+  "Koronla paylaşırsan: deneme sınavındaki genel yüzden ve sınav tarihin | Şefin ve sonucunu paylaşan üyelerin görmesi. Paylaşımı istediğin zaman
+  kaldırabilirsin"; "If you share it with your choir: your overall mock exam percentage and the exam date | Shown to the conductor and to members who
+  shared theirs. You can remove it at any time". Aynı sayfalarda Supabase satırına ve hesap silme listesine de "yayınladığın sınav sonucu" /
+  "published exam results" eklenmeli. Ana sayfadaki "Puansız deneme sınavı" / "An unscored mock exam" (`tool/site/home.html`) artık doğru değil;
+  öneri: "Deneme sınavı seni sıraya alıştırır." / "A mock exam gets you used to the order." Hukuki inceleme yapılmadı.
+- Kontrol: `dart tool/quality_check.dart` son kodda geçti: biçim temiz, analiz temiz, 3987 test geçti, 17 atlandı, hata yok. SQL yerelde, Supabase ve pgTAP yerine geçen taklitlerle: `exam_results_test.sql` 21/21, `range_results_test.sql` 14/14; gerçek Supabase/pgTAP koşulmadı.
+- Sınır: gerçek telefon, paylaşım menüsünden WhatsApp ve Instagram'a geçiş, Android, iki gerçek hesapla koro akışı ve ekran okuyucu denenmedi.
+
 ## 2026-12-31 · 1.0.80 (80) TestFlight'a yüklendi
 
 - Kullanıcı sınav geçmişinin 1.0.80 olarak yüklenmesini istedi. Kaynak: `deneme-bugun-ustte` `5731973` (`sinav-gecmis` `6a715aa` birleştirildi) + yalnız sürüm

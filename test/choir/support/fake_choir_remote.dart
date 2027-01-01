@@ -8,6 +8,7 @@ import 'package:resonia/choir/domain/assignment_edit.dart';
 import 'package:resonia/choir/domain/choir.dart';
 import 'package:resonia/choir/domain/choir_access.dart';
 import 'package:resonia/choir/domain/event.dart';
+import 'package:resonia/choir/domain/exam_result.dart';
 import 'package:resonia/choir/domain/league.dart';
 import 'package:resonia/choir/domain/range_result.dart';
 import 'package:resonia/choir/domain/resource.dart';
@@ -32,6 +33,7 @@ class FakeWorkServer {
   final rsvps = <EventRsvp>[];
   final readyMarks = <ReadyMark>[];
   final ranges = <SharedRange>[];
+  final exams = <SharedExam>[];
 
   final leagues = <String, ChoirLeague>{};
   final weeks = <PracticeWeek>[];
@@ -57,6 +59,7 @@ class FakeWorkServer {
         [for (final x in rsvps) x.toJson()],
         [for (final x in readyMarks) x.toJson()],
         [for (final x in ranges) x.toJson()],
+        [for (final x in exams) x.toJson()],
         [for (final x in weeks) x.toJson()],
         [for (final x in works) x.toJson()],
         [for (final x in leagues.values) x.toJson()],
@@ -222,6 +225,18 @@ class FakeChoirRemote implements ChoirRemote {
               ))
             r,
       ],
+      exams: [
+        for (final r in work.exams)
+          if (r.choirId == choirId &&
+              access.canSeeExam(
+                me,
+                r,
+                viewerShared: work.exams.any(
+                  (o) => o.choirId == choirId && o.memberId == me.userId,
+                ),
+              ))
+            r,
+      ],
       league: work.leagues[choirId],
       weeks: [
         for (final w in work.weeks)
@@ -348,6 +363,25 @@ class FakeChoirRemote implements ChoirRemote {
     final me = _me(choirId);
     work.weeks.removeWhere(
       (w) => w.choirId == choirId && w.memberId == me.userId,
+    );
+  }
+
+  @override
+  Future<void> shareExam(SharedExam result) async {
+    final me = _me(result.choirId);
+    if (result.memberId != me.userId) _deny('not your result');
+    work.exams
+      ..removeWhere(
+        (r) => r.choirId == result.choirId && r.memberId == me.userId,
+      )
+      ..add(result);
+  }
+
+  @override
+  Future<void> unshareExam(String choirId) async {
+    final me = _me(choirId);
+    work.exams.removeWhere(
+      (r) => r.choirId == choirId && r.memberId == me.userId,
     );
   }
 

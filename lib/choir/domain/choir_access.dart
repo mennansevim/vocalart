@@ -1,6 +1,7 @@
 import 'choir.dart';
 import 'event.dart';
 import 'league.dart';
+import 'exam_result.dart';
 import 'range_result.dart';
 import 'submission.dart';
 
@@ -131,6 +132,23 @@ class ChoirAccess {
   bool canSeeRange(
     ChoirMember viewer,
     SharedRange r, {
+    required bool viewerShared,
+  }) {
+    final me = _member(r.choirId, viewer.userId);
+    if (me == null) return false;
+    return me.isConductor || me.userId == r.memberId || viewerShared;
+  }
+
+  /// Any member publishes (or withdraws) their own mock exam result, the
+  /// conductor too.
+  bool canShareExam(String choirId, ChoirMember viewer) =>
+      _member(choirId, viewer.userId) != null;
+
+  /// As with range results: the conductor every published one, a singer
+  /// their own, and the others' once [viewerShared].
+  bool canSeeExam(
+    ChoirMember viewer,
+    SharedExam r, {
     required bool viewerShared,
   }) {
     final me = _member(r.choirId, viewer.userId);

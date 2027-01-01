@@ -205,6 +205,9 @@ class ChoirSync {
     _store.ranges
       ..removeWhere((r) => r.choirId == id)
       ..addAll(snap.ranges);
+    _store.exams
+      ..removeWhere((r) => r.choirId == id)
+      ..addAll(snap.exams);
     if (snap.league case final l?) {
       _store.leagues[id] = l;
     } else {

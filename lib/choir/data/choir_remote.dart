@@ -4,6 +4,7 @@ import '../domain/assignment.dart';
 import '../domain/choir.dart';
 import '../domain/event.dart';
 import '../domain/league.dart';
+import '../domain/exam_result.dart';
 import '../domain/range_result.dart';
 import '../domain/resource.dart';
 import '../domain/submission.dart';
@@ -25,6 +26,7 @@ class OnlineSnapshot {
     this.rsvps = const [],
     this.readyMarks = const [],
     this.ranges = const [],
+    this.exams = const [],
     this.league,
     this.weeks = const [],
     this.works = const [],
@@ -45,6 +47,9 @@ class OnlineSnapshot {
   /// Shared range results I may see (all for the conductor; others' only
   /// once mine is shared).
   final List<SharedRange> ranges;
+
+  /// Published mock exam results I may see, by the same rule.
+  final List<SharedExam> exams;
 
   /// The weekly league, if the conductor ever set one.
   final ChoirLeague? league;
@@ -122,6 +127,13 @@ abstract interface class ChoirRemote {
 
   /// Takes my shared range result off the choir's board.
   Future<void> unshareRange(String choirId);
+
+  /// Publishes my mock exam result to [SharedExam.choirId], replacing an
+  /// earlier one.
+  Future<void> shareExam(SharedExam result);
+
+  /// Takes my exam result off the choir's list.
+  Future<void> unshareExam(String choirId);
 
   /// Conductor: switches the weekly league and sets its goal.
   Future<void> setLeague(ChoirLeague league);
