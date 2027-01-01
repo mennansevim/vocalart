@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -163,8 +164,8 @@ class _OnlineChoirSectionState extends State<OnlineChoirSection> {
     ).push(MaterialPageRoute<void>(builder: (_) => page));
     if (!online.signedIn) {
       // STRAT-03 Faz 1: the way in names the two jobs, joining with a code
-      // or setting a choir up; both start by signing in.
-      void signIn() => open(const SignInScreen());
+      // or setting a choir up. Signing in comes on the way, so neither has
+      // to be asked for twice (KORO-SEKME-01).
       return ChoirEntryView(
         title: text.entryTitle,
         body: text.entryBody,
@@ -172,20 +173,24 @@ class _OnlineChoirSectionState extends State<OnlineChoirSection> {
           key: const Key('online_sign_in'),
           label: text.haveInvite,
           icon: Ic.qrCode,
-          onPressed: signIn,
+          onPressed: () => open(const JoinChoirScreen()),
         ),
         more: [
           ConductorEntry(
             question: text.entryConductor,
             action: OutlinedButton.icon(
               key: const Key('online_sign_in_setup'),
-              onPressed: signIn,
+              onPressed: () => setUpOnlineChoir(context),
               icon: const Icon(Ic.plus, size: 18),
               label: Text(text.setUpChoir),
             ),
-            note: text.entrySignInFirst,
           ),
           const SizedBox(height: 12),
+          TextLink(
+            text.haveAccount,
+            key: const Key('online_have_account'),
+            onTap: () => signInForChoir(context),
+          ),
           ...deviceChoirs,
         ],
       );
@@ -194,17 +199,7 @@ class _OnlineChoirSectionState extends State<OnlineChoirSection> {
       if (consentAllows(context)) open(const JoinChoirScreen());
     }
 
-    Future<void> create() async {
-      if (!consentAllows(context)) return;
-      final id = await showTrainerSheet<String>(
-        context,
-        (_) => const _CreateOnlineSheet(),
-      );
-      if (id != null && context.mounted) {
-        toast(context, text.created);
-        open(OnlineChoirScreen(choirId: id));
-      }
-    }
+    void create() => setUpOnlineChoir(context);
 
     void withdraw(JoinRequest r) =>
         runOnline(context, () => online.act((b) => b.cancelJoinRequest(r.id)));
@@ -389,6 +384,99 @@ class _OnlineChoirSectionState extends State<OnlineChoirSection> {
               onTap: () => _deleteAccount(context, online),
             ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Signs in the way the person picks; true when signed in afterwards.
+Future<bool> signInForChoir(BuildContext context) async {
+  final online = OnlineChoirScope.read(context);
+  if (online.signedIn) return true;
+  final nav = Navigator.of(context);
+  final method = await showTrainerSheet<SignInMethod>(
+    context,
+    (_) => const _SignInChoice(),
+  );
+  if (method == null || !nav.mounted) return false;
+  await nav.push(
+    MaterialPageRoute<void>(builder: (_) => SignInScreen(method: method)),
+  );
+  return online.signedIn;
+}
+
+/// Signed in and free to go on with a choir. What is missing is asked for on
+/// the way, one page at a time; false leaves the person where they were.
+Future<bool> readyForChoir(BuildContext context) async {
+  if (OnlineChoirScope.read(context).signedIn) return consentAllows(context);
+  if (!await signInForChoir(context) || !context.mounted) return false;
+  // An open age or parent question is on screen already: signing in put it
+  // there.
+  final gate = AccountConsentScope.read(context)?.gate;
+  return gate != ConsentGate.needsBirthYear && gate != ConsentGate.needsParent;
+}
+
+/// Names a new choir and opens its set-up page, signing in first if needed.
+/// [replace] puts that page where the current one is.
+Future<void> setUpOnlineChoir(
+  BuildContext context, {
+  bool replace = false,
+}) async {
+  if (!await readyForChoir(context) || !context.mounted) return;
+  final id = await showTrainerSheet<String>(
+    context,
+    (_) => const _CreateOnlineSheet(),
+  );
+  if (id == null || !context.mounted) return;
+  toast(context, CT.of(context).created);
+  final page = MaterialPageRoute<void>(
+    builder: (_) => OnlineChoirScreen(choirId: id),
+  );
+  final nav = Navigator.of(context);
+  if (replace) {
+    await nav.pushReplacement(page, result: true);
+  } else {
+    await nav.push(page);
+  }
+}
+
+/// Apple (on iPhone), Google or e-mail, as on the welcome.
+class _SignInChoice extends StatelessWidget {
+  const _SignInChoice();
+
+  @override
+  Widget build(BuildContext context) {
+    final text = CT.of(context);
+    void pick(SignInMethod method) => Navigator.of(context).pop(method);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(header: true, child: Text(text.signInHow, style: TT.h3)),
+        const SizedBox(height: 4),
+        Text(text.signInHowBody, style: TT.small),
+        const SizedBox(height: 16),
+        if (defaultTargetPlatform == TargetPlatform.iOS) ...[
+          AppleSignInButton(
+            key: const Key('choice_apple'),
+            label: text.continueWithApple,
+            onPressed: () => pick(SignInMethod.apple),
+          ),
+          const SizedBox(height: 10),
+        ],
+        GoogleSignInButton(
+          key: const Key('choice_google'),
+          label: text.continueWithGoogle,
+          onPressed: () => pick(SignInMethod.google),
+        ),
+        const SizedBox(height: 10),
+        BigButton(
+          key: const Key('choice_email'),
+          label: text.continueWithEmail,
+          icon: Ic.mail,
+          color: TC.card,
+          onPressed: () => pick(SignInMethod.email),
         ),
       ],
     );

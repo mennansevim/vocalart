@@ -133,7 +133,8 @@ void main() {
       expect(find.text('Koroda yerini al'), findsOneWidget);
       expect(find.byKey(const Key('online_sign_in_setup')), findsOneWidget);
 
-      await tap(tester, find.byKey(const Key('online_sign_in')));
+      await tap(tester, find.byKey(const Key('online_have_account')));
+      await tap(tester, find.byKey(const Key('choice_email')));
       await tester.enterText(
         find.byKey(const Key('sign_in_email')),
         'sef@koro.org',
@@ -175,7 +176,8 @@ void main() {
       // AUDIT-06: return did nothing on either field and the code field had
       // to be tapped before typing.
       final online = await device(tester, FakeChoirBackend(server));
-      await tap(tester, find.byKey(const Key('online_sign_in')));
+      await tap(tester, find.byKey(const Key('online_have_account')));
+      await tap(tester, find.byKey(const Key('choice_email')));
       final emailField = find.byKey(const Key('sign_in_email'));
       await tester.enterText(emailField, 'sef@koro.org');
       await tester.pump();

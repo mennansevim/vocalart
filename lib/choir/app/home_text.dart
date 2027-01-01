@@ -7,8 +7,6 @@ extension HomeText on CT {
   String _(String tr, String english) =>
       en ? translateEnglish(english, language) : tr;
 
-  String get backToVoice => _('Ses eğitimine dön', 'Back to voice training');
-
   // Before a choir
   String get entryTitle => _('Koroda yerini al', 'Take your place');
   String get entryBody => _(
@@ -21,8 +19,21 @@ extension HomeText on CT {
   );
   String get entryConductor =>
       _('Koronun şefi misin?', 'Do you conduct the choir?');
-  String get entrySignInFirst =>
-      _('İkisi için de önce giriş yapılır.', 'Both start with signing in.');
+  String get goOn => _('Devam', 'Continue');
+  String get signInAfterCode => _(
+    'Sonra hesabınla giriş yaparsın. Kodu yeniden yazman gerekmez.',
+    'Next you sign in. You will not have to type the code again.',
+  );
+  String get haveAccount =>
+      _('Zaten üyeyim, giriş yap', 'I am a member already, sign in');
+  String get signInHow =>
+      _('Nasıl giriş yapalım?', 'How do you want to sign in?');
+  String get signInHowBody => _(
+    'Koron hesabına bağlanır; telefon değiştirince de gelir.',
+    'Your choir is tied to your account and comes along to a new phone.',
+  );
+  String get continueWithEmail =>
+      _('E-postayla devam et', 'Continue with email');
   String waitingBody(String choir) => choir.isEmpty
       ? _(
           'Şef isteğini onaylayınca koro burada açılır.',
@@ -48,6 +59,7 @@ extension HomeText on CT {
   String morePieces(int n) =>
       _('$n eser daha', n == 1 ? '1 more piece' : '$n more pieces');
   String get seeWork => _('Ödeve bak', 'See assignment');
+  String get seeQueue => _('Bütün sırayı gör', 'See the whole queue');
   String get startListening => _('Dinlemeye başla', 'Start listening');
   String takesIn(int sent, int total) =>
       _('$sent / $total kayıt geldi', '$sent of $total takes in');

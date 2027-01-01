@@ -10,10 +10,9 @@ import '../../domain/lang.dart';
 import '../app/scope.dart';
 import '../ui/kit.dart';
 
-/// The choir on Today, for someone who has one: the door to the choir, then
-/// what is close (a rehearsal within a week, work still to send). It stands
-/// under the day's steps and never takes their place; without a choir there
-/// is nothing.
+/// The choir on Today: only what is close (a rehearsal within a week, work
+/// still to send). It stands under the day's steps and never takes their
+/// place; the choir itself is the Koro tab.
 class ChoirToday extends StatelessWidget {
   const ChoirToday({super.key});
 
@@ -25,9 +24,9 @@ class ChoirToday extends StatelessWidget {
     final choir = choirModeChoir(context, trainer.choirModeId);
     if (choir == null) return const SizedBox.shrink();
     final text = CT.of(context);
-    final part = store.meIn(choir.id)?.part;
     final event = store.nextEvent();
     final due = store.nextDue();
+    if (event == null && due == null) return const SizedBox.shrink();
     void push(Widget screen) => Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -57,17 +56,6 @@ class ChoirToday extends StatelessWidget {
           ),
           RowGroup(
             children: [
-              GroupRow(
-                key: const Key('today_choir_open'),
-                leading: const HomeIcon(Ic.users),
-                title: choir.name,
-                subtitle: store.isConductor(choir)
-                    ? text.conductorTag
-                    : part == null
-                    ? text.noPart
-                    : text.partName(part),
-                onTap: () => trainer.openMode('choir'),
-              ),
               if (event case (final c, final e))
                 GroupRow(
                   key: const Key('today_choir_event'),

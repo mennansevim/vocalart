@@ -13,6 +13,7 @@ import '../online/online_choir_screen.dart';
 import 'assignment_editor.dart';
 import 'assignment_screen.dart';
 import 'choir_arc.dart';
+import 'choir_doors.dart';
 import 'choir_home_cards.dart';
 import 'choir_refresh.dart';
 import 'choir_scope.dart';
@@ -76,6 +77,7 @@ class ChoirScreen extends StatelessWidget {
     final upcoming = store.upcomingOf(choirId);
     final nextEvent = upcoming.firstOrNull;
     final asTab = ChoirTabFrame.of(context);
+    final openPage = ChoirTabFrame.openerOf(context);
     void openWork(Assignment a) => push(AssignmentScreen(assignmentId: a.id));
     void hearNext() => push(ReviewScreen(submissionId: queue.first.id));
 
@@ -106,6 +108,17 @@ class ChoirScreen extends StatelessWidget {
               icon: Ic.headphones,
               onPressed: hearNext,
             ),
+            more: openPage == null || queue.length < 2
+                ? null
+                : TextButton(
+                    key: const Key('choir_queue_all'),
+                    onPressed: () => openPage('choir_tab_listen'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: TC.onHero,
+                      minimumSize: const Size(0, 48),
+                    ),
+                    child: Text(text.seeQueue),
+                  ),
           ),
         if (nextEvent != null)
           NextEventCard(event: nextEvent, choir: choir)
@@ -134,6 +147,10 @@ class ChoirScreen extends StatelessWidget {
               ),
             ),
           ),
+        ],
+        if (openPage != null) ...[
+          const SizedBox(height: 12),
+          ChoirDoors(choir: choir),
         ],
         gap,
         HomeSection(text.tabWork),
@@ -190,7 +207,9 @@ class ChoirScreen extends StatelessWidget {
             icon: Ic.headphones,
             title: text.leaderQueue,
             subtitle: text.queueCount(queue.length),
-            onTap: hearNext,
+            onTap: openPage == null
+                ? hearNext
+                : () => openPage('choir_tab_listen'),
           ),
         ],
         if (quiet) ...[
@@ -231,6 +250,10 @@ class ChoirScreen extends StatelessWidget {
                 ),
             ],
           ),
+        ],
+        if (openPage != null) ...[
+          const SizedBox(height: 14),
+          ChoirDoors(choir: choir),
         ],
       ];
     }
@@ -301,8 +324,8 @@ class ChoirScreen extends StatelessWidget {
                 subtitle: text.eventsCount(upcoming.length),
                 onTap: () => push(EventsScreen(choirId: choirId)),
               ),
-            if (store.workRepo.supported(choirId) &&
-                (conductor || store.workRepo.of(choirId).isNotEmpty))
+            // One of the tiles in the app's own tab.
+            if (openPage == null && hasWorksPage(store, choir))
               GroupRow(
                 key: const Key('choir_works'),
                 leading: const HomeIcon(Ic.music2),

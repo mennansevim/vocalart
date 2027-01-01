@@ -395,9 +395,7 @@ void main() {
       ),
     );
     await shot('bugun_son_tarih');
-    // The mode switch is no longer on Today: open the choir mode directly,
-    // as the conductor part below does.
-    trainer.appMode = 'choir';
+    trainer.shellTab = 'tab_choir';
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
       TrainerScope(
@@ -608,12 +606,12 @@ void main() {
       ),
     ]);
 
-    // The conductor in the choir mode, tab by tab.
+    // The conductor in the Koro tab, page by page.
     final conductorTrainer = TrainerStore(MemoryTrainerPersistence());
     await tester.runAsync(conductorTrainer.load);
     conductorTrainer
       ..answers['role'] = 'conductor'
-      ..appMode = 'choir';
+      ..shellTab = 'tab_choir';
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
       TrainerScope(
@@ -627,20 +625,15 @@ void main() {
     await shotLong('sef_koro_modu');
     for (final (k, name) in [
       ('choir_tab_work', 'sef_sekme_odevler'),
-      ('choir_tab_listen', 'sef_sekme_dinleme'),
       ('choir_tab_calendar', 'sef_sekme_takvim'),
       ('choir_tab_members', 'sef_sekme_uyeler'),
     ]) {
       await tester.tap(find.byKey(Key(k)));
       await settle();
       await shotLong(name);
+      await tester.tap(find.byKey(const Key('choir_back')));
+      await settle();
     }
-    // The way back to voice training, on every choir tab.
-    await tester.tap(find.byKey(const Key('choir_tab_home')));
-    await settle();
-    await tester.tap(find.byKey(const Key('mode_voice')));
-    await settle();
-    await shot('ses_modu_gecis');
 
     await show(teacher, const EventScreen(eventId: 'e1'), 'etkinlik_prova');
     await show(teacher, RangeBoardScreen(choirId: cid), 'aralik_siralamasi');

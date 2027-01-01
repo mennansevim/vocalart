@@ -1,5 +1,9 @@
 # Resonia — Current Roadmap
 
+**2027-01-02 — KORO-SEKME-01 koro beşinci sekme (`koro-sekme` dalında, main'de değil):** Ses eğitimi ve koro artık iki mod değil; tek alt çubuk var. Korosu
+ya da bekleyen isteği olan, koro davetiyle başlayan ya da koroyu açan kişi beşinci sekme "Koro"yu görür; rozet bekleyen işi sayar. Karşılamada "Koro davetim var" satırı var: önce kod, sonra hesap.
+**Açık:** gerçek telefon, gerçek davet kodu, VoiceOver, Android. Örnek koro kendi alt çubuğunu koruyor. Kamerayla okutulan QR'ın uygulamayı açması yok.
+
 **2027-01-01 — 1.0.87 (87) TestFlight'a yüklendi:** Yalnız şefin gördüğü eser, çevrimiçi korolarda da açık. İki gerçek hesapla telefon denemesi açık; App Store incelemesine gönderilmedi.
 
 **2027-01-01 — KORO-GIZLI-01 yalnız şefin gördüğü eser (main'de):** Yeni eser ve dosyaları önce yalnız şefe görünür; şef "Koroya aç" deyince ya da

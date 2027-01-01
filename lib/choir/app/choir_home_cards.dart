@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../trainer/settings/settings_tab.dart' show ProfileButton;
 import '../../trainer/ui/kit.dart';
 import '../data/choir_store.dart';
 import '../domain/assignment.dart';
@@ -25,6 +26,28 @@ bool owesTake(ChoirStore store, Assignment a, AssignmentPiece piece) =>
       SubmissionStatus.revisionRequested => true,
       _ => false,
     };
+
+/// What waits for me across my choirs, for the mark on the Koro tab: takes
+/// to hear, and assignments still in time that I have not sent.
+int choirWaiting(ChoirStore store) {
+  var n = 0;
+  for (final choir in store.choirs) {
+    n += store.reviewQueue(choir.id).length;
+    final me = store.meIn(choir.id);
+    if (me == null || !me.isSinger || me.part == null) continue;
+    n += store
+        .assignmentsOf(choir.id)
+        .where(
+          (a) =>
+              !a.isClosed &&
+              !a.isLate(store.now) &&
+              a.includes(me.part!) &&
+              a.pieces.any((p) => owesTake(store, a, p)),
+        )
+        .length;
+  }
+  return n;
+}
 
 /// The assignment a singer should see first out of [mine] (soonest due
 /// first): one still to send whose date has not passed, then one still to
@@ -59,7 +82,7 @@ class ChoirHomeHeader extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: TT.h1,
     );
-    return Column(
+    final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 4),
@@ -88,6 +111,16 @@ class ChoirHomeHeader extends StatelessWidget {
             ),
           ),
         Text(role, style: TT.body.copyWith(color: TC.muted)),
+      ],
+    );
+    // In the app's own tab the profile is where every other tab has it.
+    if (ChoirTabFrame.openerOf(context) == null) return words;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: words),
+        const SizedBox(width: 8),
+        const ProfileButton(),
       ],
     );
   }
@@ -496,10 +529,14 @@ class HomeTaskCard extends StatelessWidget {
     required this.body,
     required this.button,
     this.picture,
+    this.more,
   });
   final String title;
   final String body;
   final Widget button;
+
+  /// A quieter second way, under the button.
+  final Widget? more;
   final Widget? picture;
 
   @override
@@ -513,6 +550,7 @@ class HomeTaskCard extends StatelessWidget {
         Text(body, style: TT.body.copyWith(color: TC.heroMuted)),
         const SizedBox(height: 16),
         button,
+        ?more,
       ],
     ),
   );

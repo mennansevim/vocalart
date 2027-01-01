@@ -69,7 +69,7 @@ void main() {
   Future<TrainerStore> trainerStore({VoicePart? part}) async {
     final s = TrainerStore(MemoryTrainerPersistence());
     await s.load();
-    s.appMode = 'choir';
+    s.shellTab = 'tab_choir';
     if (part != null) s.voicePart = part.name;
     return s;
   }
@@ -139,10 +139,11 @@ void main() {
     // Changing tab reads too, when a minute has passed.
     final remote = lab.remotes['ece']!;
     final pulls = remote.pulls;
+    await tap(tester, key('choir_back'));
     await tap(tester, key('choir_tab_calendar'));
     expect(remote.pulls, pulls);
     lab.pass(const Duration(minutes: 2));
-    await tap(tester, key('choir_tab_work'));
+    await tap(tester, key('choir_back'));
     expect(remote.pulls, pulls + 1);
   });
 

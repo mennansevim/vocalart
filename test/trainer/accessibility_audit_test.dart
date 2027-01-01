@@ -145,8 +145,8 @@ void main() {
             ('tab_progress', 'ilerleme'),
             ('tab_today', 'bugun-geri'),
             ('open_settings', 'ayarlar-mod'),
-            ('mode_choir', 'koro'),
-            ('mode_voice', 'ses-modu'),
+            ('settings_choir', 'koro'),
+            ('tab_today', 'bugun-korodan'),
             ('open_settings', 'ayarlar'),
           ]) {
             await tap(key);

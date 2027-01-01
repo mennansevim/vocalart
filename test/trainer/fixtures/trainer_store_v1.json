@@ -47,7 +47,7 @@
   },
   "xp": 1840,
   "lastTrainer": "interval",
-  "appMode": "choir",
+  "choirTab": true,
   "choirModeId": "rehearsal",
   "voicePart": "alto",
   "seenSheets": ["interval", "pitch"],

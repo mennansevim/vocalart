@@ -16,33 +16,39 @@ import 'identity_text.dart';
 import 'review_screen.dart';
 import 'roster_screen.dart';
 import 'sample_choir_screen.dart';
+import 'works_screen.dart';
+import 'works_text.dart';
 
 /// One destination of a bottom bar: the key the tests and the bar use, its
 /// icon and label, and the page it shows.
 class ShellTab {
-  const ShellTab(this.key, this.icon, this.label, this.body);
+  const ShellTab(this.key, this.icon, this.label, this.body, {this.badge = 0});
   final String key;
   final IconData icon;
   final String label;
   final Widget body;
+
+  /// Things waiting behind this tab; none shows no mark.
+  final int badge;
 }
 
-/// The choir the choir mode shows: [preferred] while it is still on this
+/// The choir the Koro tab shows: [preferred] while it is still on this
 /// device, else the first one. Null when there is no choir yet.
 Choir? choirModeChoir(BuildContext context, String? preferred) {
   final store = ChoirScope.of(context).store;
   return store.choir(preferred ?? '') ?? store.choirs.firstOrNull;
 }
 
-/// The choir mode's bottom bar for [choir], by role (STRAT-03 Faz 1):
-/// singers get Choir · Assignments · Exercises · Calendar; a section leader
-/// also Listening; the conductor Choir · Assignments · Listening ·
-/// Calendar · Members. The library is one tap away on the choir page for
-/// everyone (KORO-EX-01: the singers' library tab became Exercises).
+/// The choir's pages for [choir], by role (STRAT-03 Faz 1): singers get
+/// Choir · Assignments · Exercises · Calendar; a section leader also
+/// Listening; the conductor Choir · Assignments · Listening · Calendar ·
+/// Members. In the app they live inside the Koro tab ([choirPages]); the
+/// sample choir still shows them as a bar of its own.
 List<ShellTab> choirTabs(
   BuildContext context,
   Choir choir, {
   VoidCallback? onPickChoir,
+  ValueChanged<String>? onOpenPage,
 }) {
   final store = ChoirScope.of(context).store;
   final text = CT.of(context);
@@ -51,6 +57,7 @@ List<ShellTab> choirTabs(
   Widget framed(String tag, Widget page) => ChoirTabFrame(
     key: ValueKey('$tag-${choir.id}'),
     onPickChoir: onPickChoir,
+    onOpenPage: onOpenPage,
     child: page,
   );
   final queue = store.reviewQueue(choir.id).length;
@@ -96,6 +103,32 @@ List<ShellTab> choirTabs(
       ),
   ];
 }
+
+/// Every page of the choir in the app's Koro tab: the home first, then what
+/// its tiles open (KORO-SEKME-01).
+List<ShellTab> choirPages(
+  BuildContext context,
+  Choir choir, {
+  required VoidCallback onPickChoir,
+  required ValueChanged<String> onOpenPage,
+}) => [
+  ...choirTabs(
+    context,
+    choir,
+    onPickChoir: onPickChoir,
+    onOpenPage: onOpenPage,
+  ),
+  if (hasWorksPage(ChoirScope.of(context).store, choir))
+    ShellTab(
+      'choir_tab_works',
+      Ic.music2,
+      CT.of(context).works,
+      ChoirTabFrame(
+        key: ValueKey('works-${choir.id}'),
+        child: WorksScreen(choirId: choir.id),
+      ),
+    ),
+];
 
 void _push(BuildContext context, Widget screen) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
