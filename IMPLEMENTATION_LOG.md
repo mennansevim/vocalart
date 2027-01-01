@@ -12,6 +12,16 @@
 - Sınır: ortak dosyalar (dil, tema, `pubspec.lock`) değişince testlerin yarısı ya da hepsi yine koşar. Saate bağlı veya ara sıra düşen bir test en çok
   7 gün gizli kalabilir. Elle durdurulan koşunun geçenleri kaydetmesi denenmedi.
 
+## 2027-01-01 · 1.0.86 (86) TestFlight'a yüklendi
+
+- Kullanıcı "testflight" dedi, örnek koroya nota ve parti kayıtları girince yüklendi. Kaynak: `main` `6c47894` + yalnız sürüm artışı, ayrı temiz kopyada derlendi.
+- 1.0.85 aynı gün 20:10'da başka bir oturumdan yüklenmişti (`fd9b294`: haftalık prova, Drive sayfası, perde motoru); main'de sürüm artışı yoktu, o yüzden 84'ten 86'ya geçildi.
+- 1.0.85'ten sonra gelen: koro panosu (KORO-KIMLIK-01) ve örnek koro (KORO-ORNEK-01). Koristin kendi bilgisi (`MEMBER_CARD_SERVER`), koro sonuç listesi
+  ve dört ses özelliği yayın derlemesinde kapalı.
+- Aynı kodda `dart tool/quality_check.dart` temiz: 4181 test geçti, 18 atlandı. `verify_ios_ipa.py` geçti; jüri ve örnek koro dosyaları kaynakla aynı.
+  `Vocalart.ipa` 85477140 bayt, SHA-256 `6df53bb2432bcd643b12d91e9986001c5a8a3f2506c4259c7c6ca4cf184ed5d0`; arşiviyle `build/ios/ipa-1.0.86+86/`. Geçici define dosyası silindi.
+- 22:22'de "Upload succeeded"; App Store Connect'te işleniyor. App Store incelemesine gönderilmedi; fiziksel cihaz denemesi açık.
+
 ## 2027-01-01 — KORO-ORNEK-01 örnek koroya nota ve parti kayıtları
 
 - Kullanıcı isteği: örnek paket notaları, MIDI'leri ve partilerin ses kayıtlarını da kapsasın. Üç eserin her birinde artık dört sesli basılı

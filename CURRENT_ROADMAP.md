@@ -1,7 +1,9 @@
 # Resonia — Current Roadmap
 
-**2027-01-01 — TEST-HIZ-02 değişmeyen testler yeniden koşmaz (`test-onbellek` dalında):** `dart tool/quality_check.dart` girdileri değişmemiş ve son
+**2027-01-01 — TEST-HIZ-02 değişmeyen testler yeniden koşmaz (2027-01-01'de yerel main'e birleştirildi):** `dart tool/quality_check.dart` girdileri değişmemiş ve son
 7 günde geçmiş testleri atlar; değişiklik yokken 5 dk 49 sn yerine 11 sn. Sürümden önce `--all`. Ayrıntı: `docs/ci/README.md`.
+
+**2027-01-01 — 1.0.86 (86) TestFlight'a yüklendi:** Koro panosu ve örnek koro. Koristin kendi bilgisi kapalı. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 
 **2027-01-01 — KORO-ORNEK-01 örnek koro (main'de):** "Örnek koro yükle" düğmesi yapay zekâyla üretilmiş 18
 koristle dolu bir koro açar; üç eserin her birinde basılı partisyon (PDF), MIDI, bütün koronun ve dört partinin kaydı (yapay ses) var; gerçek verilere karışmaz, kapatınca silinir. Açık: telefonda bakış, Canva görsellerinin kullanım koşulları.
