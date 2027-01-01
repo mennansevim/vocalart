@@ -8,7 +8,6 @@ import '../../audio/trainer_audio.dart';
 import '../../domain/music.dart' show NoteNotation, PitchClass;
 import '../../ui/kit.dart';
 import 'jury_marks.dart';
-import 'jury_result_view.dart' show JuryFold;
 import 'jury_steps.dart';
 
 /// Plays the piano's questions and the learner's own answers in the summary,
@@ -80,19 +79,19 @@ class JuryAnswer {
 }
 
 /// The way to check a mark by ear: what the piano asked and what the learner
-/// gave, one after the other, with the notes that were read from it.
+/// gave, with the notes that were read from it.
 class JuryListen extends StatelessWidget {
   const JuryListen({
     super.key,
-    required this.answers,
-    required this.titles,
+    required this.answer,
+    required this.title,
     required this.listening,
     required this.notation,
   });
+  final JuryAnswer answer;
 
-  /// Of one part, in the exam's order, with a name for each.
-  final List<JuryAnswer> answers;
-  final List<String> titles;
+  /// The question's name, for the screen reader.
+  final String title;
   final JuryListening listening;
   final NoteNotation notation;
 
@@ -108,41 +107,24 @@ class JuryListen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => JuryFold(
-    tr('Dinle ve karşılaştır', 'Listen and compare'),
-    children: [
-      ListenableBuilder(
-        listenable: listening,
-        builder: (context, _) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: listening,
+    builder: (context, _) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
-            for (final (i, a) in answers.indexed) ...[
-              if (i > 0) const SizedBox(height: 12),
-              Text(
-                titles[i],
-                style: TT.small.copyWith(
-                  color: TC.ink,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Expanded(child: _button(context, a, titles[i], own: false)),
-                  const SizedBox(width: 8),
-                  Expanded(child: _button(context, a, titles[i], own: true)),
-                ],
-              ),
-              if (_read(a) case final words?) ...[
-                const SizedBox(height: 4),
-                Text(words, style: TT.small),
-              ],
-            ],
-            const SizedBox(height: 8),
+            Expanded(child: _button(context, answer, title, own: false)),
+            const SizedBox(width: 8),
+            Expanded(child: _button(context, answer, title, own: true)),
           ],
         ),
-      ),
-    ],
+        if (_read(answer) case final words?) ...[
+          const SizedBox(height: 6),
+          Text(words, style: TT.small),
+        ],
+      ],
+    ),
   );
 
   /// The names of the notes; claps have none.

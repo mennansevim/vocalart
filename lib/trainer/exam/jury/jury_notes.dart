@@ -67,6 +67,23 @@ class JuryNote {
   final RangeReading? range;
 
   bool get measured => marks.isNotEmpty || piece != null || range != null;
+
+  /// What was said of the question called [title], without its name; null
+  /// when nothing was.
+  String? about(String title) {
+    for (final r in remarks) {
+      if (titles.contains(title) && r.startsWith('$title: ')) {
+        return _capital(r.substring(title.length + 2));
+      }
+    }
+    return null;
+  }
+
+  /// What holds for the whole part.
+  List<String> get general => [
+    for (final r in remarks)
+      if (!titles.any((t) => r.startsWith('$t: '))) r,
+  ];
 }
 
 class JuryNotes {
@@ -82,6 +99,18 @@ class JuryNotes {
 
   /// The first words, over all parts.
   final List<String> opening;
+
+  /// The part to work on first: the lowest percentage. Null when everything
+  /// measured was right, or nothing was measured.
+  JurySection? get weakest {
+    JuryNote? worst;
+    for (final s in JuryResult.measuredSections) {
+      final c = cards[s];
+      if (c?.percent == null) continue;
+      if (worst == null || c!.percent! <= worst.percent!) worst = c;
+    }
+    return worst == null || worst.percent == 1 ? null : worst.section;
+  }
 
   /// Only the parts that were asked.
   final Map<JurySection, JuryNote> cards;

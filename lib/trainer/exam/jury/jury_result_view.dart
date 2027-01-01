@@ -2,19 +2,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../app/theme/resonia_theme.dart';
 import '../../../app/ui/stage_tone.dart';
 import '../../../domain/lang.dart';
 import '../../domain/music.dart' show NoteNotation, PitchClass;
 import '../../koro/range_ladder.dart';
-import '../../koro/range_visuals.dart';
 import '../../ui/kit.dart';
 import '../../ui/round_streak.dart' show ratioPercent;
-import 'jury_lines.dart';
 import 'jury_marks.dart';
 import 'jury_measure.dart';
-import 'jury_notes.dart';
-import 'jury_steps.dart';
 
 String juryPercent(double ratio) =>
     tr('%${ratioPercent(ratio)}', '${ratioPercent(ratio)}%');
@@ -27,259 +22,8 @@ String juryWidth(RangeBounds bounds) => bounds.semitones < 12
         '${bounds.octaves.toStringAsFixed(1)} octaves',
       );
 
-/// One part of the exam as the jury saw it. A part that was not measured
-/// says why, and keeps to one line.
-class JuryNoteCard extends StatelessWidget {
-  const JuryNoteCard({
-    super.key,
-    required this.note,
-    required this.gone,
-    required this.hard,
-    required this.onHard,
-    required this.notation,
-    this.listen,
-  });
-  final JuryNote note;
-
-  /// The questions and answers of the part to listen to, if there are any.
-  final Widget? listen;
-
-  /// Whether the part was asked at all.
-  final bool gone;
-  final bool hard;
-  final VoidCallback onHard;
-  final NoteNotation notation;
-
-  @override
-  Widget build(BuildContext context) {
-    final section = note.section;
-    if (!note.measured) {
-      return _Shell(
-        filled: false,
-        children: [
-          _spread([
-            _heading(section.title),
-            if (gone) _HardButton(section, hard: hard, onTap: onHard),
-          ]),
-          Text(
-            section == JurySection.chords
-                ? tr(
-                    'Piyano kayıtları bekleniyor, değerlendirilmedi.',
-                    'Awaiting piano recordings; not assessed.',
-                  )
-                : gone
-                ? note.remarks.join(' ')
-                : tr('Bu sınavda atlandı.', 'Left out of this exam.'),
-            style: TT.small,
-          ),
-          ?listen,
-        ],
-      );
-    }
-    final colors = StageTheme.of(context);
-    return _Shell(
-      children: [
-        _spread([
-          _heading(section.title),
-          if (note.percent case final ratio?)
-            Text(
-              juryPercent(ratio),
-              key: Key('jury_percent_${section.name}'),
-              style: TT.h2.copyWith(color: colors.ink),
-            ),
-          if (note.range?.bounds case final bounds?)
-            Text(
-              juryWidth(bounds),
-              key: const Key('jury_range_width'),
-              style: TT.h2.copyWith(color: colors.ink),
-            ),
-        ]),
-        Text(note.summary, style: TT.small),
-        const SizedBox(height: 8),
-        // Several melodies or rhythms; elsewhere it is one train of thought.
-        if (section == JurySection.rhythm ||
-            (section == JurySection.melody && note.titles.isNotEmpty))
-          for (final words in note.remarks) _paragraph(words)
-        else
-          _paragraph(note.remarks.join(' ')),
-        ..._drawings(colors),
-        ?listen,
-        if (note.caution case final words?) ...[
-          const SizedBox(height: 4),
-          Text(words, style: TT.small),
-        ],
-        if (note.practice case final words?) ...[
-          const SizedBox(height: 10),
-          Divider(height: 1, color: colors.rail),
-          const SizedBox(height: 10),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: tr('Çalış  ', 'Practise  '),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: colors.ink,
-                  ),
-                ),
-                TextSpan(text: words),
-              ],
-            ),
-            style: TT.body.copyWith(color: TC.ink),
-          ),
-        ],
-        const SizedBox(height: 4),
-        _spread([
-          Text(
-            (section == JurySection.piece ? Juror.greeter : Juror.pianist)
-                .title,
-            style: TT.small,
-          ),
-          _HardButton(section, hard: hard, onTap: onHard),
-        ]),
-      ],
-    );
-  }
-
-  static Widget _heading(String words) =>
-      Semantics(header: true, child: Text(words, style: TT.h3));
-  static Widget _paragraph(String words) => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
-    child: Text(words, style: TT.body.copyWith(color: TC.ink)),
-  );
-
-  static Widget _chartTitle(String words) => Padding(
-    padding: const EdgeInsets.only(top: 6),
-    child: Text(words, style: TT.small.copyWith(fontWeight: FontWeight.w600)),
-  );
-
-  List<Widget> _drawings(StageColors colors) {
-    final marks = note.marks;
-    switch (note.section) {
-      case JurySection.singleTone:
-        return [
-          DeviationChart(
-            // Three questions side by side, each with its one note.
-            asked: [for (final m in marks) m.asked.first],
-            tallies: [
-              for (final (i, m) in marks.indexed)
-                for (final t in m.tallies)
-                  JuryTally(t.hit, asked: i, given: t.given, off: t.off),
-            ],
-            notation: notation,
-          ),
-        ];
-      case JurySection.melody:
-        return [
-          for (final (i, m) in marks.indexed) ...[
-            if (note.titles.isNotEmpty) _chartTitle(note.titles[i]),
-            DeviationChart(
-              asked: m.asked,
-              tallies: m.tallies,
-              notation: notation,
-            ),
-          ],
-        ];
-      case JurySection.rhythm:
-        return [
-          for (final (i, m) in marks.indexed)
-            if (m.asked.isNotEmpty) ...[
-              _chartTitle(note.titles[i]),
-              BeatChart(m),
-            ],
-          Text(
-            tr(
-              'Üstte piyano, altta alkışın.',
-              'The piano above, your claps below.',
-            ),
-            style: TT.small,
-          ),
-        ];
-      case JurySection.range:
-        final ladder = note.range!.ladder, bounds = ladder.bounds!;
-        return [
-          const SizedBox(height: 6),
-          KeyboardMap(
-            low: math.max(rangeLadderNotes.first, bounds.lowMidi - 3),
-            high: math.min(rangeLadderNotes.last, bounds.highMidi + 3),
-            reached: ladder.reached,
-            notation: notation,
-            bracket: true,
-            accent: colors.ink,
-          ),
-        ];
-      case _:
-        final p = note.piece!;
-        String tenths(double v) =>
-            tr(v.toStringAsFixed(1).replaceAll('.', ','), v.toStringAsFixed(1));
-        return [
-          JuryFold(
-            tr('Ölçümün ayrıntısı', 'The measurements'),
-            children: [
-              for (final (name, value) in [
-                (
-                  tr('Söylediğin süre', 'Time you sang'),
-                  tr('${p.seconds.round()} sn', '${p.seconds.round()} s'),
-                ),
-                (
-                  tr('Duraksız en uzun', 'Longest without a pause'),
-                  tr(
-                    '${tenths(p.longestPhrase)} sn',
-                    '${tenths(p.longestPhrase)} s',
-                  ),
-                ),
-                (tr('Durak', 'Pauses'), '${p.pauses.length}'),
-                if ((p.low, p.high) case (final low?, final high?))
-                  (
-                    tr('Güvenle ölçülen sesler', 'Notes measured for certain'),
-                    '${PitchClass.midiName(low, notation)} – '
-                        '${PitchClass.midiName(high, notation)}',
-                  ),
-                if (HeldHabit.of(p.held, least: 3).vibrato case final v?)
-                  (
-                    'Vibrato',
-                    tr('saniyede ${tenths(v.hz)}', '${tenths(v.hz)} a second'),
-                  ),
-              ])
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 5),
-                  child: _spread([
-                    Text(name, style: TT.small),
-                    Text(
-                      value,
-                      style: TT.small.copyWith(
-                        color: TC.ink,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ]),
-                ),
-            ],
-          ),
-        ];
-    }
-  }
-}
-
-/// What the learner did in the exam itself.
-class JuryConductCard extends StatelessWidget {
-  const JuryConductCard(this.words, {super.key});
-  final List<String> words;
-
-  @override
-  Widget build(BuildContext context) => _Shell(
-    children: [
-      JuryNoteCard._heading(
-        tr('Sınav içindeki halin', 'How you were in the exam'),
-      ),
-      const SizedBox(height: 6),
-      JuryNoteCard._paragraph(words.join(' ')),
-    ],
-  );
-}
-
 /// Large text drops the second one under the first.
-Widget _spread(List<Widget> two) => SizedBox(
+Widget jurySpread(List<Widget> two) => SizedBox(
   width: double.infinity,
   child: Wrap(
     alignment: WrapAlignment.spaceBetween,
@@ -289,19 +33,22 @@ Widget _spread(List<Widget> two) => SizedBox(
   ),
 );
 
-class _Shell extends StatelessWidget {
-  const _Shell({required this.children, this.filled = true});
+/// The white card of the report.
+class JuryCard extends StatelessWidget {
+  const JuryCard({super.key, required this.children, this.soft = false});
   final List<Widget> children;
-  final bool filled;
+
+  /// In the exam's soft colour instead of white.
+  final bool soft;
 
   @override
   Widget build(BuildContext context) => Container(
+    width: double.infinity,
     margin: const EdgeInsets.only(top: 10),
-    padding: EdgeInsets.fromLTRB(16, filled ? 14 : 8, 16, filled ? 8 : 10),
+    padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: filled ? TC.card : null,
+      color: soft ? StageTheme.of(context).soft : TC.card,
       borderRadius: BorderRadius.circular(22),
-      border: filled ? null : Border.all(color: StageTheme.of(context).rail),
     ),
     // The app's fonts have no ♭ and ♯. Without a name iOS takes them from a
     // Japanese font, as wide as two letters: "La ♭ –La".
@@ -313,93 +60,6 @@ class _Shell extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _HardButton extends StatelessWidget {
-  const _HardButton(this.section, {required this.hard, required this.onTap});
-  final JurySection section;
-  final bool hard;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = StageTheme.of(context);
-    final label = tr('Zorlandım', 'It was hard');
-    return Semantics(
-      container: true,
-      button: true,
-      enabled: true,
-      toggled: hard,
-      label: '${section.title}: $label',
-      onTap: onTap,
-      excludeSemantics: true,
-      child: TextButton.icon(
-        key: Key('jury_hard_${section.name}'),
-        onPressed: () {
-          tapHaptic(context);
-          onTap();
-        },
-        style: TextButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          backgroundColor: hard ? colors.field : colors.soft,
-          foregroundColor: hard ? Colors.white : colors.ink,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        icon: hard ? const Icon(Ic.check, size: 16) : null,
-        label: Text(label),
-      ),
-    );
-  }
-}
-
-/// Folded away until asked for.
-class JuryFold extends StatefulWidget {
-  const JuryFold(this.label, {super.key, required this.children});
-  final String label;
-  final List<Widget> children;
-
-  @override
-  State<JuryFold> createState() => _JuryFoldState();
-}
-
-class _JuryFoldState extends State<JuryFold> {
-  bool _open = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = StageTheme.of(context).ink;
-    void toggle() => setState(() => _open = !_open);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          container: true,
-          button: true,
-          expanded: _open,
-          label: widget.label,
-          onTap: toggle,
-          excludeSemantics: true,
-          child: TextButton.icon(
-            onPressed: toggle,
-            style: TextButton.styleFrom(
-              foregroundColor: ink,
-              minimumSize: const Size(48, 48),
-              padding: EdgeInsets.zero,
-            ),
-            icon: AnimatedRotation(
-              turns: _open ? 0.25 : 0,
-              duration: ResoniaMotion.of(context, ResoniaMotion.quick),
-              child: const Icon(Ic.chevronRight, size: 18),
-            ),
-            label: Text(widget.label),
-          ),
-        ),
-        if (_open) ...widget.children,
-      ],
-    );
-  }
 }
 
 // ---- What was measured, drawn ----
@@ -585,6 +245,85 @@ class _DeviationPainter extends CustomPainter {
   @override
   bool shouldRepaint(_DeviationPainter old) =>
       old.chart != chart || old.scaler != scaler || old.ink.dark != ink.dark;
+}
+
+/// What the marks of a [DeviationChart] mean: only the ones that are in it.
+class DeviationLegend extends StatelessWidget {
+  const DeviationLegend(this.tallies, {super.key});
+  final List<JuryTally> tallies;
+
+  @override
+  Widget build(BuildContext context) {
+    final there = {
+      for (final t in tallies)
+        if (t.asked != null) t.hit,
+    };
+    final ink = _MarkInk(context);
+    return ExcludeSemantics(
+      child: Wrap(
+        spacing: 14,
+        runSpacing: 2,
+        children: [
+          for (final (hit, name) in [
+            (JuryHit.right, tr('Doğru', 'Right')),
+            (JuryHit.wrong, tr('Yanlış', 'Wrong')),
+            (JuryHit.octave, tr('Başka oktav', 'Another octave')),
+            (JuryHit.missed, tr('Duyulmadı', 'Not heard')),
+          ])
+            if (there.contains(hit))
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CustomPaint(
+                    size: const Size.square(16),
+                    painter: _MarkPainter(hit, ink),
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(child: Text(name, style: TT.small)),
+                ],
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MarkPainter extends CustomPainter {
+  _MarkPainter(this.hit, this.ink);
+  final JuryHit hit;
+  final _MarkInk ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final at = size.center(Offset.zero);
+    switch (hit) {
+      case JuryHit.right:
+        canvas.drawCircle(at, 5, Paint()..color = ink.right);
+      case JuryHit.octave:
+        canvas.drawPath(
+          Path()
+            ..moveTo(at.dx, at.dy + 5)
+            ..relativeLineTo(-6, -10)
+            ..relativeLineTo(12, 0)
+            ..close(),
+          Paint()..color = ink.wrong,
+        );
+      case JuryHit.missed:
+        for (final dx in const [-5.0, 0.0, 5.0]) {
+          canvas.drawCircle(
+            at + Offset(dx, 0),
+            1.6,
+            Paint()..color = ink.quiet,
+          );
+        }
+      case _:
+        ink.cross(canvas, at, 4.5);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MarkPainter old) =>
+      old.hit != hit || old.ink.dark != ink.dark;
 }
 
 /// The piano's beats above, the claps below, at the piano's tempo.

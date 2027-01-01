@@ -9,107 +9,57 @@ import '../../domain/music.dart' show NoteNotation, PitchClass;
 import '../../koro/range_ladder.dart' show RangeBounds;
 import '../../ui/kit.dart';
 import '../../ui/round_streak.dart' show ratioPercent;
-import 'jury_marks.dart';
 import 'jury_notes.dart';
 import 'jury_result_view.dart';
 import 'jury_steps.dart';
 
-/// The whole result in one picture (asked for on 2026-12-29): an arc for the
-/// percentage and one bar for each part it is the mean of, all from nought to
-/// a hundred. The vocal range and the piece are not scores, so they stand
-/// apart on the dark band, without a percentage. Everything in words is on
-/// the cards below.
+/// The first thing of the report: the percentage and what to do about it.
+/// The parts stand under it, one row each.
 class JuryResultStage extends StatelessWidget {
-  const JuryResultStage({
-    super.key,
-    required this.notes,
-    required this.notation,
-  });
+  const JuryResultStage({super.key, required this.notes});
   final JuryNotes notes;
-  final NoteNotation notation;
 
-  /// Whether there is anything to draw.
+  /// Whether anything was measured.
   static bool draws(JuryNotes notes) =>
-      JuryResult.measuredSections.any((s) => _percent(notes, s) != null) ||
-      _bounds(notes) != null;
-
-  // The same numbers as on the cards.
-  static double? _percent(JuryNotes notes, JurySection s) =>
-      notes.cards[s]?.percent;
-  static RangeBounds? _bounds(JuryNotes notes) =>
-      notes.cards[JurySection.range]?.range?.bounds;
+      notes.cards.values.any((c) => c.measured);
 
   @override
   Widget build(BuildContext context) {
-    final colors = StageTheme.of(context);
-    final overall = notes.overall, bounds = _bounds(notes);
-    final piece = notes.cards[JurySection.piece]?.piece;
+    final overall = notes.overall;
     return Container(
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
       decoration: BoxDecoration(
-        color: colors.field,
+        color: StageTheme.of(context).field,
         borderRadius: BorderRadius.circular(28),
       ),
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: ResoniaMotion.of(
-          context,
-          ResoniaMotion.slow + ResoniaMotion.slow,
-        ),
-        builder: (context, t, _) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (overall == null)
-                    Text(
-                      tr('Sınavın bitti', 'Your exam is over'),
-                      key: const Key('jury_summary'),
-                      textAlign: TextAlign.center,
-                      style: TT.h2.copyWith(color: Colors.white, fontSize: 25),
-                    )
-                  else
-                    JuryArc(overall, _part(t, 0)),
-                  const SizedBox(height: 8),
-                  Text(
-                    notes.opening.join(' '),
-                    key: const Key('jury_result_text'),
-                    textAlign: TextAlign.center,
-                    style: TT.body.copyWith(color: Colors.white),
-                  ),
-                  const SizedBox(height: 8),
-                  for (final (i, s) in JuryResult.measuredSections.indexed)
-                    JuryBar(s, _percent(notes, s), _part(t, i + 1)),
-                ],
-              ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (overall == null)
+            Text(
+              tr('Sınavın bitti', 'Your exam is over'),
+              key: const Key('jury_summary'),
+              textAlign: TextAlign.center,
+              style: TT.h2.copyWith(color: Colors.white, fontSize: 25),
+            )
+          else
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: ResoniaMotion.of(context, ResoniaMotion.slow),
+              curve: ResoniaMotion.curve,
+              builder: (_, t, _) => JuryArc(overall, t),
             ),
-            if (bounds != null || piece != null)
-              Container(
-                color: colors.deep,
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (bounds != null) JuryKeys(bounds, notation),
-                    if (bounds != null && piece != null)
-                      const SizedBox(height: 12),
-                    if (piece != null) _Piece(piece),
-                  ],
-                ),
-              ),
-          ],
-        ),
+          const SizedBox(height: 8),
+          Text(
+            notes.opening.join(' '),
+            key: const Key('jury_result_text'),
+            textAlign: TextAlign.center,
+            style: TT.body.copyWith(color: Colors.white),
+          ),
+        ],
       ),
     );
   }
-
-  /// One after the other: how far the drawing at [place] has come at [t].
-  static double _part(double t, int place) => ResoniaMotion.curve.transform(
-    ((t - place * .13) / (1 - 3 * .13)).clamp(0.0, 1.0),
-  );
 }
 
 /// Nothing yet, or never; the fills are honey, like the exam's progress bar.
@@ -380,28 +330,4 @@ class _KeysPainter extends CustomPainter {
   @override
   bool shouldRepaint(_KeysPainter old) =>
       old.low != low || old.high != high || old.page != page;
-}
-
-/// Its notes are unknown, so there is nothing to compare: only facts.
-class _Piece extends StatelessWidget {
-  const _Piece(this.piece);
-  final PieceReading piece;
-
-  @override
-  Widget build(BuildContext context) {
-    final longest = piece.longestPhrase.toStringAsFixed(1);
-    return MergeSemantics(
-      child: _apart(
-        Text(JurySection.piece.title, style: _name),
-        Text(
-          tr(
-            '${piece.seconds.round()} sn, duraksız en uzun ${longest.replaceAll('.', ',')} sn',
-            '${piece.seconds.round()} s, longest without a pause $longest s',
-          ),
-          key: const Key('jury_chart_piece'),
-          style: TT.small.copyWith(color: Colors.white),
-        ),
-      ),
-    );
-  }
 }

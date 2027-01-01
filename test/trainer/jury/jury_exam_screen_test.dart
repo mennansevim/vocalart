@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:resonia/application/result_history.dart';
@@ -21,6 +24,7 @@ import 'package:resonia/trainer/exam/jury/jury_marks.dart';
 import 'package:resonia/trainer/exam/jury/jury_measure.dart';
 import 'package:resonia/trainer/exam/jury/jury_range_climb.dart';
 import 'package:resonia/trainer/exam/jury/jury_result_chart.dart';
+import 'package:resonia/trainer/exam/jury/jury_result_view.dart';
 import 'package:resonia/trainer/exam/jury/jury_room.dart';
 import 'package:resonia/trainer/exam/jury/jury_steps.dart';
 import 'package:resonia/trainer/exam/mock_exam_screen.dart';
@@ -32,6 +36,8 @@ import 'package:resonia/trainer/ui/mascot_catalog.dart';
 
 import '../../support/tour_fonts.dart';
 import 'jury_fakes.dart';
+
+const _dir = String.fromEnvironment('TOUR_DIR');
 
 void main() {
   tearDown(() {
@@ -104,6 +110,32 @@ void main() {
   Finder key(String k) => find.byKey(Key(k));
   String words(String k) => (key(k).evaluate().single.widget as Text).data!;
 
+  Future<void> tap(WidgetTester tester, String k) async {
+    await tester.ensureVisible(key(k));
+    await tester.tap(key(k));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  /// To the report's page of [part], from the summary or from another part.
+  Future<void> openPart(WidgetTester tester, String part) async {
+    final strip = key('jury_tab_$part').evaluate().isNotEmpty;
+    await tap(tester, strip ? 'jury_tab_$part' : 'jury_open_$part');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull, reason: part);
+  }
+
+  Future<void> sheet(WidgetTester tester, String opener) async {
+    await tap(tester, opener);
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), isNull, reason: opener);
+  }
+
+  Future<void> closeSheet(WidgetTester tester) async {
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
+
   /// Presses [k] without a finger; false when it is not there.
   bool press(WidgetTester tester, String k) {
     if (key(k).evaluate().isEmpty) return false;
@@ -120,12 +152,6 @@ void main() {
               )
               .onPressed!();
     return true;
-  }
-
-  Future<void> tap(WidgetTester tester, String k) async {
-    await tester.ensureVisible(key(k));
-    await tester.tap(key(k));
-    await tester.pump(const Duration(milliseconds: 100));
   }
 
   /// Pumps until [found]; every frame on the way must be sound.
@@ -207,35 +233,36 @@ void main() {
     expect(open, 14);
     expect(ear.isOpen, isFalse);
     expect(find.text('Sınavın bitti'), findsOneWidget);
+    // Nothing to work on and no number: another go is the main button.
+    expect(tester.widget(key('jury_over')), isA<BigButton>());
+    expect(words('jury_bar_melody'), 'ölçülmedi');
+    await sheet(tester, 'exercise_info');
     expect(key('jury_percent_note'), findsNothing);
     expect(
-      find.text('Piyano kayıtları bekleniyor, değerlendirilmedi.'),
+      find.textContaining('piyano kayıtlarını bekliyor, değerlendirilmedi'),
       findsOneWidget,
     );
-    expect(key('jury_hard_chords'), findsNothing);
-    expect(
-      tester.getSemantics(key('jury_hard_melody')),
-      isSemantics(
-        isButton: true,
-        hasEnabledState: true,
-        isEnabled: true,
-        hasTapAction: true,
-      ),
-    );
+    await closeSheet(tester);
 
-    expect(key('jury_practise_melody'), findsNothing);
-    expect(tester.widget(key('jury_close')), isA<BigButton>());
-    // What was hard becomes the main button; the first in exam order leads.
-    await tap(tester, 'jury_hard_rhythm');
-    expect(tester.widget(key('jury_practise_rhythm')), isA<BigButton>());
-    expect(tester.widget(key('jury_close')), isA<TextLink>());
-    await tap(tester, 'jury_hard_melody');
-    expect(tester.widget(key('jury_practise_melody')), isA<BigButton>());
-    expect(tester.widget(key('jury_practise_rhythm')), isA<SoftButton>());
-    await tap(tester, 'jury_hard_melody');
-    await tap(tester, 'jury_hard_rhythm');
-    expect(key('jury_practise_melody'), findsNothing);
-    expect(tester.widget(key('jury_close')), isA<BigButton>());
+    // Every part has its page, one tap from each to any.
+    expect(key('jury_back'), findsNothing);
+    for (final s in ['rhythm', 'melody', 'piece', 'singleTone', 'range']) {
+      await openPart(tester, s);
+      expect(tester.widget(key('jury_practise_$s')), isA<BigButton>());
+      expect(key('jury_draft_label'), findsOneWidget);
+      expect(key('jury_over'), findsNothing);
+      expect(
+        tester.getSemantics(key('jury_tab_$s')),
+        isSemantics(isButton: true, isSelected: true, hasTapAction: true),
+      );
+    }
+    // The phone's own way back leads to the summary first.
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(key('jury_open_melody'), findsOneWidget);
+    await openPart(tester, 'melody');
+    await tap(tester, 'jury_back');
+    expect(key('jury_open_melody'), findsOneWidget);
 
     final asked = [
       for (final id in store.examAsked)
@@ -266,15 +293,17 @@ void main() {
     final reports = <Set<JurySection>>[];
     await show(tester, onFinished: reports.add);
     await sitThrough(tester);
-    expect(
-      find.text('Mikrofondan ses alınmadı, bu bölüm değerlendirilmedi.'),
-      findsNWidgets(5),
-    );
-    expect(find.textContaining('%'), findsNothing);
+    for (final s in ['singleTone', 'melody', 'rhythm', 'range', 'piece']) {
+      await openPart(tester, s);
+      expect(
+        find.text('Mikrofondan ses alınmadı, bu bölüm değerlendirilmedi.'),
+        findsOneWidget,
+        reason: s,
+      );
+      expect(find.textContaining('%'), findsNothing, reason: s);
+    }
+    // Reading the report does not report again.
     expect(reports, [isEmpty]);
-    // Ticking something afterwards does not report again.
-    await tap(tester, 'jury_hard_melody');
-    expect(reports, hasLength(1));
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -358,65 +387,95 @@ void main() {
     // (100 + 44.4 + 50) / 3 = 64.8
     expect(words('jury_summary'), '%65');
     expect(tester.getSemantics(key('jury_summary')).label, 'Başarı yüzde 65');
-    for (final words in ['3/3 ses', '8/18 nota', '41 saniye']) {
-      expect(find.text(words), findsOneWidget, reason: words);
-    }
-    // The picture says the same as the cards.
-    for (final (part, percent) in [
+    expect(find.byType(MascotView), findsNothing);
+    expect(
+      find.text(
+        'En güçlü bölümün tek ses (%100). Önce ezgi üzerinde çalış (%44).',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Deneme ölçümü'), findsOneWidget);
+    // The weakest part is the main button, without asking first.
+    expect(tester.widget(key('jury_practise_melody')), isA<BigButton>());
+    expect(tester.widget(key('jury_over')), isA<TextLink>());
+    for (final (part, number) in [
       ('singleTone', '%100'),
       ('melody', '%44'),
       ('rhythm', '%50'),
+      ('piece', '41 sn'),
     ]) {
-      expect(words('jury_bar_$part'), percent);
-      expect(words('jury_percent_$part'), percent);
+      expect(words('jury_bar_$part'), number);
     }
+    // Each tap on "that is my limit" ends one way: two notes were sung.
+    expect(words('jury_bar_range'), matches(RegExp(r'^[12] yarım ses$')));
     for (final said in [
       'Tek ses: yüzde 100',
       'Ezgi: yüzde 44',
       'Ritim: yüzde 50',
-      RegExp('^Ses genişliği: .* ile .* arası, [12] yarım ses'),
+      RegExp(r'^Ses genişliği: [12] yarım ses$'),
+      'Eser: 41 sn',
     ]) {
       expect(find.bySemanticsLabel(said), findsOneWidget, reason: '$said');
     }
-    expect(words('jury_chart_piece'), '41 sn, duraksız en uzun 7,4 sn');
-    expect(find.byType(MascotView), findsNothing);
+    await sheet(tester, 'exercise_info');
+    expect(words('jury_percent_note'), contains('henüz denetlenmedi'));
+    expect(key('jury_conduct'), findsOneWidget);
+    await closeSheet(tester);
+
+    await openPart(tester, 'singleTone');
+    expect(find.text('3/3 ses'), findsOneWidget);
+    expect(words('jury_percent_singleTone'), '%100');
+    expect(find.byType(DeviationChart), findsOneWidget);
+
+    await openPart(tester, 'melody');
+    expect(find.text('8/18 nota'), findsOneWidget);
+    expect(words('jury_percent_melody'), '%44');
+    // The drawings are read out in words, one melody at a time.
+    final slip = find.bySemanticsLabel(
+      RegExp('duyulmadı; .* doğru, [+]30 sent'),
+    );
+    expect(slip, findsNothing);
+    expect(find.textContaining('Dört notanın bir tanesi'), findsOneWidget);
+    for (final (i, count) in [
+      (1, 'Altı notanın üç'),
+      (2, 'Sekiz notanın dört'),
+    ]) {
+      await tap(tester, 'jury_question_$i');
+      expect(slip, findsOneWidget);
+      expect(find.byType(DeviationChart), findsOneWidget);
+      expect(find.textContaining('$count tanesi yerindeydi'), findsOneWidget);
+      expect(find.textContaining('Dört notanın bir tanesi'), findsNothing);
+      // Its name stands on the button, not again in the sentence.
+      expect(find.textContaining('${i + 1}. ezgi: '), findsNothing);
+    }
+    expect(
+      find.textContaining('aşağıdaki oktavdan geldi; adı doğru, yeri değil.'),
+      findsOneWidget,
+    );
+
+    await openPart(tester, 'rhythm');
+    for (final i in [0, 1, 2]) {
+      await tap(tester, 'jury_question_$i');
+      expect(
+        find.bySemanticsLabel(RegExp('vuruş yerinde, [0-9]+ fazla')),
+        findsOneWidget,
+      );
+    }
+
+    await openPart(tester, 'range');
+    expect(find.byType(KeyboardMap), findsOneWidget);
+    expect(find.textContaining('%'), findsNWidgets(3), reason: 'the strip');
+
+    await openPart(tester, 'piece');
     for (final words in [
-      'En güçlü bölümün tek ses (%100). Önce ezgi üzerinde çalış (%44).',
-      'aşağıdaki oktavdan geldi; adı doğru, yeri değil.',
       'Duraksız en uzun söyleyişin 7,4 saniye; 3 durak var',
       'en az Do4–Sol4 arasını',
       'Eserinin notaları bilinmediği için yanlış nota söylenmez',
-      'gerçek seslerle ve bir eğitimciyle henüz denetlenmedi',
+      'Güvenle ölçülen sesler',
     ]) {
-      expect(find.textContaining(words), findsWidgets, reason: words);
+      expect(find.textContaining(words), findsOneWidget, reason: words);
     }
-    expect(find.text('Deneme ölçümü'), findsOneWidget);
-    expect(key('jury_percent_piece'), findsNothing);
-    expect(key('jury_percent_range'), findsNothing);
-    // Each tap on "that is my limit" ends one way: two notes were sung.
-    expect(words('jury_range_width'), matches(RegExp(r'^[12] yarım ses$')));
-    expect(find.byType(KeyboardMap), findsOneWidget);
-    expect(key('jury_percent_note'), findsOneWidget);
-    expect(key('jury_conduct'), findsOneWidget);
-    // The drawings are read out in words.
-    expect(
-      find.bySemanticsLabel(RegExp('duyulmadı; .* doğru, [+]30 sent')),
-      findsNWidgets(2),
-    );
-    expect(
-      find.bySemanticsLabel(RegExp('vuruş yerinde, [0-9]+ fazla')),
-      findsNWidgets(3),
-    );
-    // The details unfold.
-    for (final (label, inside) in [
-      ('Ölçümün ayrıntısı', 'Güvenle ölçülen sesler'),
-    ]) {
-      await tester.ensureVisible(find.text(label));
-      await tester.tap(find.text(label));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(tester.takeException(), isNull);
-      expect(find.text(inside), findsOneWidget);
-    }
+    expect(words('jury_percent_piece'), '41 sn');
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -432,13 +491,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Sınavın bitti'), findsOneWidget);
     expect(find.textContaining('üçü de ölçülmeli'), findsOneWidget);
-    expect(key('jury_percent_melody'), findsNothing);
-    // An outline, not an empty bar: that would read as nought.
+    // Words, not an empty bar: that would read as nought.
     expect(words('jury_bar_melody'), 'ölçülmedi');
     expect(find.bySemanticsLabel('Ezgi: ölçülmedi'), findsOneWidget);
     expect(words('jury_bar_rhythm'), '%50');
+    await openPart(tester, 'melody');
+    expect(key('jury_percent_melody'), findsNothing);
     expect(find.text('Cevap ölçülemeyecek kadar uzundu.'), findsOneWidget);
-    expect(key('jury_percent_rhythm'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -465,8 +524,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(words('jury_bar_melody'), '%0');
     expect(find.bySemanticsLabel('Ezgi: yüzde 0'), findsOneWidget);
-    expect(key('jury_chart_range'), findsNothing);
-    expect(key('jury_chart_piece'), findsNothing);
+    expect(words('jury_bar_range'), 'ölçülmedi');
+    expect(words('jury_bar_piece'), 'ölçülmedi');
     await tester.pumpWidget(const SizedBox());
 
     await show(tester);
@@ -476,17 +535,23 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the whole picture is seen without scrolling', (tester) async {
-    await show(
-      tester,
-      size: const Size(402, 874),
-      measure: slips,
-      hears: heard,
-    );
+  testWidgets('no page of the report scrolls on a phone', (tester) async {
+    await show(tester, measure: slips, hears: heard);
     await sitThrough(tester);
     await tester.pump(const Duration(seconds: 1));
-    final last = tester.getRect(key('jury_chart_piece'));
-    expect(last.bottom, lessThan(tester.getRect(key('jury_close')).top));
+    double over() => tester
+        .stateList<ScrollableState>(find.byType(Scrollable))
+        .where((s) => s.axisDirection == AxisDirection.down)
+        .fold(0, (m, s) => max(m, s.position.maxScrollExtent));
+    expect(over(), 0, reason: 'summary');
+    for (final s in ['singleTone', 'melody', 'rhythm', 'range', 'piece']) {
+      await openPart(tester, s);
+      expect(over(), 0, reason: s);
+      for (var i = 1; key('jury_question_$i').evaluate().isNotEmpty; i++) {
+        await tap(tester, 'jury_question_$i');
+        expect(over(), 0, reason: '$s $i');
+      }
+    }
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -533,6 +598,7 @@ void main() {
     await sitThrough(tester);
     await tester.pump(const Duration(milliseconds: 100));
     expect(store.examResults, hasLength(2));
+    await sheet(tester, 'jury_history');
     expect(words('exam_progress_missing'), contains('listeye girmedi'));
     expect(words('exam_progress_1'), '%60');
     expect(key('exam_progress_change'), findsNothing);
@@ -559,12 +625,14 @@ void main() {
     expect([for (final r in store.examResults) r.overall], [40, 60, 65]);
     final saved = store.examResults.last;
     expect((saved.singleTone, saved.melody, saved.rhythm), (100, 44, 50));
+    await sheet(tester, 'jury_history');
     expect(words('exam_progress_0'), '%40');
     expect(words('exam_progress_2'), '%65');
     expect(words('exam_progress_change'), contains('5 puan arttı'));
     expect(words('exam_progress_melody'), '%50 → %44, 6 puan azaldı');
     expect(words('exam_progress_singleTone'), '%67 → %100, 33 puan arttı');
     expect(key('exam_progress_missing'), findsNothing);
+    await closeSheet(tester);
     // The second sitting counts for itself.
     await tap(tester, 'jury_over');
     await until(tester, () => key('jury_mic_test').evaluate().isNotEmpty);
@@ -572,6 +640,7 @@ void main() {
     await sitThrough(tester);
     await tester.pump(const Duration(milliseconds: 100));
     expect([for (final r in store.examResults) r.overall], [60, 65, 65]);
+    await sheet(tester, 'jury_history');
     expect(words('exam_progress_change'), contains('aynı'));
     await tester.pumpWidget(const SizedBox());
   });
@@ -692,7 +761,7 @@ void main() {
     ) async {
       await show(tester);
       await sitThrough(tester);
-      await tap(tester, 'jury_hard_rhythm');
+      await openPart(tester, 'rhythm');
       final stopping = piano.stopping = Completer<void>();
       await tap(tester, 'jury_practise_rhythm');
       expect(find.byType(ClapRhythmScreen), findsNothing);
@@ -710,7 +779,7 @@ void main() {
               .isNotEmpty,
         );
         expect(find.byType(ClapRhythmScreen), findsNothing);
-        expect(key('jury_close'), findsOneWidget);
+        expect(key('jury_back'), findsOneWidget);
       } else {
         await until(
           tester,
@@ -772,8 +841,16 @@ void main() {
         await sitThrough(tester, reason: 'en=$en $scale×');
         await tester.pump(const Duration(milliseconds: 100));
         for (final s in ['singleTone', 'melody', 'rhythm', 'piece', 'range']) {
-          await tap(tester, 'jury_hard_$s');
+          await openPart(tester, s);
+          for (var i = 1; key('jury_question_$i').evaluate().isNotEmpty; i++) {
+            await tap(tester, 'jury_question_$i');
+            expect(tester.takeException(), isNull, reason: '$s $i');
+          }
         }
+        await tap(tester, 'jury_back');
+        await sheet(tester, 'jury_history');
+        await closeSheet(tester);
+        await sheet(tester, 'exercise_info');
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
       });
@@ -879,6 +956,52 @@ void main() {
     }
   });
 
+  /// Pictures of every page: `--dart-define=TOUR_DIR=<absolute dir>`.
+  testWidgets('the report in pictures', skip: _dir.isEmpty, (tester) async {
+    for (final (name, dark, size, scale) in [
+      ('acik', false, const Size(390, 844), 1.0),
+      ('koyu', true, const Size(390, 844), 1.0),
+      ('kucuk', false, const Size(320, 568), 2.0),
+    ]) {
+      TC.use(dark ? TrainerBrightness.dark : TrainerBrightness.light);
+      await show(
+        tester,
+        size: size,
+        scale: scale,
+        measure: slips,
+        hears: heard,
+      );
+      await sitThrough(tester);
+      Future<void> shot(String page) async {
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        final layer =
+            tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+        await tester.runAsync(() async {
+          final image = await layer.toImage(Offset.zero & size, pixelRatio: 2);
+          final png = await image.toByteData(format: ui.ImageByteFormat.png);
+          File(
+            '$_dir/${name}_$page.png',
+          ).writeAsBytesSync(png!.buffer.asUint8List());
+        });
+      }
+
+      await shot('0');
+      for (final s in ['singleTone', 'melody', 'rhythm', 'range', 'piece']) {
+        await openPart(tester, s);
+        if (s == 'melody') await tap(tester, 'jury_question_2');
+        await shot(s);
+      }
+      await tap(tester, 'jury_back');
+      await sheet(tester, 'jury_history');
+      await shot('gecmis');
+      await closeSheet(tester);
+      await sheet(tester, 'exercise_info');
+      await shot('olcum');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('every mark can be checked by ear', (tester) async {
     await show(tester, measure: slips, hears: heard);
     final audio = TrainerScope.read(
@@ -886,26 +1009,21 @@ void main() {
     ).audio;
     await sitThrough(tester);
     await tester.pump(const Duration(milliseconds: 100));
-    for (final s in ['singleTone', 'melody', 'rhythm']) {
-      expect(key('jury_listen_$s'), findsOneWidget, reason: s);
+    for (final s in ['range', 'piece', 'singleTone', 'rhythm', 'melody']) {
+      await openPart(tester, s);
+      expect(
+        key('jury_listen_$s'),
+        ['range', 'piece'].contains(s) ? findsNothing : findsOneWidget,
+        reason: s,
+      );
     }
-    for (final s in ['range', 'piece']) {
-      expect(key('jury_listen_$s'), findsNothing, reason: s);
-    }
-    final fold = find.descendant(
-      of: key('jury_listen_melody'),
-      matching: find.text('Dinle ve karşılaştır'),
-    );
-    await tester.ensureVisible(fold);
-    await tester.tap(fold);
-    await tester.pump(const Duration(milliseconds: 300));
+    // The piano and the learner, for the melody that is open.
     final shown = find.descendant(
       of: key('jury_listen_melody'),
       matching: find.byType(TextButton),
     );
-    // The fold itself, and the piano and the learner for three melodies.
-    expect(shown, findsNWidgets(7));
-    expect(find.textContaining('Piyano: '), findsNWidgets(3));
+    expect(shown, findsNWidgets(2));
+    expect(find.textContaining('Piyano: '), findsOneWidget);
     expect(audio.playing.value, isFalse);
     Future<void> hear(int i) async {
       await tester.ensureVisible(shown.at(i));
@@ -924,20 +1042,27 @@ void main() {
       );
       expect(button.flagsCollection.isEnabled, Tristate.isTrue, reason: who);
     }
-    await hear(1);
+    await hear(0);
     expect(audio.playing.value, isTrue);
     expect(on('1. ezgi, Piyano, dinle'), isTrue);
-    await hear(2);
+    await hear(1);
     expect(on('1. ezgi, Sen, dinle'), isTrue);
     expect(on('1. ezgi, Piyano, dinle'), isFalse, reason: 'one at a time');
     await tester.pump(const Duration(seconds: 2));
     expect(audio.playing.value, isFalse);
     expect(on('1. ezgi, Sen, dinle'), isFalse);
-    await hear(1);
-    await hear(1);
+    await hear(0);
+    await hear(0);
     expect(audio.playing.value, isFalse, reason: 'the same again stops it');
-    // Leaving for practice or another exam ends it as well.
-    await hear(3);
+    // Another question, another part, and another exam end it as well.
+    await hear(0);
+    await tap(tester, 'jury_question_1');
+    expect(audio.playing.value, isFalse);
+    await hear(0);
+    expect(on('2. ezgi, Piyano, dinle'), isTrue);
+    await openPart(tester, 'rhythm');
+    expect(audio.playing.value, isFalse);
+    await tap(tester, 'jury_back');
     await tap(tester, 'jury_over');
     expect(audio.playing.value, isFalse);
     await until(tester, () => key('jury_mic_test').evaluate().isNotEmpty);
@@ -960,14 +1085,7 @@ void main() {
       await sitThrough(tester);
       await tester.pump(const Duration(milliseconds: 100));
       for (final s in ['singleTone', 'melody', 'rhythm']) {
-        final fold = find.descendant(
-          of: key('jury_listen_$s'),
-          matching: find.text('Dinle ve karşılaştır'),
-        );
-        await tester.ensureVisible(fold);
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.tap(fold);
-        await tester.pump(const Duration(milliseconds: 300));
+        await openPart(tester, s);
         final buttons = find.descendant(
           of: key('jury_listen_$s'),
           matching: find.byType(TextButton),
@@ -978,7 +1096,7 @@ void main() {
           expect(box.right, lessThanOrEqualTo(320), reason: '$s $i');
           expect(box.height, greaterThanOrEqualTo(48), reason: '$s $i');
         }
-        expect(buttons, findsAtLeastNWidgets(3), reason: s);
+        expect(buttons, findsNWidgets(2), reason: s);
       }
       expect(tester.takeException(), isNull, reason: 'dark: $dark');
       await tester.pumpWidget(const SizedBox());

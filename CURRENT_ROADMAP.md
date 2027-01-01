@@ -1,5 +1,9 @@
 # Resonia — Current Roadmap
 
+**2027-01-02 — SINAV-RAPOR-01 jüri raporu sayfa sayfa (`juri-rapor` dalında, main'de değil):** Tek uzun sayfa yerine bir özet ve beş bölüm sayfası (Tek ses, Ezgi,
+Ritim, Ses genişliği, Eser); üstteki şeritten hepsine tek dokunuş. Sorular birer birer açılır. 390×844'te hiçbir sayfa kaymaz; küçük telefon ve büyük yazıda kayabilir. Ölçüm ve cümle kuralları aynı.
+**Açık:** gerçek telefon ve gerçek sesle deneme, eğitimci, Android.
+
 **2027-01-02 — 1.0.88 (88) TestFlight'a yüklendi:** Dört sekmeli koro panosu, kadın/erkek sesi ayrımı. Telefonda 1.0.88 denemesi, VoiceOver ve Android açık; App Store
 incelemesine gönderilmedi.
 

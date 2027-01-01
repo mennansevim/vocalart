@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../app/theme/resonia_theme.dart';
+import '../../../app/ui/stage_tone.dart';
 import '../../../domain/lang.dart';
 import '../../app/scope.dart';
 import '../../koro/clap_rhythm.dart';
@@ -35,6 +36,7 @@ import 'jury_marks.dart';
 import 'jury_music.dart';
 import 'jury_notes.dart';
 import 'jury_player.dart';
+import 'jury_report.dart';
 import 'jury_result_chart.dart';
 import 'jury_result_view.dart';
 import 'jury_scene.dart';
@@ -90,8 +92,8 @@ class _JuryExamScreenState extends State<JuryExamScreen>
   /// is also what "Yayınla" shares, never an older exam.
   ExamRecord? _record;
 
-  /// What the learner says was hard. Their own note, gone with the screen.
-  final _hard = <JurySection>{};
+  /// The part of the report on screen; null is the summary.
+  JurySection? _part;
 
   @override
   void initState() {
@@ -221,7 +223,7 @@ class _JuryExamScreenState extends State<JuryExamScreen>
     _listening?.dispose();
     _listening = null;
     setState(() {
-      _hard.clear();
+      _part = null;
       _settled = false;
       _record = null;
       _seen = JuryPhase.door;
@@ -246,24 +248,7 @@ class _JuryExamScreenState extends State<JuryExamScreen>
         ),
       );
     }
-    final name = tr('Jüri karşısında', 'In front of the jury');
-    return ExercisePage(
-      tone: StageTone.exam,
-      header: ExerciseHeader(
-        category: tr('Deneme sınavı', 'Mock exam'),
-        title: name,
-        chips: [
-          ExerciseChip(
-            tr('Taslak', 'Draft'),
-            key: const Key('jury_draft_label'),
-            warn: true,
-          ),
-        ],
-        onInfo: _info,
-      ),
-      body: _summary(),
-      pinned: [StageActions(_summaryActions())],
-    );
+    return _report();
   }
 
   void _info() => showExerciseInfoSheet(
@@ -295,7 +280,9 @@ class _JuryExamScreenState extends State<JuryExamScreen>
 
   // ---- Afterwards ----
 
-  Widget _summary() {
+  /// The report: a summary, and a page for every part (SINAV-RAPOR-01).
+  /// Nothing to scroll through on the way to any of them.
+  Widget _report() {
     final result = JuryResult(_jury.steps, _jury.readings);
     final waiting = _jury.measuring;
     final store = TrainerScope.of(context).store;
@@ -309,89 +296,207 @@ class _JuryExamScreenState extends State<JuryExamScreen>
       replays: _jury.replays,
       octave: _jury.octave,
     );
-    return ResultBody(
-      stage: !waiting && JuryResultStage.draws(notes)
-          ? JuryResultStage(notes: notes, notation: notation)
-          : ResultStage(
-              title: tr('Sınavın bitti', 'Your exam is over'),
-              titleKey: const Key('jury_summary'),
-              measured: false,
-              text: waiting
-                  ? tr(
-                      'Cevapların ölçülüyor…',
-                      'Your answers are being measured…',
-                    )
-                  : notes.opening.join(' '),
-              textKey: const Key('jury_result_text'),
-              mascot: MascotState.progress,
-            ),
-      below: [
-        if (!waiting) ...[
-          if (_record case final record?)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: SoftButton(
-                key: const Key('jury_publish'),
-                label: tr('Yayınla', 'Publish'),
-                onPressed: _restarting || _restartFailed
-                    ? null
-                    : () => _publish(
-                        record,
-                        notes.cards[JurySection.range]?.range?.bounds,
-                      ),
+    final part = waiting ? null : _part;
+    final record = _record;
+    return PopScope(
+      canPop: part == null,
+      onPopInvokedWithResult: (gone, _) {
+        if (!gone) _open(null);
+      },
+      child: ExercisePage(
+        tone: StageTone.exam,
+        header: ExerciseHeader(
+          title: tr('Jüri raporu', 'Jury report'),
+          backKey: Key(part == null ? 'jury_close' : 'jury_back'),
+          backLabel: part == null
+              ? tr('Kapat', 'Close')
+              : tr('Özete dön', 'Back to the summary'),
+          onBack: part == null
+              ? () => Navigator.of(context).pop()
+              : () => _open(null),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Leaves the title its room in large type.
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.15,
+                child: ExerciseChip(
+                  tr('Taslak', 'Draft'),
+                  key: const Key('jury_draft_label'),
+                  warn: true,
+                ),
               ),
-            ),
-          if (store.examResults.isNotEmpty)
-            ExamProgressCard(
-              store.examResults,
-              key: const Key('jury_progress'),
-              missing: _record == null,
-            ),
-          for (final s in JurySection.asked)
-            JuryNoteCard(
-              key: Key('jury_note_${s.name}'),
-              note: notes.cards[s] ?? JuryNote(s),
-              gone: _jury.gone.contains(s),
-              hard: _hard.contains(s),
-              notation: notation,
-              listen: _listen(s, notation),
-              onHard: () => setState(
-                () => _hard.contains(s) ? _hard.remove(s) : _hard.add(s),
-              ),
-            ),
-          if (notes.conduct.isNotEmpty)
-            JuryConductCard(notes.conduct, key: const Key('jury_conduct')),
-        ],
-        // The first one is the page's main button.
-        if (_ticked.length > 1) ...[
-          const SizedBox(height: 14),
-          Text(
-            tr('Sonra bunları çalış', 'Then practise these'),
-            style: TT.section,
+              if (part == null && record != null)
+                IconButton(
+                  key: const Key('jury_publish'),
+                  tooltip: tr('Yayınla', 'Publish'),
+                  constraints: const BoxConstraints.tightFor(
+                    width: 48,
+                    height: 48,
+                  ),
+                  onPressed: _restarting || _restartFailed
+                      ? null
+                      : () => _publish(
+                          record,
+                          notes.cards[JurySection.range]?.range?.bounds,
+                        ),
+                  icon: Icon(
+                    Ic.share2,
+                    size: 20,
+                    color: StageTone.exam.of(dark: TC.isDark).ink,
+                  ),
+                ),
+            ],
           ),
-          for (final s in _ticked.skip(1)) ...[
-            const SizedBox(height: 8),
-            _practice(s),
+          onInfo: () => _measured(notes),
+        ),
+        body: part == null
+            ? _summary(notes, waiting, store.examResults)
+            : Column(
+                children: [
+                  JuryPartStrip(notes: notes, open: part, onOpen: _open),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      key: ValueKey(part),
+                      padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
+                      child: _partPage(notes, part, notation),
+                    ),
+                  ),
+                ],
+              ),
+        pinned: [
+          StageActions(
+            part == null
+                ? _summaryActions(waiting ? null : notes.weakest)
+                : [_practice(part), ?_shutdownWords()],
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _open(JurySection? part) {
+    _listening?.stop();
+    setState(() => _part = part);
+  }
+
+  Widget _summary(JuryNotes notes, bool waiting, List<ExamRecord> records) =>
+      ResultBody(
+        stage: !waiting && JuryResultStage.draws(notes)
+            ? JuryResultStage(notes: notes)
+            : ResultStage(
+                title: tr('Sınavın bitti', 'Your exam is over'),
+                titleKey: const Key('jury_summary'),
+                measured: false,
+                text: waiting
+                    ? tr(
+                        'Cevapların ölçülüyor…',
+                        'Your answers are being measured…',
+                      )
+                    : notes.opening.join(' '),
+                textKey: const Key('jury_result_text'),
+                mascot: MascotState.progress,
+              ),
+        below: [
+          if (!waiting) ...[
+            JuryPartList(
+              notes: notes,
+              notation: TrainerScope.of(context).store.notation,
+              onOpen: _open,
+            ),
+            if (records.isNotEmpty)
+              JuryHistoryRow(
+                records,
+                key: const Key('jury_history'),
+                onTap: () => _sheet(
+                  ExamProgressCard(
+                    records,
+                    key: const Key('jury_progress'),
+                    missing: _record == null,
+                  ),
+                ),
+              ),
           ],
         ],
-        if (!waiting &&
-            (result.measured > 0 ||
-                result.piece != null ||
-                result.range != null))
-          ResultRule(
-            tr(
-              'Notlar otomatik ölçümden yazıldı; gerçek seslerle ve bir eğitimciyle henüz denetlenmedi. Nota, ±50 sent içinde ve kendi oktavında olunca doğru sayılır (sent, yarım sesin yüzde biri). Ses genişliğinde sınır, ses aralığı testindeki gibi ±40 senttir. Genel yüzde; tek ses, ezgi ve ritmin ortalamasıdır.',
-              'The notes were written from automatic measurement and have not been checked with real voices or an educator yet. A note is right within ±50 cents and in its own octave (a cent is a hundredth of a semitone). For the vocal range the bound is ±40 cents, as in the range test. The overall percentage is the mean of single notes, melody and rhythm.',
-            ),
-            textKey: const Key('jury_percent_note'),
-          ),
-        ResultRule(
-          tr(
-            'Tını, diksiyon, yorum ve duruş ölçülmez; onları öğretmenin değerlendirir. Taslak: sorular eğitimci onayı bekliyor. Ses kayıtların, jürinin notları ve işaretlerin sen çıkınca silinir; yalnız son üç sınavın yüzdeleri telefonda kalır. “Yayınla”dan paylaştığın sonuç, paylaştığın yerde kalır.',
-            'Tone, diction, interpretation and posture are not measured; your teacher judges those. Draft: the questions await educator approval. Your recordings, the jury’s notes and your ticks are deleted when you leave; only the percentages of the last three exams stay on the phone. A result you shared with “Publish” stays where you shared it.',
+      );
+
+  Future<void> _sheet(Widget child) {
+    final colors = StageTone.exam.of(dark: TC.isDark);
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: colors.page,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => StageTheme(
+        colors: colors,
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            child: child,
           ),
         ),
-      ],
+      ),
+    );
+  }
+
+  /// How the numbers came about, and how the learner was in the exam.
+  void _measured(JuryNotes notes) {
+    Widget words(String text, {Key? key}) => Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(
+        text,
+        key: key,
+        style: TT.body.copyWith(color: TC.ink),
+      ),
+    );
+    Widget title(String text) =>
+        Semantics(header: true, child: Text(text, style: TT.h3));
+    unawaited(
+      _sheet(
+        Column(
+          key: const Key('jury_measured'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            JuryCard(
+              children: [
+                title(tr('Nasıl ölçüldü?', 'How was it measured?')),
+                if (JuryResultStage.draws(notes))
+                  words(
+                    tr(
+                      'Notlar otomatik ölçümden yazıldı; gerçek seslerle ve bir eğitimciyle henüz denetlenmedi. Nota, ±50 sent içinde ve kendi oktavında olunca doğru sayılır (sent, yarım sesin yüzde biri). Ses genişliğinde sınır, ses aralığı testindeki gibi ±40 senttir. Genel yüzde; tek ses, ezgi ve ritmin ortalamasıdır.',
+                      'The notes were written from automatic measurement and have not been checked with real voices or an educator yet. A note is right within ±50 cents and in its own octave (a cent is a hundredth of a semitone). For the vocal range the bound is ±40 cents, as in the range test. The overall percentage is the mean of single notes, melody and rhythm.',
+                    ),
+                    key: const Key('jury_percent_note'),
+                  ),
+                words(
+                  tr(
+                    'Tını, diksiyon, yorum ve duruş ölçülmez; onları öğretmenin değerlendirir. İki, üç ve dört ses piyano kayıtlarını bekliyor, değerlendirilmedi. Taslak: sorular eğitimci onayı bekliyor.',
+                    'Tone, diction, interpretation and posture are not measured; your teacher judges those. Two, three and four notes await their piano recordings and were not assessed. Draft: the questions await educator approval.',
+                  ),
+                ),
+                words(
+                  tr(
+                    'Ses kayıtların ve jürinin notları sen çıkınca silinir; yalnız son üç sınavın yüzdeleri telefonda kalır. “Yayınla”dan paylaştığın sonuç, paylaştığın yerde kalır.',
+                    'Your recordings and the jury’s notes are deleted when you leave; only the percentages of the last three exams stay on the phone. A result you shared with “Publish” stays where you shared it.',
+                  ),
+                ),
+              ],
+            ),
+            if (notes.conduct.isNotEmpty)
+              JuryCard(
+                key: const Key('jury_conduct'),
+                children: [
+                  title(tr('Sınav içindeki halin', 'How you were in the exam')),
+                  words(notes.conduct.join(' ')),
+                ],
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -407,37 +512,41 @@ class _JuryExamScreenState extends State<JuryExamScreen>
     );
   }
 
-  /// The questions of [section] beside what was heard of their answers.
-  Widget? _listen(JurySection section, NoteNotation notation) {
+  /// The page of [section], with what was heard of its answers.
+  Widget _partPage(
+    JuryNotes notes,
+    JurySection section,
+    NoteNotation notation,
+  ) {
     final asked = [
       for (final (i, step) in _jury.steps.indexed)
         if (step.section == section && step.sound != null) (i, step),
     ];
     final answers = <JuryAnswer>[], titles = <String>[];
-    for (final (n, (i, step)) in asked.indexed) {
-      final heard = _jury.answers[i];
-      if (heard == null) continue;
-      final mark = _jury.readings[i];
-      answers.add(JuryAnswer(i, step, heard, mark is JuryMark ? mark : null));
-      titles.add(juryQuestion(section, n, asked.length));
+    // The climb through the vocal range is no question of its own.
+    if (JuryResult.measuredSections.contains(section)) {
+      for (final (n, (i, step)) in asked.indexed) {
+        final heard = _jury.answers[i];
+        if (heard == null) continue;
+        final mark = _jury.readings[i];
+        answers.add(JuryAnswer(i, step, heard, mark is JuryMark ? mark : null));
+        titles.add(juryQuestion(section, n, asked.length));
+      }
     }
-    if (answers.isEmpty) return null;
-    return JuryListen(
-      key: Key('jury_listen_${section.name}'),
+    return JuryPartPage(
+      key: ValueKey(section),
+      note: notes.cards[section] ?? JuryNote(section),
+      gone: _jury.gone.contains(section),
+      notation: notation,
       answers: answers,
       titles: titles,
-      listening: _listening ??= JuryListening(TrainerScope.read(context).audio),
-      notation: notation,
+      listening: answers.isEmpty
+          ? null
+          : _listening ??= JuryListening(TrainerScope.read(context).audio),
     );
   }
 
-  /// What was hard, in the exam's order.
-  List<JurySection> get _ticked => [
-    for (final s in JurySection.asked)
-      if (_hard.contains(s)) s,
-  ];
-
-  Widget _practice(JurySection section, {bool main = false}) {
+  Widget _practice(JurySection section) {
     final (String label, Widget screen, bool device) = switch (section) {
       JurySection.melody => (
         tr('Ezgi tekrarını çalış', 'Practise melody echo'),
@@ -473,44 +582,38 @@ class _JuryExamScreenState extends State<JuryExamScreen>
               () => pushExercise(context, screen, deviceOnly: device),
             ),
           );
-    return main
-        ? BigButton(
-            key: key,
-            label: label,
-            icon: Ic.arrowRight,
-            onPressed: onPressed,
-          )
-        : SoftButton(key: key, label: label, onPressed: onPressed);
+    return BigButton(
+      key: key,
+      label: label,
+      icon: Ic.arrowRight,
+      onPressed: onPressed,
+    );
   }
 
-  List<Widget> _summaryActions() => [
-    if (_ticked.firstOrNull case final first?) ...[
-      _practice(first, main: true),
-      TextLink(
-        tr('Kapat', 'Close'),
-        key: const Key('jury_close'),
-        onTap: () => Navigator.of(context).pop(),
-      ),
-    ] else
-      BigButton(
-        key: const Key('jury_close'),
-        label: tr('Kapat', 'Close'),
-        onPressed: () => Navigator.of(context).pop(),
-      ),
-    if (_restarting)
-      Text(tr('Ses kaynakları kapatılıyor…', 'Closing audio resources…'))
-    else if (_restartFailed)
-      Text(
-        tr(
-          'Ses kaynakları kapatılamadı. Sınavdan çıkıp yeniden aç.',
-          'Audio resources could not be closed. Exit and reopen the exam.',
-        ),
-      )
-    else
-      TextLink(
-        tr('Yeniden gir', 'Go in again'),
-        key: const Key('jury_over'),
-        onTap: () => unawaited(_startOver()),
-      ),
-  ];
+  /// The weakest part first; with nothing to work on, another go.
+  List<Widget> _summaryActions(JurySection? weakest) {
+    final busy = _shutdownWords();
+    final over = tr('Yeniden gir', 'Go in again');
+    void again() => unawaited(_startOver());
+    return [
+      if (weakest != null) _practice(weakest),
+      if (busy != null)
+        busy
+      else if (weakest == null)
+        BigButton(key: const Key('jury_over'), label: over, onPressed: again)
+      else
+        TextLink(over, key: const Key('jury_over'), onTap: again),
+    ];
+  }
+
+  Widget? _shutdownWords() => _restarting
+      ? Text(tr('Ses kaynakları kapatılıyor…', 'Closing audio resources…'))
+      : _restartFailed
+      ? Text(
+          tr(
+            'Ses kaynakları kapatılamadı. Sınavdan çıkıp yeniden aç.',
+            'Audio resources could not be closed. Exit and reopen the exam.',
+          ),
+        )
+      : null;
 }

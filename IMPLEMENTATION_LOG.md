@@ -1,5 +1,13 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-02 — SINAV-RAPOR-01 jüri raporu sayfa sayfa
+
+- Kullanıcı isteği: "juri raporu tek sayfa aşağı doğru inen olmasın da, daha kolay erişebilir bir tasarım olsun"; çizim onaylandı. Eski sayfa test görüntüsünde 4113 pikseldi.
+- `jury_report.dart`: özet listesi, geçmiş satırı, bölüm şeridi, bölüm sayfası. Ezgi ve ritimde soru seçilir; "Piyano" ve "Sen" açık sorunun altında.
+- "Zorlandım" işaretleri kalktı; ana düğme en düşük yüzdeli bölümü çalıştırır, her bölüm sayfasında kendi çalışma düğmesi var.
+- Son sınavlar, ölçüm kuralları ve sınav içindeki hal alt pencerelerde. Paylaşma başlıkta simge. Telefonun geri hareketi önce özete döner.
+- Ölçüm, yüzde ve jüri cümleleri değişmedi. Görüntü turu: `jury_exam_screen_test.dart`, `TOUR_DIR` ile. Gerçek telefonda denenmedi.
+
 ## 2027-01-02 · 1.0.88 (88) TestFlight'a yüklendi
 
 - Kullanıcı "Sil ve yükle" dedi. Kaynak: yerel `main` `53a1837` + yalnız sürüm artışı, `koro-pano-sade` çalışma kopyasında derlendi. Commit edilmemiş dört ses düzeltmeleri bu sürümde yok.
