@@ -8,6 +8,17 @@
 - Son sınavlar, ölçüm kuralları ve sınav içindeki hal alt pencerelerde. Paylaşma başlıkta simge. Telefonun geri hareketi önce özete döner.
 - Ölçüm, yüzde ve jüri cümleleri değişmedi. Görüntü turu: `jury_exam_screen_test.dart`, `TOUR_DIR` ile. Gerçek telefonda denenmedi.
 
+## 2027-01-02 — KORO-SEKME-01 koro beşinci sekme
+
+- Kullanıcı üstteki "Ses eğitimi / Koro" seçimini yeniden reddetti, çizilen beşinci sekmeyi onayladı ("evet başla bu arada").
+- `appMode` ve mod geçişi kalktı (`choir_top_bar.dart`, `mode_fade.dart` silindi); eski kayıttaki `appMode` yok sayılır. Açık sekme `TrainerStore.shellTab`, kaydedilmez.
+- Koro sekmesi: ana sayfa, altında Ödevler, Takvim, Egzersiz ya da Pano, Eserler karoları; alt sayfalar geri çubuğu ve kenardan kaydırmayla döner.
+  Rozet: şefte dinlenecek kayıt, koristte gönderilmemiş ve süresi geçmemiş ödev. Eserler karosu yalnız eser varsa ya da destekleniyorsa görünür.
+- Karşılama: "Koro davetim var" kodu hesaptan önce alır, girişten sonra yeniden sormaz; şef koroyu aynı sayfadan kurar. Koroyla başlayan kişi Bugün'de "Kendi çalışmanı kur" kartını görür.
+- `quality_check.dart` (411 dosya; değişmeyenler atlandı, `--all` koşulmadı): ilk koşuda üç kırık düzeltildi: kayıt biçimi örneğinde `appMode` yerine `choirTab`;
+  hesap sunucusuz derlemede "yakında" uyarısı "Hesapsız başla" düğmesini örtüyordu. `badges_test` bir kez yük altında düştü (sabit 300 ms bekleme), tek başına geçti.
+- Gerçek telefonda ve gerçek davet koduyla denenmedi.
+
 ## 2027-01-02 · 1.0.88 (88) TestFlight'a yüklendi
 
 - Kullanıcı "Sil ve yükle" dedi. Kaynak: yerel `main` `53a1837` + yalnız sürüm artışı, `koro-pano-sade` çalışma kopyasında derlendi. Commit edilmemiş dört ses düzeltmeleri bu sürümde yok.

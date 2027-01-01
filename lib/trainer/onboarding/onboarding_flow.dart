@@ -25,11 +25,14 @@ import '../ui/motion.dart';
 import '../ui/particle_intro.dart';
 import '../../domain/lang.dart';
 import '../ui/mascot_catalog.dart';
+import '../../choir/app/choir_home_cards.dart' show HomeIcon;
 import '../../choir/online/online_choir_controller.dart';
+import '../../choir/online/online_join.dart';
 import '../../choir/online/online_section.dart';
 
-/// How the first run ends (PLACE-01).
-enum ObExit { home, lesson, placement }
+/// How the first run ends (PLACE-01); [choir] skips the questions for now
+/// (KORO-SEKME-01).
+enum ObExit { home, lesson, placement, choir }
 
 /// Vocalart's short first run (WIDE-01, UX-MOTION-01, PLACE-01): welcome →
 /// one listen → name → goal → level → daily minutes → range, first session
@@ -43,10 +46,18 @@ enum ObExit { home, lesson, placement }
 /// is a context next to the goal, not a goal of its own (ADR-035). The
 /// current step is persisted so a killed app resumes there.
 class OnboardingFlow extends StatefulWidget {
-  const OnboardingFlow({super.key, required this.onFinished});
+  const OnboardingFlow({
+    super.key,
+    required this.onFinished,
+    this.afterChoir = false,
+  });
 
   /// Called when setup ends with what the learner chose to do next.
   final void Function(ObExit exit) onFinished;
+
+  /// Opened as a page by someone already in the app through a choir invite:
+  /// it starts with the first question, and back from there leaves it.
+  final bool afterChoir;
   @override
   State<OnboardingFlow> createState() => _OnboardingFlowState();
 }
@@ -76,6 +87,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     _ready = true;
     final saved = _answers['obStep'];
     if (saved is String) _step = resumeStep(saved);
+    if (widget.afterChoir && _step == Ob.welcome) _step = Ob.listen;
   }
 
   void _go(Ob next, {bool forward = true}) {
@@ -96,6 +108,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   void _back() {
     if (_step.index == 0) return;
     uiCue(context, UiCue.back);
+    if (widget.afterChoir && _step == Ob.listen) {
+      Navigator.of(context).pop();
+      return;
+    }
     _go(Ob.values[_step.index - 1], forward: false);
   }
 
@@ -175,8 +191,23 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     store.onboardingDone = true;
     store.setupDone = true;
     store.answers.remove('obStep');
+    store.answers.remove('choirFirst');
     store.save();
     widget.onFinished(exit);
+  }
+
+  /// Joined or set up a choir from the welcome: the app opens on it, and the
+  /// questions wait on Today until voice training is wanted.
+  void _toChoir() {
+    final store = TrainerScope.of(context).store;
+    store.notation = Lang.en ? NoteNotation.letter : NoteNotation.solfege;
+    store.answers['role'] = {...store.roles, 'singer'}.toList();
+    store.answers['choirFirst'] = true;
+    store.answers.remove('obStep');
+    store.onboardingDone = true;
+    store.openTab('tab_choir');
+    store.save();
+    widget.onFinished(ObExit.choir);
   }
 
   /// Question steps share a header that stays while their pages slide:
@@ -285,6 +316,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           store.notation = Lang.en ? NoteNotation.letter : NoteNotation.solfege;
           _next();
         },
+        onChoir: _toChoir,
       ),
       Ob.listen => _ListenStep(onNext: _next),
       Ob.name => _NameStep(
@@ -575,8 +607,11 @@ class _Frame extends StatelessWidget {
 }
 
 class _Welcome extends StatefulWidget {
-  const _Welcome({required this.onStart});
+  const _Welcome({required this.onStart, required this.onChoir});
   final VoidCallback onStart;
+
+  /// A choir was joined, asked for or set up from here.
+  final VoidCallback onChoir;
   @override
   State<_Welcome> createState() => _WelcomeState();
 }
@@ -679,6 +714,9 @@ class _WelcomeState extends State<_Welcome> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          // Clear of the button it points to, the last one on the page.
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
           content: Text(
             tr(
               'Hesapla giriş yakında. Şimdilik hesapsız başlayabilirsin.',
@@ -747,15 +785,46 @@ class _WelcomeState extends State<_Welcome> {
         ),
       ),
     ),
-    Text(
-      tr(
-        'Pratik hesapsız da çalışır; koro ve Premium hesap ister.',
-        'Practice works without an account; choir and Premium need one.',
-      ),
-      textAlign: TextAlign.center,
-      style: TT.small,
-    ),
   ];
+
+  /// The choir has its own way in (KORO-SEKME-01): the code first, signing
+  /// in when it is needed. Nothing happened in there: the welcome stays.
+  Future<void> _choirDoor() async {
+    final joined = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => const JoinChoirScreen(conductorToo: true),
+      ),
+    );
+    if (!mounted) return;
+    final online = OnlineChoirScope.maybeOf(context);
+    if ((joined ?? false) ||
+        (online != null &&
+            online.signedIn &&
+            (online.choirs.isNotEmpty || online.waiting.isNotEmpty))) {
+      widget.onChoir();
+    }
+  }
+
+  Widget _choirRow() => Padding(
+    padding: const EdgeInsets.only(top: 10),
+    child: Entrance(
+      index: 8,
+      child: RowGroup(
+        children: [
+          GroupRow(
+            key: const Key('ob_choir'),
+            leading: const HomeIcon(Ic.users),
+            title: tr('Koro davetim var', 'I have a choir invite'),
+            subtitle: tr(
+              'Koro kuracak şefler de buradan',
+              'Conductors set up a choir here too',
+            ),
+            onTap: _choirDoor,
+          ),
+        ],
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -849,6 +918,7 @@ class _WelcomeState extends State<_Welcome> {
         style: TT.small,
       ),
     ],
+    if (online != null) _choirRow(),
   ];
 }
 

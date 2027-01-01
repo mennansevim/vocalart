@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../trainer/ui/kit.dart';
+import '../data/choir_store.dart' show ChoirStore;
 import '../domain/assignment.dart';
 import '../domain/choir.dart';
 import '../domain/resource.dart';
@@ -25,6 +26,12 @@ const workVoicings = ['SATB', 'SSAA', 'TTBB'];
 const quartetPreviewEnabled =
     !kReleaseMode &&
     bool.fromEnvironment('CHOIR_QUARTET_PREVIEW', defaultValue: true);
+
+/// The choir's works have a page: always for the conductor of a choir that
+/// keeps them, for a singer once there is one to see.
+bool hasWorksPage(ChoirStore store, Choir choir) =>
+    store.workRepo.supported(choir.id) &&
+    (store.isConductor(choir) || store.workRepo.of(choir.id).isNotEmpty);
 
 /// The choir's repertoire. Everyone reads it, the conductor keeps it.
 class WorksScreen extends StatelessWidget {

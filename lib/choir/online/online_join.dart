@@ -2,18 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../trainer/ui/kit.dart';
+import '../app/choir_entry.dart';
 import '../app/choir_scope.dart';
 import '../app/choir_text.dart';
+import '../app/home_text.dart';
 import '../domain/choir.dart';
 import 'invite_code.dart';
 import 'online_choir_controller.dart';
 import 'online_section.dart';
 
-/// Code (typed or scanned) → choir name → name and part → request. Nothing
-/// of the choir opens until the conductor approves.
+/// Code (typed or scanned) → signing in, for someone who is not → choir name
+/// → name and part → request. Nothing of the choir opens until the conductor
+/// approves. Closes with true once a request was sent or a choir set up.
 class JoinChoirScreen extends StatefulWidget {
-  const JoinChoirScreen({super.key, this.initialCode, this.scan});
+  const JoinChoirScreen({
+    super.key,
+    this.initialCode,
+    this.scan,
+    this.conductorToo = false,
+  });
   final String? initialCode;
+
+  /// Also offers setting up a choir: this page is the whole way in (the
+  /// welcome), not one of two buttons.
+  final bool conductorToo;
 
   /// Opens the camera; returns what was read. Replaced in tests.
   final Future<String?> Function(BuildContext context)? scan;
@@ -50,7 +62,10 @@ class _JoinChoirScreenState extends State<JoinChoirScreen> {
       toast(context, text.notAnInvite);
       return;
     }
+    // The code stays in its field while the person signs in.
+    _code.text = formatInviteCode(code);
     final online = OnlineChoirScope.read(context);
+    if (!await readyForChoir(context) || !mounted) return;
     setState(() => _busy = true);
     String? name;
     final ok = await runOnline(context, () async {
@@ -62,7 +77,6 @@ class _JoinChoirScreenState extends State<JoinChoirScreen> {
       if (ok) {
         _choirName = name;
         _foundCode = code;
-        _code.text = formatInviteCode(code);
       }
     });
   }
@@ -83,7 +97,7 @@ class _JoinChoirScreenState extends State<JoinChoirScreen> {
       () => online.act((b) => b.requestJoin(_foundCode!, _name.text, _part)),
     );
     if (ok) {
-      nav.pop();
+      nav.pop(true);
       messenger.showSnackBar(SnackBar(content: Text(text.requestSent)));
     } else if (mounted) {
       setState(() => _busy = false);
@@ -94,8 +108,13 @@ class _JoinChoirScreenState extends State<JoinChoirScreen> {
   Widget build(BuildContext context) {
     final text = CT.of(context);
     final found = _choirName != null;
+    final signedIn = OnlineChoirScope.of(context).signedIn;
     return ChoirPage(
-      title: found ? _choirName! : text.joinCodeTitle,
+      title: found
+          ? _choirName!
+          : widget.conductorToo
+          ? text.entryTitle
+          : text.joinCodeTitle,
       crumb: text.tabLabel,
       subtitle: found ? text.partOptional : text.joinCodeBody,
       bottom: found
@@ -109,7 +128,7 @@ class _JoinChoirScreenState extends State<JoinChoirScreen> {
             )
           : BigButton(
               key: const Key('join_find'),
-              label: text.findChoir,
+              label: signedIn ? text.findChoir : text.goOn,
               busy: _busy,
               onPressed: _code.text.trim().isNotEmpty && !_busy ? _find : null,
             ),
@@ -131,6 +150,22 @@ class _JoinChoirScreenState extends State<JoinChoirScreen> {
             icon: const Icon(Ic.scanLine, size: 18),
             label: Text(text.scanQr),
           ),
+          if (!signedIn) ...[
+            const SizedBox(height: 14),
+            Text(text.signInAfterCode, style: TT.small),
+          ],
+          if (widget.conductorToo)
+            ConductorEntry(
+              question: text.entryConductor,
+              action: OutlinedButton.icon(
+                key: const Key('join_set_up'),
+                onPressed: _busy
+                    ? null
+                    : () => setUpOnlineChoir(context, replace: true),
+                icon: const Icon(Ic.plus, size: 18),
+                label: Text(text.setUpChoir),
+              ),
+            ),
         ] else ...[
           TextField(
             key: const Key('join_online_name'),

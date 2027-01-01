@@ -3,12 +3,15 @@ import 'daily_goal.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/theme/resonia_theme.dart';
+import '../../choir/app/choir_home_cards.dart' show choirWaiting;
 import '../../choir/app/choir_mode.dart';
+import '../../choir/app/choir_pages.dart';
 import '../../choir/app/choir_refresh.dart';
 import '../../choir/app/choir_scope.dart';
 import '../../choir/domain/choir.dart';
 import '../../choir/app/choir_tab.dart';
-import '../../choir/app/choir_top_bar.dart';
+import '../../choir/data/choir_store.dart' show ChoirStore;
+import '../../choir/online/online_choir_controller.dart';
 import '../app/scope.dart';
 import '../domain/curriculum.dart';
 import '../domain/learning_package.dart';
@@ -41,12 +44,12 @@ import '../ui/kit.dart';
 import '../ui/study_page_header.dart';
 import 'choir_today.dart';
 import 'daily_route.dart';
-import 'mode_fade.dart';
 import 'shell_nav_bar.dart';
 import 'today_facts.dart';
 import 'today_rows.dart';
 import 'today_steps.dart';
 import 'today_tile.dart';
+import 'voice_start.dart';
 import 'week_plan_screen.dart';
 import '../../domain/lang.dart';
 
@@ -57,65 +60,40 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  String _tab = 'tab_today';
-  String _choirTab = 'choir_tab_home';
+  /// The page of the choir on screen; its home between visits to the app.
+  String _choirPage = ChoirPages.home;
 
-  /// The choir tabs opened since the choir came on screen; the others are
-  /// built when first asked for, so opening the choir stays light.
-  final _openedTabs = <String>{};
+  /// The choir pages opened so far; the others are built when first asked
+  /// for, so opening the choir stays light.
+  final _openedPages = <String>{};
 
-  /// Voice training has been on screen: from then on it stays built under
-  /// the choir, with its tab and scroll position.
-  var _voiceBuilt = false;
+  /// The Koro tab has been on the bar since the app opened. It does not
+  /// leave under the learner's finger, whatever the choir list says.
+  var _choirStands = false;
 
-  TrainerStore? _store;
-  ModalRoute<void>? _route;
-  var _mode = 'voice';
+  /// The choir has been on screen: only then are its pages built.
+  var _choirBuilt = false;
 
-  /// The last change of mode came from a page over the shell (Settings).
-  var _covered = false;
-
-  /// The choir module is part of this build (it always is in the app; some
-  /// tests run the trainer alone).
-  bool get _choirBuilt => ChoirScope.maybeOf(context) != null;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _route = ModalRoute.of(context);
-    final store = TrainerScope.of(context).store;
-    if (identical(store, _store)) return;
-    _store?.removeListener(_followMode);
-    _store = store..addListener(_followMode);
-    _mode = store.appMode;
+  /// Whether the next start should show the Koro tab at once.
+  void _remember(TrainerStore store, bool choir) {
+    if (store.choirTab == choir) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || store.choirTab == choir) return;
+      store.choirTab = choir;
+      store.save();
+    });
   }
 
-  @override
-  void dispose() {
-    _store?.removeListener(_followMode);
-    super.dispose();
-  }
-
-  void _followMode() {
-    if (_store!.appMode == _mode) return;
-    _mode = _store!.appMode;
-    _covered = !(_route?.isCurrent ?? true);
-  }
-
-  /// The other mode is about to show: the choir opens on its own page, and
-  /// voice training waits on the tab it was left on.
-  void _modeShown(bool choir) {
-    if (!choir) return;
-    _choirTab = 'choir_tab_home';
-    _openedTabs.clear();
+  void _openChoirPage(String key) {
+    if (mounted) setState(() => _choirPage = key);
   }
 
   void _pickChoir(TrainerStore store, String id) {
     if (!mounted) return;
     setState(() {
       store.choirModeId = id;
-      _choirTab = 'choir_tab_home';
-      _openedTabs.clear();
+      _choirPage = ChoirPages.home;
+      _openedPages.clear();
     });
     store.save();
   }
@@ -154,15 +132,23 @@ class _HomeShellState extends State<HomeShell> {
     return null;
   }
 
-  /// The four pages of voice training (SEKME-DORT-01, 2027-01-01): what is on
-  /// today, the way through the levels, everything else, what came of it. The
-  /// profile is the avatar at the top of each.
-  List<ShellTab> _voiceTabs() => [
+  /// The bottom bar: the four pages of voice training (SEKME-DORT-01,
+  /// 2027-01-01) and, for someone with a choir, the choir as the fifth
+  /// (KORO-SEKME-01, 2027-01-02). The profile is the avatar at the top of
+  /// each.
+  List<ShellTab> _tabs(
+    TrainerStore store,
+    ChoirStore? choirStore,
+    Choir? choir, {
+    required bool withChoir,
+  }) => [
     ShellTab(
       'tab_today',
       Ic.house,
       tr('Bugün', 'Today'),
-      PlayTab(onFree: () => setState(() => _tab = 'tab_free')),
+      store.choirFirst
+          ? const VoiceStart()
+          : PlayTab(onFree: () => store.openTab('tab_free')),
     ),
     ShellTab(
       'tab_levels',
@@ -180,8 +166,16 @@ class _HomeShellState extends State<HomeShell> {
       'tab_progress',
       Ic.chartNoAxesColumn,
       tr('Gelişim', 'Progress'),
-      StatsTab(onStart: () => setState(() => _tab = 'tab_today')),
+      StatsTab(onStart: () => store.openTab('tab_today')),
     ),
+    if (withChoir)
+      ShellTab(
+        'tab_choir',
+        Ic.users,
+        tr('Koro', 'Choir'),
+        _choirBuilt ? _choirBody(store, choir) : const SizedBox.shrink(),
+        badge: choirStore == null ? 0 : choirWaiting(choirStore),
+      ),
   ];
 
   VoidCallback _choirPicker(TrainerStore store, Choir choir) =>
@@ -202,18 +196,30 @@ class _HomeShellState extends State<HomeShell> {
         ),
       );
 
-  /// The choir's page: the way back on top of every tab, then the open tab.
-  Widget _choirPage(
-    TrainerStore store,
-    Choir? choir,
-    List<ShellTab> tabs,
-    int selected,
-  ) => ChoirAutoRefresh(
-    choirId: choir?.id,
-    tab: tabs.isEmpty ? '' : tabs[selected].key,
-    child: Column(
+  /// The Koro tab: the choir's pages, or the way in while none is on this
+  /// device.
+  Widget _choirBody(TrainerStore store, Choir? choir) {
+    if (choir != null) {
+      return ChoirPages(
+        choir: choir,
+        page: _choirPage,
+        opened: _openedPages,
+        onOpen: _openChoirPage,
+        onPickChoir: _choirPicker(store, choir),
+      );
+    }
+    return Column(
       children: [
-        ChoirTopBar(onBack: () => store.openMode('voice')),
+        const SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: ProfileButton(),
+            ),
+          ),
+        ),
         Expanded(
           // The Scaffold's own context: above it the bottom inset the bar
           // already covers would come back as an empty strip.
@@ -221,137 +227,108 @@ class _HomeShellState extends State<HomeShell> {
             builder: (context) => MediaQuery.removePadding(
               context: context,
               removeTop: true,
-              child: tabs.isEmpty
-                  // No choir on this device yet: the way in.
-                  ? ChoirTab(onOpen: (id) => _pickChoir(store, id))
-                  : IndexedStack(
-                      index: selected,
-                      children: [
-                        for (final d in tabs)
-                          KeyedSubtree(
-                            key: ValueKey('page_${d.key}'),
-                            child: _openedTabs.contains(d.key)
-                                ? d.body
-                                : const SizedBox.shrink(),
-                          ),
-                      ],
-                    ),
+              child: ChoirTab(onOpen: (id) => _pickChoir(store, id)),
             ),
           ),
         ),
       ],
-    ),
-  );
-
-  Widget _voicePage(TrainerStore store, List<ShellTab> tabs, int selected) =>
-      Stack(
-        children: [
-          IndexedStack(
-            index: selected,
-            children: [
-              for (final d in tabs)
-                KeyedSubtree(key: ValueKey('page_${d.key}'), child: d.body),
-            ],
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: GuideCorner(notice: _guideNotice(store)),
-          ),
-        ],
-      );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final store = TrainerScope.of(context).store;
+    // The choir module is part of this build (it always is in the app; some
+    // tests run the trainer alone).
     final choirStore = ChoirScope.maybeOf(context)?.store;
+    final online = OnlineChoirScope.maybeOf(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([store, ?choirStore]),
-      builder: (context, _) {
-        final wanted = _choirBuilt && store.appMode == 'choir';
-        return PopScope(
-          // Android's back leaves the choir before it leaves the app.
-          canPop: !wanted,
-          onPopInvokedWithResult: (popped, _) {
-            if (!popped) store.openMode('voice');
-          },
-          child: ModeFade(
-            choir: wanted,
-            instant: _covered,
-            onShown: _modeShown,
-            builder: (context, choirShown, fade) =>
-                _shell(context, store, choirShown, fade),
-          ),
-        );
-      },
+      listenable: Listenable.merge([store, ?choirStore, ?online]),
+      builder: (context, _) => _shell(context, store, choirStore, online),
     );
   }
 
   Widget _shell(
     BuildContext context,
     TrainerStore store,
-    bool choirShown,
-    Animation<double> fade,
+    ChoirStore? choirStore,
+    OnlineChoirController? online,
   ) {
-    final choir = _choirBuilt
-        ? choirModeChoir(context, store.choirModeId)
-        : null;
-    final voiceTabs = _voiceTabs();
-    final choirTabItems = !choirShown || choir == null
-        ? const <ShellTab>[]
-        : choirTabs(context, choir, onPickChoir: _choirPicker(store, choir));
-    int at(List<ShellTab> tabs, String key) {
-      final i = tabs.indexWhere((d) => d.key == key);
-      return i < 0 ? 0 : i;
+    final choir = choirStore == null
+        ? null
+        : choirModeChoir(context, store.choirModeId);
+    if (choirStore != null) {
+      final known =
+          choir != null ||
+          (online?.choirs.isNotEmpty ?? false) ||
+          (online?.waiting.isNotEmpty ?? false);
+      // Until the server has answered, the last start's answer stands.
+      final asking =
+          online != null && (!online.settled || online.problem != null);
+      if (known || !asking) _remember(store, known);
+      if (known ||
+          store.choirFirst ||
+          store.shellTab == 'tab_choir' ||
+          (asking && store.choirTab)) {
+        _choirStands = true;
+      }
     }
-
-    final voiceAt = at(voiceTabs, _tab);
-    final choirAt = at(choirTabItems, _choirTab);
-    if (choirTabItems.isNotEmpty) _openedTabs.add(choirTabItems[choirAt].key);
-    if (!choirShown) _voiceBuilt = true;
-    final items = choirShown ? choirTabItems : voiceTabs;
-    return Scaffold(
-      backgroundColor: TC.canvas,
-      body: Stack(
-        children: [
-          if (_voiceBuilt)
-            Offstage(
-              key: const ValueKey('mode_page_voice'),
-              offstage: choirShown,
-              child: TickerMode(
-                enabled: !choirShown,
-                child: ModePage(
-                  opacity: fade,
-                  fromBelow: false,
-                  child: _voicePage(store, voiceTabs, voiceAt),
+    final onChoir = _choirStands && store.shellTab == 'tab_choir';
+    if (onChoir) {
+      _choirBuilt = true;
+      _openedPages.add(_choirPage);
+    }
+    final tabs = _tabs(store, choirStore, choir, withChoir: _choirStands);
+    final found = tabs.indexWhere((d) => d.key == store.shellTab);
+    final at = found < 0 ? 0 : found;
+    return PopScope(
+      // Android's back leaves a choir page for the choir's home before it
+      // leaves the app.
+      canPop: !onChoir || choir == null || _choirPage == ChoirPages.home,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _openChoirPage(ChoirPages.home);
+      },
+      child: Scaffold(
+        backgroundColor: TC.canvas,
+        body: ChoirAutoRefresh(
+          // Read at the start as well: the mark on the tab is news.
+          choirId: choir?.id,
+          tab: onChoir ? _choirPage : '',
+          child: Stack(
+            children: [
+              IndexedStack(
+                index: at,
+                children: [
+                  for (final d in tabs)
+                    KeyedSubtree(key: ValueKey('page_${d.key}'), child: d.body),
+                ],
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                // The bird speaks of voice training only.
+                child: Visibility(
+                  visible: !onChoir,
+                  maintainState: true,
+                  child: GuideCorner(notice: _guideNotice(store)),
                 ),
               ),
-            ),
-          if (choirShown)
-            ModePage(
-              key: const ValueKey('mode_page_choir'),
-              opacity: fade,
-              fromBelow: true,
-              child: _choirPage(store, choir, choirTabItems, choirAt),
-            ),
-        ],
+            ],
+          ),
+        ),
+        bottomNavigationBar: ShellNavBar(
+          items: tabs,
+          index: at,
+          onTap: (i) {
+            // A second tap on Koro goes back to the choir's home page.
+            if (tabs[i].key == 'tab_choir' && i == at) {
+              _openChoirPage(ChoirPages.home);
+            }
+            store.openTab(tabs[i].key);
+          },
+        ),
       ),
-      bottomNavigationBar: items.length < 2
-          ? null
-          : ShellNavBar(
-              items: items,
-              index: choirShown ? choirAt : voiceAt,
-              onTap: (i) => setState(() {
-                if (choirShown) {
-                  _choirTab = items[i].key;
-                } else {
-                  _tab = items[i].key;
-                }
-              }),
-              fade: fade,
-              keepBar: choir != null,
-            ),
     );
   }
 }

@@ -1,8 +1,12 @@
 # Resonia — Current Roadmap
 
-**2027-01-02 — SINAV-RAPOR-01 jüri raporu sayfa sayfa (`juri-rapor` dalında, main'de değil):** Tek uzun sayfa yerine bir özet ve beş bölüm sayfası (Tek ses, Ezgi,
+**2027-01-02 — SINAV-RAPOR-01 jüri raporu sayfa sayfa (main'de):** Tek uzun sayfa yerine bir özet ve beş bölüm sayfası (Tek ses, Ezgi,
 Ritim, Ses genişliği, Eser); üstteki şeritten hepsine tek dokunuş. Sorular birer birer açılır. 390×844'te hiçbir sayfa kaymaz; küçük telefon ve büyük yazıda kayabilir. Ölçüm ve cümle kuralları aynı.
 **Açık:** gerçek telefon ve gerçek sesle deneme, eğitimci, Android.
+
+**2027-01-02 — KORO-SEKME-01 koro beşinci sekme (main'de):** Ses eğitimi ve koro artık iki mod değil; tek alt çubuk var. Korosu
+ya da bekleyen isteği olan, koro davetiyle başlayan ya da koroyu açan kişi beşinci sekme "Koro"yu görür; rozet bekleyen işi sayar. Karşılamada "Koro davetim var" satırı var: önce kod, sonra hesap.
+**Açık:** gerçek telefon, gerçek davet kodu, VoiceOver, Android. Örnek koro kendi alt çubuğunu koruyor. Kamerayla okutulan QR'ın uygulamayı açması yok.
 
 **2027-01-02 — 1.0.88 (88) TestFlight'a yüklendi:** Dört sekmeli koro panosu, kadın/erkek sesi ayrımı. Telefonda 1.0.88 denemesi, VoiceOver ve Android açık; App Store
 incelemesine gönderilmedi.

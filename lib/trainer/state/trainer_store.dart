@@ -305,11 +305,18 @@ class TrainerStore extends ChangeNotifier {
   int xp = 0;
   String? lastTrainer;
 
-  /// STRAT-03: which half of the app the shell shows. 'choir' opens the
-  /// choir mode with its own bottom bar; anything else is voice training.
-  String appMode = 'voice';
+  /// The bottom bar's tab on screen. Not saved: the app opens on Today, or
+  /// on the choir for someone who came in for it ([choirFirst]).
+  String shellTab = 'tab_today';
 
-  /// The choir the choir mode last showed (a choir id), if any.
+  /// A choir or a request to join one was there last time (KORO-SEKME-01):
+  /// the Koro tab stands from the first frame, before the server answers.
+  bool choirTab = false;
+
+  /// Came in through a choir invite and has not set up voice training yet.
+  bool get choirFirst => answers['choirFirst'] == true;
+
+  /// The choir the Koro tab last showed (a choir id), if any.
   String? choirModeId;
 
   /// Choir part the learner picked (VoicePart.name), null = not chosen.
@@ -843,12 +850,11 @@ class TrainerStore extends ChangeNotifier {
   Future<void>? _pending;
   bool _dirty = false;
 
-  /// Voice training ('voice') or the choir ('choir'): only ever the
-  /// person's own choice, never a date's.
-  void openMode(String mode) {
-    if (appMode == mode) return;
-    appMode = mode;
-    save();
+  /// Shows one tab of the bottom bar, also from a page over the shell.
+  void openTab(String key) {
+    if (shellTab == key) return;
+    shellTab = key;
+    notifyListeners();
   }
 
   /// Serialised, coalesced writes so rapid answers never interleave.
@@ -942,7 +948,8 @@ class TrainerStore extends ChangeNotifier {
     days.clear();
     xp = 0;
     lastTrainer = null;
-    appMode = 'voice';
+    shellTab = 'tab_today';
+    choirTab = false;
     choirModeId = null;
     voicePart = null;
     seenTrainerSheets.clear();
@@ -1555,7 +1562,7 @@ class TrainerStore extends ChangeNotifier {
     },
     'xp': xp,
     'lastTrainer': lastTrainer,
-    'appMode': appMode,
+    'choirTab': choirTab,
     'choirModeId': choirModeId,
     'voicePart': voicePart,
     'seenSheets': seenTrainerSheets.toList(),
@@ -1715,7 +1722,8 @@ class TrainerStore extends ChangeNotifier {
     });
     xp = get<int>(doc, 'xp') ?? 0;
     lastTrainer = get<String>(doc, 'lastTrainer');
-    appMode = get<String>(doc, 'appMode') == 'choir' ? 'choir' : 'voice';
+    choirTab = get<bool>(doc, 'choirTab') ?? false;
+    shellTab = choirFirst ? 'tab_choir' : 'tab_today';
     choirModeId = get<String>(doc, 'choirModeId');
     voicePart =
         VoicePart.values.asNameMap().containsKey(get<String>(doc, 'voicePart'))

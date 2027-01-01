@@ -49,6 +49,7 @@ import '../domain/kept_takes.dart';
 import '../audio/trainer_audio.dart';
 import '../../domain/lang.dart';
 import '../home/home_shell.dart';
+import '../home/voice_start.dart';
 import '../onboarding/onboarding_flow.dart';
 import '../state/trainer_store.dart';
 import 'reminder_context.dart';
@@ -522,16 +523,13 @@ class _TrainerAppState extends State<TrainerApp> with WidgetsBindingObserver {
   }
 
   void _onboardingFinished(ObExit exit) {
+    // Through the choir: the questions are still to come.
+    if (exit == ObExit.choir) return;
     _research.onboardingFinished(_store);
     if (exit == ObExit.home) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final nav = _navigator.currentState;
-      if (nav == null) return;
-      if (exit == ObExit.placement) {
-        beginPlacement(_store, nav);
-      } else {
-        beginTodayRoute(_store, nav);
-      }
+      if (nav != null) startAfterSetup(_store, nav, exit);
     });
   }
 

@@ -22,6 +22,7 @@ import 'package:resonia/domain/audio/capture_quality.dart';
 import 'package:resonia/trainer/app/scope.dart';
 import 'package:resonia/trainer/audio/trainer_audio.dart';
 import 'package:resonia/trainer/home/home_shell.dart';
+import 'package:resonia/trainer/onboarding/onboarding_flow.dart';
 import 'package:resonia/trainer/state/trainer_store.dart';
 import 'package:resonia/trainer/ui/kit.dart';
 
@@ -62,7 +63,7 @@ void main() {
       await none.load();
       trainer = TrainerStore(MemoryTrainerPersistence());
       await trainer.load();
-      trainer.appMode = 'choir';
+      trainer.shellTab = 'tab_choir';
     });
 
     final boundary = GlobalKey();
@@ -412,7 +413,7 @@ void main() {
         },
       );
     }
-    trainer.appMode = 'voice';
+    trainer.shellTab = 'tab_today';
     // Today to its end: the choir under the day's own steps.
     for (final (name, look, size, scale) in [
       ('acik', TrainerBrightness.light, const Size(390, 844), 1.0),
@@ -449,24 +450,65 @@ void main() {
         },
       );
     }
-    await show(
-      'gecis_ses',
-      ece,
-      backend: as('ece'),
-      then: () async {
-        for (final (mode, name) in [('choir', 'koroya'), ('voice', 'sese')]) {
-          trainer.openMode(mode);
-          await tester.pump();
-          for (final ms in [60, 70, 40, 60]) {
-            await tester.pump(Duration(milliseconds: ms));
-            await shot('gecis_$name');
+    trainer.shellTab = 'tab_choir';
+    // One level under the choir's home: the bar stays, the way back is named.
+    for (final (name, user, store, pages) in [
+      ('korist', 'ece', ece, ['work', 'calendar', 'exercises']),
+      ('sef', 'sef', sef, ['work', 'members']),
+    ]) {
+      for (final page in pages) {
+        await show(
+          '${name}_${page}_oncesi',
+          store,
+          backend: as(user),
+          then: () async {
+            await tap('choir_tab_$page');
+            await shot('${name}_$page');
+          },
+        );
+      }
+    }
+    // The welcome and the invite door behind it, then Today without a plan.
+    for (final (name, look, size) in [
+      ('acik', TrainerBrightness.light, const Size(390, 844)),
+      ('koyu', TrainerBrightness.dark, const Size(390, 844)),
+      ('kucuk', TrainerBrightness.light, const Size(320, 568)),
+    ]) {
+      await show(
+        'karsilama_$name',
+        none,
+        backend: out(),
+        size: size,
+        brightness: look,
+        home: OnboardingFlow(onFinished: (_) {}),
+        then: () async {
+          await tap('ob_lets_go');
+          for (var i = 0; i < 4; i++) {
+            await settle();
           }
-          await settle();
-          await shot('gecis_${name}_son');
-        }
-      },
-    );
-    trainer.appMode = 'choir';
+          await shot('karsilama_${name}_giris');
+          await tap('ob_choir');
+          await shot('karsilama_${name}_davet');
+          await tester.enterText(
+            find.byKey(const Key('join_code')),
+            'ABCD2345',
+          );
+          await tap('join_find');
+          await shot('karsilama_${name}_hesap');
+        },
+      );
+      trainer.answers['choirFirst'] = true;
+      trainer.shellTab = 'tab_today';
+      await show(
+        'bugun_plansiz_$name',
+        none,
+        backend: as('deniz'),
+        size: size,
+        brightness: look,
+      );
+      trainer.answers.remove('choirFirst');
+      trainer.shellTab = 'tab_choir';
+    }
     // The last read failed.
     await tester.runAsync(() async {
       lab.remotes['ece']!.beforePull = () async =>

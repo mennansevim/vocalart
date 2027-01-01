@@ -312,8 +312,8 @@ void main() {
     // Nothing measured during onboarding.
     expect(store.koroRange, isNull);
     expect(store.part, isNull);
-    // The voice/choir switch moved to Settings: Today opens without it.
-    expect(find.byKey(const Key('mode_choir')), findsNothing);
+    // No choir yet: no Koro tab, whatever the goal is.
+    expect(find.byKey(const Key('tab_choir')), findsNothing);
     expect(find.byKey(const Key('route_breath')), findsOneWidget);
     expect(find.byKey(const Key('route_lesson')), findsOneWidget);
     expect(find.byKey(const Key('route_voice')), findsOneWidget);
@@ -434,11 +434,9 @@ void main() {
     await tester.tap(find.text('Ana sayfaya git'));
     await settle(tester);
     expect(store.inChoir, isFalse);
-    // STRAT-03: the mode switch is there for everyone, but the app opens in
-    // voice training and the bottom bar has no choir tab.
-    expect(store.appMode, 'voice');
-    expect(find.byKey(const Key('tab_koro')), findsNothing);
-    expect(find.byKey(const Key('choir_tab_home')), findsNothing);
+    // The app opens on Today and the bottom bar has no choir tab.
+    expect(store.shellTab, 'tab_today');
+    expect(find.byKey(const Key('tab_choir')), findsNothing);
     expect(find.byKey(const Key('route_voice')), findsNothing);
   });
 
@@ -565,8 +563,8 @@ void main() {
     expect(find.byKey(const Key('route_pending')), findsNothing);
     // Active before, but they answered the old reminder step.
     expect(find.byKey(const Key('reminder_nudge')), findsNothing);
-    // The voice/choir switch moved to Settings: Today opens without it.
-    expect(find.byKey(const Key('mode_choir')), findsNothing);
+    // No choir yet: no Koro tab, whatever the goal is.
+    expect(find.byKey(const Key('tab_choir')), findsNothing);
   });
 
   testWidgets('a run saved on the old focus step resumes at the goal and '

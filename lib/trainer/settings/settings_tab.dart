@@ -271,10 +271,23 @@ class _SettingsList extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _ProfileCard(store: store),
-                // The voice/choir switch moved here from the top of Today.
-                if (ChoirScope.maybeOf(context) != null) ...[
-                  _Caption(tr('Uygulama modu', 'App mode')),
-                  _ModeSwitch(store: store),
+                // Without a choir there is no Koro tab; this is its door.
+                if (ChoirScope.maybeOf(context) != null && !store.choirTab) ...[
+                  _Caption(tr('Koro', 'Choir')),
+                  _Group([
+                    _Item(
+                      key: const Key('settings_choir'),
+                      icon: Ic.users,
+                      title: tr(
+                        'Koroya katıl ya da koro kur',
+                        'Join or set up a choir',
+                      ),
+                      onTap: () {
+                        store.openTab('tab_choir');
+                        Navigator.of(context).popUntil((r) => r.isFirst);
+                      },
+                    ),
+                  ]),
                 ],
                 _Caption(tr('Sesin', 'Your voice')),
                 _Group([
@@ -1204,84 +1217,6 @@ class _Toggle extends StatelessWidget {
   );
 }
 
-/// "Ses eğitimi / Koro": which app the learner is in. Switching goes
-/// straight back to the switched home.
-class _ModeSwitch extends StatelessWidget {
-  const _ModeSwitch({required this.store});
-  final TrainerStore store;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget segment(String mode, String label, IconData icon) {
-      final on = (mode == 'choir') == (store.appMode == 'choir');
-      void pick() {
-        store.openMode(mode);
-        Navigator.of(context).maybePop();
-      }
-
-      return Expanded(
-        child: Semantics(
-          selected: on,
-          button: true,
-          label: label,
-          excludeSemantics: true,
-          // A screen reader activates the node itself: excludeSemantics drops
-          // the inner tap (dogfood 2026-12-07).
-          onTap: pick,
-          child: Material(
-            color: on ? TC.sun : TC.card,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: on ? TC.sun : TC.line),
-            ),
-            child: InkWell(
-              key: Key('mode_$mode'),
-              borderRadius: BorderRadius.circular(14),
-              onTap: () {
-                tapHaptic(context);
-                pick();
-              },
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(icon, size: 18, color: on ? TC.onSun : TC.muted),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          label,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: on ? TC.onSun : TC.ink,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Row(
-      key: const Key('settings_mode'),
-      children: [
-        segment('voice', tr('Ses eğitimi', 'Voice training'), Ic.mic),
-        const SizedBox(width: 10),
-        segment('choir', tr('Koro', 'Choir'), Ic.users),
-      ],
-    );
-  }
-}
-
-/// The learner at a glance: initial, name and their voice in one line.
 class _ProfileCard extends StatelessWidget {
   const _ProfileCard({required this.store});
   final TrainerStore store;

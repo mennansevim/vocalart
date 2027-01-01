@@ -128,10 +128,10 @@ void main() {
       await tapKey(tester, tab);
       expectEnglish(await wordingWithScroll(tester), tab);
     }
-    // The choir mode (STRAT-03): its own page, in English too.
-    expect(find.byKey(const Key('mode_choir')), findsNothing);
+    // The way into the choir, in English too.
+    expect(find.byKey(const Key('tab_choir')), findsNothing);
     await tapKey(tester, 'tab_today');
-    // The switch lives in Settings (behind the profile button, at the top).
+    // Its door lives in Settings (behind the profile button, at the top).
     // HOME-DECK-01: Today also holds a horizontal deck; scroll the page.
     tester
         .stateList<ScrollableState>(find.byType(Scrollable))
@@ -143,10 +143,10 @@ void main() {
       find.byKey(const Key('open_settings')).hitTestable().first,
     );
     await settle(tester);
-    await tapKey(tester, 'mode_choir');
-    expectEnglish(await wordingWithScroll(tester), 'choir mode');
+    await tapKey(tester, 'settings_choir');
+    expectEnglish(await wordingWithScroll(tester), 'choir tab');
     expect(find.text('Take your place'), findsOneWidget);
-    await tapKey(tester, 'mode_voice');
+    await tapKey(tester, 'tab_today');
     // Settings sits behind the profile button at the top of the tab.
     tester
         .state<ScrollableState>(find.byType(Scrollable).last)

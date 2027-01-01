@@ -152,10 +152,19 @@ class ChoirScope extends InheritedNotifier<ChoirStore> {
 /// rather than pushed: it has no back arrow, and actions that would close
 /// the page (leaving or deleting a choir) leave it in place instead.
 class ChoirTabFrame extends InheritedWidget {
-  const ChoirTabFrame({super.key, this.onPickChoir, required super.child});
+  const ChoirTabFrame({
+    super.key,
+    this.onPickChoir,
+    this.onOpenPage,
+    required super.child,
+  });
 
   /// Opens the choir picker; the choir's name on its home page calls it.
   final VoidCallback? onPickChoir;
+
+  /// Opens another page of the choir by its key; null where the choir has a
+  /// bottom bar of its own (the sample choir).
+  final ValueChanged<String>? onOpenPage;
 
   static bool of(BuildContext context) =>
       context.getInheritedWidgetOfExactType<ChoirTabFrame>() != null;
@@ -163,9 +172,13 @@ class ChoirTabFrame extends InheritedWidget {
   static VoidCallback? pickerOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<ChoirTabFrame>()?.onPickChoir;
 
+  static ValueChanged<String>? openerOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ChoirTabFrame>()?.onOpenPage;
+
   @override
   bool updateShouldNotify(ChoirTabFrame oldWidget) =>
-      onPickChoir != oldWidget.onPickChoir;
+      onPickChoir != oldWidget.onPickChoir ||
+      onOpenPage != oldWidget.onOpenPage;
 }
 
 /// A pushed choir screen: a back arrow with where you are, a large title,

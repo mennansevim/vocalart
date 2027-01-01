@@ -1132,8 +1132,7 @@ class CT {
     '"Ready" is the singer\'s own word, not a measurement.',
   );
 
-  // Choir mode (STRAT-03 Faz 1): its own bottom bar and home.
-  String get modeVoice => _('Ses eğitimi', 'Voice training');
+  // The choir's pages (STRAT-03 Faz 1)
   String get tabHome => _('Koro', 'Choir');
   String get tabWork => _('Ödevler', 'Assignments');
   String get tabCalendar => _('Takvim', 'Calendar');

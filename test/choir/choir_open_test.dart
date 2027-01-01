@@ -50,7 +50,7 @@ void main() {
     await settle(tester);
   }
 
-  /// [user]'s phone in choir mode, the choir not read onto it yet.
+  /// [user]'s phone on the Koro tab, the choir not read onto it yet.
   Future<ChoirStore> phone(
     WidgetTester tester,
     String user, {
@@ -66,7 +66,7 @@ void main() {
       lab.remotes[user]!.beforePull = beforePull;
       trainer = TrainerStore(MemoryTrainerPersistence());
       await trainer.load();
-      trainer.appMode = 'choir';
+      trainer.shellTab = 'tab_choir';
     });
     final online = OnlineChoirController(as(user), now: () => lab.server.now)
       ..start();
@@ -119,7 +119,7 @@ void main() {
     await tester.runAsync(() => as('sef').decideJoin(request, approve: true));
     await tap(tester, key('online_waiting_check'));
     expect(find.byType(OnlineChoirScreen), findsNothing);
-    expect(key('choir_tab_home'), findsOneWidget);
+    expect(key('choir_doors'), findsOneWidget);
     expect(find.byType(NextWorkCard), findsOneWidget);
   });
 
@@ -132,12 +132,12 @@ void main() {
       beforePull: () async =>
           throw const ChoirBackendException(BackendProblem.offline),
     );
-    expect(key('choir_tab_home'), findsNothing);
+    expect(key('choir_doors'), findsNothing);
     expect(key('online_choir_${lab.choirId}'), findsOneWidget);
 
     lab.remotes['ece']!.beforePull = null;
     await tap(tester, key('online_choir_${lab.choirId}'));
-    expect(key('choir_tab_home'), findsOneWidget);
+    expect(key('choir_doors'), findsOneWidget);
     expect(find.byType(OnlineChoirScreen), findsNothing);
   });
 
@@ -145,7 +145,7 @@ void main() {
     tester,
   ) async {
     await phone(tester, 'ece');
-    expect(key('choir_tab_home'), findsOneWidget);
+    expect(key('choir_doors'), findsOneWidget);
     await tap(tester, key('choir_members'));
     expect(find.byType(OnlineChoirScreen), findsOneWidget);
     // Both are on the home page she came from.
@@ -173,7 +173,7 @@ void main() {
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await settle(tester);
     await tap(tester, key('online_choir_${lab.choirId}'));
-    expect(key('choir_tab_home'), findsOneWidget);
+    expect(key('choir_doors'), findsOneWidget);
     expect(key('choir_tab_members'), findsOneWidget);
     expect(key('choir_members'), findsNothing);
   });
