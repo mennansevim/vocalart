@@ -2,15 +2,16 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../app/theme/resonia_theme.dart';
 import '../../trainer/ui/kit.dart';
+import '../data/choir_store.dart';
+import '../domain/assignment.dart';
 import '../domain/choir.dart';
 import '../domain/choir_board.dart';
 import '../domain/choir_identity.dart';
 import '../domain/event.dart';
 import '../domain/league.dart';
-import '../domain/singer_profile.dart';
 import 'assignment_screen.dart';
-import 'birthdays_screen.dart';
 import 'choir_faces.dart';
 import 'choir_home_cards.dart';
 import 'choir_mode.dart' show ChoirListenTab;
@@ -19,15 +20,88 @@ import 'choir_text.dart';
 import 'events_screen.dart';
 import 'home_text.dart';
 import 'identity_text.dart';
-import 'piece_fit_screen.dart';
 import 'range_lines.dart';
 import 'singer_face.dart';
 import 'singer_screen.dart';
 
-/// The whole choir on one page (KORO-KIMLIK-01): how many and how old, what
-/// is next, what deserves a look, the parts side by side, homework and
-/// works, then the detail. Every figure says how many people it comes from,
-/// and every line opens the page it is about.
+/// What the board knows of the choir's days: what is next, who answered,
+/// which homework is open. Read by the board and by the pages behind it.
+class ChoirNow {
+  ChoirNow(ChoirStore store, this.choirId)
+    : now = store.now,
+      online = store.isOnline(choirId),
+      members = store.singersOf(choirId) {
+    final ahead = [
+      for (final e in store.eventsOf(choirId))
+        if (e.isUpcoming(now)) e,
+    ];
+    next = ahead.firstOrNull;
+    concert = ahead
+        .where((e) => e.kind == EventKind.concert && e != next)
+        .firstOrNull;
+    EventTurnout? answers(ChoirEvent? e) =>
+        e == null || !online || members.isEmpty
+        ? null
+        : EventTurnout(e, members, store.rsvpsOf(e));
+    turnout = answers(next);
+    // Months ahead "nobody answered" is not news; the first answer is.
+    forConcert = switch (answers(concert)) {
+      final t? when t.all.silent < t.all.total => t,
+      _ => null,
+    };
+
+    final given = store.assignmentsOf(choirId);
+    final takes = [
+      for (final s in store.submissions)
+        if (s.choirId == choirId) s,
+    ];
+    homework = [
+      for (final a in <Assignment>[
+        for (final a in given)
+          if (!a.isClosed && !a.isLate(now)) a,
+        for (final a in given.reversed)
+          if (!a.isClosed && a.isLate(now)) a,
+      ])
+        HomeworkState(a, members, takes, store.readyMarks),
+    ];
+    quiet = online
+        ? quietSingers(
+            singers: members,
+            assignments: given,
+            takes: takes,
+            marks: store.readyMarks,
+            now: now,
+          )
+        : const [];
+    practice = {
+      if (store.leagueOf(choirId)?.enabled ?? false)
+        for (final s in partLeague(
+          weeks: store.visibleWeeks(choirId),
+          members: store.members,
+          weekStart: weekStartOf(now),
+        ))
+          s.part: (days: s.averageDays, reporters: s.reporters),
+    };
+  }
+  final String choirId;
+  final DateTime now;
+
+  /// Answers and takes reach the conductor only from an online choir.
+  final bool online;
+  final List<ChoirMember> members;
+  late final ChoirEvent? next, concert;
+  late final EventTurnout? turnout, forConcert;
+
+  /// Every open assignment, the one due next first, late ones last.
+  late final List<HomeworkState> homework;
+  late final List<ChoirMember> quiet;
+  late final Map<ChoirPart, ({double days, int reporters})> practice;
+}
+
+/// The choir at a glance (KORO-KIMLIK-01, KORO-PANO-SADE-01). A part is
+/// picked under the faces, and the figures below answer for that part in
+/// place: no page is opened to compare them. Then what is next and what
+/// deserves a look.
 class ChoirBoard extends StatefulWidget {
   const ChoirBoard({
     super.key,
@@ -35,10 +109,9 @@ class ChoirBoard extends StatefulWidget {
     required this.identity,
     required this.requests,
     required this.push,
-    required this.pushNotes,
     required this.onRequests,
     required this.onSingers,
-    required this.onWorks,
+    required this.onVoices,
     required this.birthdayLine,
   });
   final Choir choir;
@@ -46,8 +119,8 @@ class ChoirBoard extends StatefulWidget {
 
   /// People waiting to be let in.
   final int requests;
-  final Future<void> Function(Widget) push, pushNotes;
-  final VoidCallback onRequests, onSingers, onWorks;
+  final Future<void> Function(Widget) push;
+  final VoidCallback onRequests, onSingers, onVoices;
   final String Function(RosterSinger, int days) birthdayLine;
 
   @override
@@ -55,11 +128,11 @@ class ChoirBoard extends StatefulWidget {
 }
 
 class _ChoirBoardState extends State<ChoirBoard> {
-  var _allConcerns = false, _allFlexible = false;
+  var _allConcerns = false;
+  static const _shown = 3;
 
-  /// Large parts shown whole.
-  final _open = <ChoirPart?>{};
-  static const _shown = 4;
+  /// The part the figures are about; null is the whole choir.
+  ChoirPart? _picked;
 
   @override
   Widget build(BuildContext context) {
@@ -68,59 +141,12 @@ class _ChoirBoardState extends State<ChoirBoard> {
     final c = widget.identity;
     final id = widget.choir.id;
     final push = widget.push;
-    final now = store.now;
-    final total = c.singers.length;
-    // Answers and takes reach the conductor only from an online choir.
-    final online = store.isOnline(id);
-    final members = store.singersOf(id);
-
-    final ahead = [
-      for (final e in store.eventsOf(id))
-        if (e.isUpcoming(now)) e,
-    ];
-    final next = ahead.firstOrNull;
-    final concert = ahead
-        .where((e) => e.kind == EventKind.concert && e != next)
-        .firstOrNull;
-    EventTurnout? answers(ChoirEvent? e) =>
-        e == null || !online || members.isEmpty
-        ? null
-        : EventTurnout(e, members, store.rsvpsOf(e));
-    final turnout = answers(next);
-    // Months ahead "nobody answered" is not news; the first answer is.
-    final forConcert = switch (answers(concert)) {
-      final t? when t.all.silent < t.all.total => t,
-      _ => null,
-    };
-
-    final given = store.assignmentsOf(id);
-    final takes = [
-      for (final s in store.submissions)
-        if (s.choirId == id) s,
-    ];
-    final open = [
-      for (final a in given)
-        if (!a.isClosed && !a.isLate(now)) a,
-      for (final a in given.reversed)
-        if (!a.isClosed && a.isLate(now)) a,
-    ];
-    final homework = [
-      for (final a in open.take(3))
-        HomeworkState(a, members, takes, store.readyMarks),
-    ];
-    final quiet = online
-        ? quietSingers(
-            singers: members,
-            assignments: given,
-            takes: takes,
-            marks: store.readyMarks,
-            now: now,
-          )
-        : const <ChoirMember>[];
+    final now = ChoirNow(store, id);
     final queue = store.reviewQueue(id).length;
-    final soon = c.birthdays();
+    // The last singer of a part may leave while it is picked.
+    final part = c.parts.containsKey(_picked) ? _picked : null;
 
-    if (total == 0) {
+    if (c.singers.isEmpty) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -137,29 +163,25 @@ class _ChoirBoardState extends State<ChoirBoard> {
       padding: const EdgeInsets.only(top: 26),
       child: HomeSection(title),
     );
-    Widget helper(String words) => Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Text(words, style: TT.small),
-    );
 
     final concerns = <(Widget, String, String, VoidCallback?)>[
-      if (turnout != null)
+      if ((now.next, now.turnout) case (final next?, final turnout?))
         for (final (part, left) in turnout.thin({
           for (final p in c.parts.keys)
             p: c.singers.where((s) => s.offApp && s.part == p).length,
         }))
           (
             PartMark(part),
-            text.thinTurnout(next!.title, part, left),
+            text.thinTurnout(next.title, part, left),
             text.thinTurnoutWhy,
             () => push(EventScreen(eventId: next.id)),
           ),
-      if (quiet.isNotEmpty)
+      if (now.quiet.isNotEmpty)
         (
           const HomeIcon(Ic.micOff),
-          text.quiet(quiet.length),
-          _names([for (final m in quiet) m.displayName], most: 6),
-          _goTo([for (final m in quiet) m.userId]),
+          text.quiet(now.quiet.length),
+          shortNames([for (final m in now.quiet) m.displayName], most: 6),
+          _goTo([for (final m in now.quiet) m.userId]),
         ),
       for (final x in c.concerns)
         (
@@ -173,77 +195,55 @@ class _ChoirBoardState extends State<ChoirBoard> {
         ? concerns
         : concerns.take(_shown).toList();
 
+    final offApp = c.singers
+        .where((s) => s.offApp && (part == null || s.part == part))
+        .length;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppCard(
-          padding: const EdgeInsets.fromLTRB(14, 18, 14, 4),
+          padding: const EdgeInsets.fromLTRB(14, 18, 14, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ChoirFaces(
                 singers: c.singers,
                 choirId: id,
+                lit: part,
                 onSinger: (s) => _goTo([s.id])(),
               ),
-              const SizedBox(height: 18),
-              _Figures([
-                for (final part in c.parts.values)
-                  _Figure(
-                    key: Key('balance_${part.part.name}'),
-                    value: '${part.count}',
-                    label: text.partName(part.part),
-                    dot: partColors(part.part).fill,
-                  ),
-                if (c.withoutPart.isNotEmpty)
-                  _Figure(
-                    value: '${c.withoutPart.length}',
-                    label: text.gapPart,
-                    dot: partColors(null).fill,
-                  ),
-              ]),
-              Divider(height: 1, color: TC.line),
-              _Figures([
-                _Figure(
-                  key: const Key('fact_age'),
-                  value: c.averageAge == null
-                      ? '–'
-                      : text.decimal(c.averageAge!),
-                  label: text.averageAge,
-                  note: c.ages.isEmpty || c.ages.length == total
-                      ? null
-                      : text.ageFrom(c.ages.length, total),
-                ),
-                _Figure(
-                  key: const Key('fact_ranges'),
-                  value: text.outOf(c.rangesKnown, total),
-                  label: text.rangesKnown,
-                ),
-              ]),
+              const SizedBox(height: 14),
+              _PartPicker(
+                parts: c.parts.values.toList(),
+                total: c.singers.length,
+                selected: part,
+                onPick: (p) => setState(() => _picked = p),
+              ),
             ],
           ),
         ),
+        const SizedBox(height: 10),
+        _Tiles(_tiles(context, c, now, part)),
+        if (offApp > 0 &&
+            now.online &&
+            (now.turnout != null || now.homework.isNotEmpty))
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(text.offAppNotCounted(offApp), style: TT.small),
+          ),
 
         section(text.comingUp),
         RowGroup(
           children: [
-            if (next == null)
+            if (now.next case final next?)
+              _event(context, next)
+            else
               GroupRow(
                 key: const Key('board_no_event'),
                 leading: const HomeIcon(Ic.calendarDays),
                 title: text.noEventAhead,
                 onTap: () => push(EventsScreen(choirId: id)),
-              )
-            else
-              _event(context, next, turnout),
-            if (concert != null) _event(context, concert, forConcert),
-            for (final (s, days) in soon.take(2))
-              GroupRow(
-                key: Key('board_birthday_${s.id}'),
-                leading: SingerFace(s, choirId: id),
-                title: s.name,
-                subtitle: '${text.birthday}: ${widget.birthdayLine(s, days)}',
-                onTap: () => push(SingerScreen(choirId: id, singerId: s.id)),
               ),
             if (queue > 0)
               GroupRow(
@@ -253,6 +253,16 @@ class _ChoirBoardState extends State<ChoirBoard> {
                 onTap: () => push(ChoirListenTab(choirId: id)),
               ),
             if (widget.requests > 0) _requests(text),
+            // The nearest one; the singers' section lists the next ones.
+            if (c.birthdays().firstOrNull case (final s, final days)?)
+              GroupRow(
+                key: Key('board_birthday_${s.id}'),
+                leading: SingerFace(s, choirId: id),
+                title: s.name,
+                subtitle: '${text.birthday}: ${widget.birthdayLine(s, days)}',
+                onTap: () => push(SingerScreen(choirId: id, singerId: s.id)),
+              ),
+            if (now.concert case final concert?) _event(context, concert),
           ],
         ),
 
@@ -279,39 +289,136 @@ class _ChoirBoardState extends State<ChoirBoard> {
               onTap: () => setState(() => _allConcerns = true),
             ),
         ],
-
-        ..._parts(context, c, turnout, homework.firstOrNull, online, section),
-
-        section(text.rosterTab),
-        _everyone(context, c),
-
-        if (homework.isNotEmpty) ...[
-          section(text.homework),
-          RowGroup(
-            children: [for (final h in homework) _homework(context, h, online)],
-          ),
-          if (open.length > homework.length)
-            helper(text.moreHomework(open.length - homework.length)),
-        ],
-
-        section(text.fitTab),
-        PieceFitList(choirId: id, most: 3),
-        if (store.workRepo.of(id).length > 3)
-          TextLink(
-            text.allWorks(store.workRepo.of(id).length),
-            key: const Key('board_works'),
-            onTap: widget.onWorks,
-          ),
-
-        ..._ranges(context, c, section, helper),
-        ..._people(context, c, members, section),
-        ..._ages(context, c, section, helper),
-        ..._strengths(context, c, section, helper),
-        ..._gaps(context, c, section),
-        const SizedBox(height: 22),
-        Text(text.notesStay, style: TT.small, textAlign: TextAlign.center),
       ],
     );
+  }
+
+  /// The figures of [part], or of everyone. What is not known is a dash.
+  List<Widget> _tiles(
+    BuildContext context,
+    ChoirIdentity c,
+    ChoirNow now,
+    ChoirPart? part,
+  ) {
+    final text = CT.of(context);
+    final summary = c.parts[part];
+    final color = part == null ? TC.primary : partColors(part).fill;
+    final track = part == null ? TC.primarySoft : partColors(part).soft;
+    Widget bar(double value) => ExcludeSemantics(
+      child: ProgressBar(value: value, color: color, track: track),
+    );
+
+    Widget turnoutTile(EventTurnout t) {
+      final who = part == null ? t.all : t.part(part);
+      return _Tile(
+        key: const Key('tile_turnout'),
+        label: text.sayComing(t.event.kind),
+        value: who.total == 0 ? '–' : text.outOf(who.coming, who.total),
+        below: who.total == 0 ? null : _TurnoutLine(who, color: color),
+        onTap: () => widget.push(EventScreen(eventId: t.event.id)),
+      );
+    }
+
+    Widget homeworkTile(HomeworkState h) {
+      final asked = [
+        for (final m in h.asked)
+          if (part == null || m.part == part) m,
+      ];
+      final waiting = [
+        for (final m in asked)
+          if (!h.isDone(m)) m.displayName,
+      ];
+      final done = asked.length - waiting.length;
+      final a = h.assignment;
+      final due = a.dueAt == null
+          ? text.noDue
+          : text.dueLabel(now.now, a.dueAt!);
+      final given = part == null || a.includes(part);
+      return _Tile(
+        key: const Key('tile_homework'),
+        label: now.online ? text.sentHomework : text.nextAssignment,
+        // Takes reach the conductor only online; without them the date counts.
+        value: !now.online
+            ? due
+            : asked.isEmpty
+            ? '–'
+            : text.outOf(done, asked.length),
+        bar: !now.online || asked.isEmpty ? null : bar(done / asked.length),
+        note: [
+          now.online ? '${a.title}, $due' : a.title,
+          if (!given)
+            text.notForPart
+          else if (now.online) ...[
+            if (part == null && h.ready > 0) text.saidReady(h.ready),
+            // Names while they still help; "everyone" needs no list.
+            if (waiting.isNotEmpty && waiting.length < asked.length)
+              text.stillWaiting(shortNames(waiting, most: 2)),
+          ],
+        ].join('\n'),
+        onTap: () => widget.push(AssignmentScreen(assignmentId: a.id)),
+      );
+    }
+
+    Widget practiceTile() {
+      final who = [
+        for (final e in now.practice.entries)
+          if (part == null || e.key == part) e.value,
+      ];
+      final n = who.fold(0, (sum, p) => sum + p.reporters);
+      final days = n == 0
+          ? null
+          : who.fold(0.0, (sum, p) => sum + p.days * p.reporters) / n;
+      return _Tile(
+        key: const Key('tile_practice'),
+        label: text.practiceDays,
+        value: days == null ? '–' : text.decimal(days),
+        bar: days == null ? null : bar(days / 7),
+        note: text.whoShared(n),
+      );
+    }
+
+    final people = summary?.count ?? c.singers.length;
+    final flexible = c.flexible.length;
+    final ages = [...?summary?.ages];
+    if (part == null) ages.addAll(c.ages);
+    return [
+      if (now.turnout case final t?) turnoutTile(t),
+      if (now.homework.firstOrNull case final h?) homeworkTile(h),
+      if (now.practice.isNotEmpty) practiceTile(),
+      if (part == null || summary == null)
+        _Tile(
+          key: const Key('tile_range'),
+          label: text.rangeKnown,
+          value: text.outOf(c.rangesKnown, people),
+          bar: bar(c.rangesKnown / people),
+          note: flexible == 0 ? null : text.flexibleCount(flexible),
+          onTap: widget.onVoices,
+        )
+      else
+        _Tile(
+          key: const Key('tile_range'),
+          label: text.vocalRange,
+          value: switch (summary.anyone) {
+            final a? => text.span(a.$1, a.$2),
+            null => '–',
+          },
+          bar: RangeLine(
+            colors: partColors(part),
+            band: (part.voice.low, part.voice.high),
+            faint: summary.anyone,
+            solid: summary.everyone,
+            height: 16,
+          ),
+          note: [
+            if (summary.everyone case final e?)
+              text.spanEveryone(text.span(e.$1, e.$2)),
+            if (summary.spans.length < people)
+              text.knownOf(summary.spans.length, people),
+          ].join(' · '),
+          onTap: widget.onVoices,
+        ),
+      _AgeTile(ages: ages..sort(), people: people, color: color),
+    ];
   }
 
   /// One singer's own page, or the list when it is about several.
@@ -339,7 +446,7 @@ class _ChoirBoardState extends State<ChoirBoard> {
     onTap: widget.onRequests,
   );
 
-  Widget _event(BuildContext context, ChoirEvent e, EventTurnout? turnout) {
+  Widget _event(BuildContext context, ChoirEvent e) {
     final store = ChoirScope.of(context).store;
     final text = CT.of(context);
     final m = MaterialLocalizations.of(context);
@@ -351,549 +458,315 @@ class _ChoirBoardState extends State<ChoirBoard> {
       m.formatTimeOfDay(TimeOfDay.fromDateTime(local)),
     );
     final away = text.eventIn(store.now, e.startsAt);
-    final all = turnout?.all;
-    return _BoardRow(
+    return GroupRow(
       key: Key('board_event_${e.id}'),
       leading: HomeIcon(
         e.kind == EventKind.concert ? Ic.music2 : Ic.calendarDays,
       ),
       title: e.title,
+      titleMaxLines: null,
       // "Yarın 19.30" already says how far it is.
       subtitle: when.startsWith(away) ? when : '$when · $away',
+      subtitleMaxLines: null,
       onTap: () => widget.push(EventScreen(eventId: e.id)),
-      below: all == null ? null : _TurnoutLine(all),
     );
-  }
-
-  Widget _homework(BuildContext context, HomeworkState h, bool online) {
-    final store = ChoirScope.of(context).store;
-    final text = CT.of(context);
-    final a = h.assignment;
-    final waiting = h.waiting;
-    return _BoardRow(
-      key: Key('board_homework_${a.id}'),
-      title: a.title,
-      subtitle: a.dueAt == null
-          ? text.noDue
-          : text.dueLabel(store.now, a.dueAt!),
-      onTap: () => widget.push(AssignmentScreen(assignmentId: a.id)),
-      below: !online || h.asked.isEmpty
-          ? null
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ExcludeSemantics(
-                  child: ProgressBar(
-                    value: h.done / h.asked.length,
-                    color: TC.primary,
-                    track: TC.primarySoft,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  [
-                    [
-                      text.homeworkDone(h.done, h.asked.length),
-                      if (h.ready > 0) text.saidReady(h.ready),
-                    ].join(' · '),
-                    // Names while they still help; "everyone" needs no list.
-                    if (waiting.isNotEmpty && waiting.length < h.asked.length)
-                      text.stillWaiting(
-                        _names([
-                          for (final m in waiting) m.displayName,
-                        ], most: 4),
-                      ),
-                  ].join('\n'),
-                  style: TT.small,
-                ),
-              ],
-            ),
-    );
-  }
-
-  List<Widget> _parts(
-    BuildContext context,
-    ChoirIdentity c,
-    EventTurnout? turnout,
-    HomeworkState? homework,
-    bool online,
-    Widget Function(String) section,
-  ) {
-    final store = ChoirScope.of(context).store;
-    final text = CT.of(context);
-    final parts = c.parts.values.toList();
-    if (parts.isEmpty) {
-      return [section(text.parts), Text(text.noParts, style: TT.body)];
-    }
-    final days = {
-      if (store.leagueOf(widget.choir.id)?.enabled ?? false)
-        for (final s in partLeague(
-          weeks: store.visibleWeeks(widget.choir.id),
-          members: store.members,
-          weekStart: weekStartOf(store.now),
-        ))
-          s.part: s,
-    };
-    final rows = <(String, List<_Cell?>)>[
-      if (c.ages.isNotEmpty)
-        (
-          text.averageAge,
-          [
-            for (final p in parts)
-              p.averageAge == null
-                  ? null
-                  : (text.decimal(p.averageAge!), text.people(p.ages.length)),
-          ],
-        ),
-      if (turnout != null)
-        (
-          text.sayComing(turnout.event.kind),
-          [
-            for (final p in parts)
-              if (turnout.part(p.part) case final t)
-                t.total == 0 ? null : (text.outOf(t.coming, t.total), null),
-          ],
-        ),
-      if (online && homework != null)
-        (
-          text.sentHomework,
-          [
-            for (final p in parts)
-              switch (homework.part(p.part)) {
-                null || (_, 0) => null,
-                (final done, final asked) => (text.outOf(done, asked), null),
-              },
-          ],
-        ),
-      if (days.isNotEmpty)
-        (
-          text.practiceDays,
-          [
-            for (final p in parts)
-              if (days[p.part] case final d?)
-                (text.decimal(d.averageDays), text.people(d.reporters))
-              else
-                null,
-          ],
-        ),
-    ];
-    final offApp = c.singers.where((s) => s.offApp).length;
-    final notes = [
-      if (days.isNotEmpty) text.practiceHelp,
-      if (offApp > 0 && online && (turnout != null || homework != null))
-        text.offAppNotCounted(offApp),
-    ];
-    if (rows.isEmpty) return const [];
-    return [
-      section(text.parts),
-      AppCard(
-        child: _PartTable(
-          key: const Key('board_parts'),
-          parts: parts,
-          rows: rows,
-        ),
-      ),
-      if (notes.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(notes.join(' '), style: TT.small),
-        ),
-    ];
-  }
-
-  /// Everyone by name on this page, part by part, with the age and the range
-  /// where they are known. A large part opens in place.
-  Widget _everyone(BuildContext context, ChoirIdentity c) {
-    final groups = [
-      for (final part in [...ChoirPart.values, null])
-        (
-          part,
-          [
-            for (final s in c.singers)
-              if (s.part == part) s,
-          ],
-        ),
-    ].where((g) => g.$2.isNotEmpty);
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(10, 14, 10, 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, (part, who)) in groups.indexed) ...[
-            if (i > 0) Divider(height: 18, color: TC.line),
-            _Section(
-              key: Key('everyone_${part?.name ?? 'none'}'),
-              part: part,
-              singers: who,
-              choirId: widget.choir.id,
-              now: c.now,
-              open: _open.contains(part),
-              onOpen: () => setState(() => _open.add(part)),
-              onSinger: (s) => _goTo([s.id])(),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  List<Widget> _ranges(
-    BuildContext context,
-    ChoirIdentity c,
-    Widget Function(String) section,
-    Widget Function(String) helper,
-  ) {
-    final text = CT.of(context);
-    final flexible = c.flexible;
-    final some = _allFlexible || flexible.length <= _shown + 1
-        ? flexible
-        : flexible.take(_shown).toList();
-    return [
-      section(text.partRanges),
-      if (c.rangesKnown == 0)
-        Text(text.noRangesYet, style: TT.body)
-      else ...[
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final p in c.parts.values) ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(text.partName(p.part), style: TT.title),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        text.knownOf(p.spans.length, p.count),
-                        textAlign: TextAlign.end,
-                        style: TT.small,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                RangeLine(
-                  colors: partColors(p.part),
-                  band: (p.part.voice.low, p.part.voice.high),
-                  faint: p.anyone,
-                  solid: p.everyone,
-                  label: [
-                    if (p.anyone case final a?)
-                      '${text.legendAnyone}: ${text.span(a.$1, a.$2)}',
-                    if (p.everyone case final e?)
-                      '${text.legendEveryone}: ${text.span(e.$1, e.$2)}',
-                  ].join(', '),
-                ),
-                if (p.anyone case final a?) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    [
-                      if (p.everyone case final e?)
-                        text.spanEveryone(text.span(e.$1, e.$2)),
-                      text.spanAnyone(text.span(a.$1, a.$2)),
-                    ].join(' · '),
-                    style: TT.small,
-                  ),
-                ],
-                const SizedBox(height: 14),
-              ],
-              const RangeAxis(),
-              const SizedBox(height: 12),
-              const RangeLegend(),
-            ],
-          ),
-        ),
-        helper(text.rangeLimits),
-        section(text.twoPartsTitle),
-        if (flexible.isEmpty)
-          Text(text.twoPartsEmpty, style: TT.body)
-        else ...[
-          RowGroup(
-            children: [
-              for (final (s, parts) in some)
-                GroupRow(
-                  key: Key('two_${s.id}'),
-                  leading: SingerFace(s, choirId: widget.choir.id),
-                  title: s.name,
-                  subtitle: [
-                    for (final p in parts)
-                      '${text.partName(p)} ${text.share(coverOf(s.range!, p))}',
-                  ].join(' · '),
-                  subtitleMaxLines: null,
-                  trailing: SizedBox(
-                    width: 96,
-                    child: RangeLine(
-                      height: 16,
-                      colors: s.part == null ? null : partColors(s.part),
-                      band: (parts.last.voice.low, parts.first.voice.high),
-                      solid: (s.range!.low, s.range!.high),
-                    ),
-                  ),
-                  onTap: _goTo([s.id]),
-                ),
-            ],
-          ),
-          if (some.length < flexible.length)
-            TextLink(
-              text.showAllSingers(flexible.length),
-              key: const Key('two_all'),
-              onTap: () => setState(() => _allFlexible = true),
-            ),
-          helper(text.twoPartsHelp),
-        ],
-      ],
-    ];
-  }
-
-  /// Whom to turn to: section leaders, soloists, players, and the new ones.
-  List<Widget> _people(
-    BuildContext context,
-    ChoirIdentity c,
-    List<ChoirMember> members,
-    Widget Function(String) section,
-  ) {
-    final text = CT.of(context);
-    final fresh = {for (final m in newSingers(members, c.now)) m.userId};
-    String name(RosterSinger s) => s.name;
-    final rows = [
-      (
-        text.leaders,
-        c.singers.where((s) => s.leads).toList(),
-        (RosterSinger s) => '${s.name} (${text.partName(s.part!)})',
-      ),
-      (
-        text.solo,
-        c.singers.where((s) => s.profile?.solo ?? false).toList(),
-        name,
-      ),
-      (
-        text.players,
-        c.singers
-            .where((s) => s.profile?.instrument.trim().isNotEmpty ?? false)
-            .toList(),
-        (RosterSinger s) => '${s.name} (${s.profile!.instrument.trim()})',
-      ),
-      // A choir that has just begun is all new: nothing to point at.
-      (
-        text.newSingers,
-        fresh.length * 2 > c.singers.length
-            ? const <RosterSinger>[]
-            : c.singers.where((s) => fresh.contains(s.id)).toList(),
-        name,
-      ),
-    ].where((r) => r.$2.isNotEmpty);
-    if (rows.isEmpty) return const [];
-    return [
-      section(text.peopleTitle),
-      RowGroup(
-        children: [
-          for (final (title, who, label) in rows)
-            GroupRow(
-              title: title,
-              subtitle: _names(who.map(label).toList(), most: 8),
-              subtitleMaxLines: null,
-              trailing: FaceStack(who, choirId: widget.choir.id),
-              onTap: _goTo([for (final s in who) s.id]),
-            ),
-        ],
-      ),
-    ];
-  }
-
-  List<Widget> _ages(
-    BuildContext context,
-    ChoirIdentity c,
-    Widget Function(String) section,
-    Widget Function(String) helper,
-  ) {
-    final text = CT.of(context);
-    final bands = c.ageBands;
-    final most = bands.values.fold(0, (m, n) => n > m ? n : m);
-    return [
-      section(text.ages),
-      if (c.ages.isEmpty)
-        Text(text.noAges, style: TT.body)
-      else ...[
-        AppCard(
-          child: Column(
-            children: [
-              for (final e in bands.entries)
-                _CountBar(
-                  label: text.ageBand(e.key),
-                  value: e.value,
-                  most: most,
-                ),
-            ],
-          ),
-        ),
-        helper(text.ageLine(c.ages.first, c.ages.last, c.medianAge!)),
-      ],
-    ];
-  }
-
-  List<Widget> _strengths(
-    BuildContext context,
-    ChoirIdentity c,
-    Widget Function(String) section,
-    Widget Function(String) helper,
-  ) {
-    final text = CT.of(context);
-    final parts = c.parts.values.toList();
-    final judged = [
-      for (final s in SingerSkill.values)
-        if (parts.any((p) => p.strongIn(s).$2 > 0)) s,
-    ];
-    return [
-      section(text.strengths),
-      if (judged.isEmpty)
-        Text(text.noStrengths, style: TT.body)
-      else ...[
-        AppCard(
-          child: _PartTable(
-            parts: parts,
-            rows: [
-              for (final s in judged)
-                (
-                  text.skill(s),
-                  [
-                    for (final p in parts)
-                      switch (p.strongIn(s)) {
-                        (_, 0) => null,
-                        (final strong, final of) => (
-                          text.outOf(strong, of),
-                          null,
-                        ),
-                      },
-                  ],
-                ),
-            ],
-          ),
-        ),
-        helper(text.strengthsHelp),
-      ],
-    ];
-  }
-
-  List<Widget> _gaps(
-    BuildContext context,
-    ChoirIdentity c,
-    Widget Function(String) section,
-  ) {
-    final text = CT.of(context);
-    final gaps = [
-      (text.gapPart, c.withoutPart, widget.onSingers),
-      (text.gapRange, c.withoutRange, widget.onSingers),
-      (
-        text.gapBirthday,
-        c.withoutBirthday,
-        () {
-          widget.pushNotes(BirthdaysScreen(choirId: widget.choir.id));
-        },
-      ),
-      (text.gapSkills, c.withoutSkills, widget.onSingers),
-    ].where((g) => g.$2.isNotEmpty);
-    if (gaps.isEmpty) return const [];
-    return [
-      section(text.gaps),
-      RowGroup(
-        children: [
-          for (final (title, people, go) in gaps)
-            GroupRow(
-              key: Key('gap_$title'),
-              title: title,
-              subtitle: people.length == c.singers.length
-                  ? text.everybody
-                  : _names([for (final s in people) s.name], most: 6),
-              trailing: Text('${people.length}', style: TT.label),
-              onTap: go,
-            ),
-        ],
-      ),
-    ];
   }
 }
 
 /// "Ece, Nur, +3".
-String _names(List<String> names, {required int most}) => [
+String shortNames(List<String> names, {required int most}) => [
   ...names.take(most),
   if (names.length > most) '+${names.length - most}',
 ].join(', ');
 
-/// Figures side by side; under one another when the text is large.
-class _Figures extends StatelessWidget {
-  const _Figures(this.figures);
-  final List<_Figure> figures;
+/// True when the words are so large that things stand under one another.
+bool _large(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(10) > 13;
+
+/// Everyone, or one part: how many they are, and whom the figures are about.
+class _PartPicker extends StatelessWidget {
+  const _PartPicker({
+    required this.parts,
+    required this.total,
+    required this.selected,
+    required this.onPick,
+  });
+  final List<PartSummary> parts;
+  final int total;
+  final ChoirPart? selected;
+  final ValueChanged<ChoirPart?> onPick;
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.textScalerOf(context).scale(10) > 13) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(children: figures),
+    final text = CT.of(context);
+    Widget option(ChoirPart? part, String name, int count) {
+      final on = part == selected;
+      final soft = part == null ? TC.primarySoft : partColors(part).soft;
+      final ink = part == null ? TC.primary : partColors(part).ink;
+      void pick() {
+        tapHaptic(context);
+        // A second tap on a part goes back to the whole choir.
+        onPick(on ? null : part);
+      }
+
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: on,
+          label: '$name, ${text.people(count)}',
+          excludeSemantics: true,
+          onTap: pick,
+          child: GestureDetector(
+            key: Key('pick_${part?.name ?? 'all'}'),
+            behavior: HitTestBehavior.opaque,
+            onTap: pick,
+            child: AnimatedContainer(
+              duration: ResoniaMotion.quick,
+              constraints: const BoxConstraints(minHeight: 56),
+              padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 3),
+              decoration: BoxDecoration(
+                color: on ? soft : soft.withValues(alpha: 0),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('$count', style: TT.h3.copyWith(color: ink)),
+                    Text(
+                      name,
+                      style: TT.small.copyWith(
+                        color: on ? ink : null,
+                        fontWeight: on ? FontWeight.w700 : null,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       );
     }
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [for (final f in figures) Expanded(child: f)],
+        children: [
+          option(null, text.everyPart, total),
+          for (final p in parts) option(p.part, text.partName(p.part), p.count),
+        ],
       ),
     );
   }
 }
 
-class _Figure extends StatelessWidget {
-  const _Figure({
-    super.key,
-    required this.value,
-    required this.label,
-    this.note,
-    this.dot,
-  });
-  final String value, label;
-  final String? note;
+/// Tiles two by two; the last one takes the width, and with large words
+/// each of them does.
+class _Tiles extends StatelessWidget {
+  const _Tiles(this.tiles);
 
-  /// The part's colour beside its name.
-  final Color? dot;
+  /// The last is the wide one.
+  final List<Widget> tiles;
 
   @override
   Widget build(BuildContext context) {
-    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
-    final name = Row(
-      mainAxisSize: MainAxisSize.min,
+    final small = tiles.sublist(0, tiles.length - 1);
+    final step = _large(context) ? 1 : 2;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (dot != null) ...[_Dot(dot!), const SizedBox(width: 5)],
-        Flexible(child: Text(label, style: TT.small)),
+        for (var i = 0; i < small.length; i += step) ...[
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (j, tile)
+                    in small
+                        .sublist(i, math.min(i + step, small.length))
+                        .indexed) ...[
+                  if (j > 0) const SizedBox(width: 10),
+                  Expanded(child: tile),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+        tiles.last,
       ],
     );
-    return MergeSemantics(
-      child: large
-          ? Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        name,
-                        if (note != null) Text(note!, style: TT.small),
-                      ],
+  }
+}
+
+/// One figure: what it is, how much, and a picture of it.
+class _Tile extends StatelessWidget {
+  const _Tile({
+    super.key,
+    required this.label,
+    required this.value,
+    this.bar,
+    this.note,
+    this.below,
+    this.onTap,
+  });
+  final String label, value;
+  final Widget? bar, below;
+  final String? note;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: AppCard(
+      padding: const EdgeInsets.all(14),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: Text(label, style: TT.small)),
+              if (onTap != null)
+                Icon(Ic.chevronRight, size: 16, color: TC.muted),
+            ],
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(value, style: TT.h2),
+          ),
+          if (bar != null) ...[const SizedBox(height: 8), bar!],
+          if (below != null) ...[const SizedBox(height: 8), below!],
+          if (note?.isNotEmpty ?? false) ...[
+            const SizedBox(height: 8),
+            Text(note!, style: TT.small),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// The average age with the people behind it, band by band.
+class _AgeTile extends StatelessWidget {
+  const _AgeTile({
+    required this.ages,
+    required this.people,
+    required this.color,
+  });
+
+  /// Youngest first.
+  final List<int> ages;
+  final int people;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = CT.of(context);
+    final n = ages.length;
+    final counts = {
+      for (final b in AgeBand.values)
+        b: ages.where((a) => a >= b.low && a <= b.high).length,
+    };
+    final most = counts.values.fold(1, math.max);
+    final figure = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(text.averageAge, style: TT.small),
+        const SizedBox(height: 4),
+        Text(
+          n == 0 ? '–' : text.decimal(ages.reduce((a, b) => a + b) / n),
+          key: const Key('fact_age'),
+          style: TT.h2,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          n == 0
+              ? text.noAges
+              : [
+                  n == 1 ? '${ages.first}' : '${ages.first}–${ages.last}',
+                  if (n > 2) text.median(ages[(n - 1) ~/ 2], ages[n ~/ 2]),
+                  if (n < people) text.ageFrom(n, people),
+                ].join(' · '),
+          style: TT.small,
+        ),
+      ],
+    );
+    final chart = Semantics(
+      label: [
+        for (final e in counts.entries)
+          '${text.ageBand(e.key)}: ${text.people(e.value)}',
+      ].join(', '),
+      excludeSemantics: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (final e in counts.entries)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${e.value}',
+                      style: TT.small.copyWith(
+                        color: e.value == 0 ? TC.muted : TC.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      textScaler: TextScaler.noScaling,
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(value, style: TT.h3),
-                ],
+                    const SizedBox(height: 3),
+                    AnimatedContainer(
+                      duration: ResoniaMotion.quick,
+                      height: e.value == 0 ? 3 : 8 + 36 * e.value / most,
+                      decoration: BoxDecoration(
+                        color: e.value == 0 ? TC.line : color,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(5),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        switch (e.key) {
+                          AgeBand.under18 => '<18',
+                          AgeBand.from60 => '60+',
+                          final b => '${b.low}–${b.high}',
+                        },
+                        style: TT.small.copyWith(fontSize: 11),
+                        textScaler: TextScaler.noScaling,
+                        softWrap: false,
+                      ),
+                    ),
+                  ],
+                ),
               ),
+            ),
+        ],
+      ),
+    );
+    return AppCard(
+      key: const Key('tile_age'),
+      padding: const EdgeInsets.all(14),
+      child: n == 0
+          ? figure
+          : _large(context)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [figure, const SizedBox(height: 14), chart],
             )
-          : Column(
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(value, style: TT.h3),
-                const SizedBox(height: 2),
-                name,
-                if (note != null) Text(note!, style: TT.small),
+                Expanded(flex: 2, child: figure),
+                const SizedBox(width: 12),
+                Expanded(flex: 3, child: chart),
               ],
             ),
     );
@@ -913,72 +786,18 @@ class _Dot extends StatelessWidget {
   );
 }
 
-/// A row of the board with a picture of its numbers under the words; the
-/// whole of it is one button.
-class _BoardRow extends StatelessWidget {
-  const _BoardRow({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.leading,
-    this.below,
-  });
-  final String title, subtitle;
-  final VoidCallback onTap;
-  final Widget? leading, below;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Semantics(
-      button: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: () {
-            tapHaptic(context);
-            onTap();
-          },
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              GroupRow(
-                leading: leading,
-                title: title,
-                titleMaxLines: null,
-                subtitle: subtitle,
-                subtitleMaxLines: null,
-                trailing: Icon(Ic.chevronRight, size: 18, color: TC.muted),
-              ),
-              if (below != null)
-                Padding(
-                  padding: EdgeInsetsDirectional.fromSTEB(
-                    leading == null ? 12 : 60,
-                    0,
-                    14,
-                    14,
-                  ),
-                  child: below,
-                ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 /// Who said what about a rehearsal: one bar, then the same in words.
 class _TurnoutLine extends StatelessWidget {
-  const _TurnoutLine(this.turnout);
+  const _TurnoutLine(this.turnout, {required this.color});
+  final Color color;
   final PartTurnout turnout;
 
   @override
   Widget build(BuildContext context) {
     final text = CT.of(context);
     final parts = [
-      (RsvpAnswer.coming, turnout.coming, TC.primary),
-      (RsvpAnswer.maybe, turnout.maybe, TC.primary.withValues(alpha: 0.45)),
+      (RsvpAnswer.coming, turnout.coming, color),
+      (RsvpAnswer.maybe, turnout.maybe, color.withValues(alpha: 0.45)),
       (RsvpAnswer.notComing, turnout.notComing, TC.faint),
       (null, turnout.silent, TC.line),
     ].where((p) => p.$2 > 0).toList();
@@ -1023,288 +842,6 @@ class _TurnoutLine extends StatelessWidget {
               ),
           ],
         ),
-      ],
-    );
-  }
-}
-
-/// One part's singers by face and name.
-class _Section extends StatelessWidget {
-  const _Section({
-    super.key,
-    required this.part,
-    required this.singers,
-    required this.choirId,
-    required this.now,
-    required this.open,
-    required this.onOpen,
-    required this.onSinger,
-  });
-  final ChoirPart? part;
-  final List<RosterSinger> singers;
-  final String choirId;
-  final DateTime now;
-  final bool open;
-  final VoidCallback onOpen;
-  final ValueChanged<RosterSinger> onSinger;
-
-  /// Three rows of three, less one place for "and the rest".
-  static const _most = 9;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = CT.of(context);
-    final shown = open || singers.length <= _most
-        ? singers
-        : singers.take(_most - 1).toList();
-    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
-    Widget tile(
-      Key key,
-      Widget face,
-      String name,
-      String known,
-      VoidCallback go,
-    ) => InkWell(
-      key: key,
-      borderRadius: BorderRadius.circular(12),
-      onTap: () {
-        tapHaptic(context);
-        go();
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-        child: Column(
-          children: [
-            face,
-            const SizedBox(height: 6),
-            Text(
-              name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TT.small.copyWith(
-                color: TC.ink,
-                fontWeight: FontWeight.w700,
-                height: 1.2,
-              ),
-            ),
-            if (known.isNotEmpty)
-              Text(
-                known,
-                textAlign: TextAlign.center,
-                style: TT.small.copyWith(height: 1.3),
-              ),
-          ],
-        ),
-      ),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Semantics(
-            header: true,
-            child: Text(
-              '${part == null ? text.gapPart : text.partName(part!)}'
-              ' · ${singers.length}',
-              style: TT.title.copyWith(color: partColors(part).ink),
-            ),
-          ),
-        ),
-        LayoutBuilder(
-          builder: (context, box) {
-            final columns = large ? 2 : math.max(3, box.maxWidth ~/ 130);
-            final width = box.maxWidth / columns;
-            return Wrap(
-              children: [
-                for (final s in shown)
-                  SizedBox(
-                    width: width,
-                    child: tile(
-                      Key('board_singer_${s.id}'),
-                      SingerFace(s, choirId: choirId, size: 52),
-                      s.name,
-                      [
-                        ?s.ageOn(now)?.toString(),
-                        if (s.range case final r?) text.span(r.low, r.high),
-                      ].join(' · '),
-                      () => onSinger(s),
-                    ),
-                  ),
-                if (shown.length < singers.length)
-                  SizedBox(
-                    width: width,
-                    child: tile(
-                      Key('everyone_rest_${part?.name ?? 'none'}'),
-                      Container(
-                        width: 52,
-                        height: 52,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: partColors(part).soft,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Text(
-                          '+${singers.length - shown.length}',
-                          textScaler: TextScaler.noScaling,
-                          style: TT.title.copyWith(color: partColors(part).ink),
-                        ),
-                      ),
-                      text.showThem,
-                      '',
-                      onOpen,
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-      ],
-    );
-  }
-}
-
-/// A count as a bar with its number: one hue, from a common start.
-class _CountBar extends StatelessWidget {
-  const _CountBar({
-    required this.label,
-    required this.value,
-    required this.most,
-  });
-  final String label;
-  final int value, most;
-
-  @override
-  Widget build(BuildContext context) {
-    final scale = MediaQuery.textScalerOf(context);
-    return MergeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          children: [
-            SizedBox(
-              width: scale.scale(92),
-              child: Text(label, style: TT.title, softWrap: false),
-            ),
-            Expanded(
-              child: ExcludeSemantics(
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: FractionallySizedBox(
-                    widthFactor: most == 0 ? 0 : value / most,
-                    child: Container(
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: TC.primary,
-                        borderRadius: const BorderRadiusDirectional.horizontal(
-                          end: Radius.circular(4),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            SizedBox(
-              width: scale.scale(28),
-              child: Text(
-                '$value',
-                style: TT.title,
-                textAlign: TextAlign.end,
-                softWrap: false,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A figure and, where it is an average, how many people it comes from.
-typedef _Cell = (String value, String? from);
-
-/// The parts as columns. What is not known is a dash, never a zero.
-class _PartTable extends StatelessWidget {
-  const _PartTable({super.key, required this.parts, required this.rows});
-  final List<PartSummary> parts;
-  final List<(String, List<_Cell?>)> rows;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = CT.of(context);
-    Widget cell(String words, TextStyle style, [String? from]) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Column(
-          children: [
-            Text(words, style: style),
-            if (from != null) Text(from, style: TT.small),
-          ],
-        ),
-      ),
-    );
-    final heads = [
-      for (final p in parts)
-        cell(
-          text.partName(p.part),
-          TT.small.copyWith(
-            color: partColors(p.part).ink,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-    ];
-    // Large words leave no room for a first column: each label takes the
-    // width, its numbers stand under the parts below it.
-    if (MediaQuery.textScalerOf(context).scale(10) > 13) {
-      Widget line(List<Widget> cells) => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final c in cells)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: c,
-              ),
-            ),
-        ],
-      );
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, (label, cells)) in rows.indexed) ...[
-            if (i > 0) Divider(height: 20, color: TC.line),
-            Text(label, style: TT.title),
-            line(heads),
-            line([for (final v in cells) cell(v?.$1 ?? '–', TT.title, v?.$2)]),
-          ],
-        ],
-      );
-    }
-    return Table(
-      columnWidths: {
-        0: const FlexColumnWidth(2.2),
-        for (var i = 0; i < parts.length; i++) i + 1: const FlexColumnWidth(),
-      },
-      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-      children: [
-        TableRow(children: [const SizedBox.shrink(), ...heads]),
-        for (final (label, cells) in rows)
-          TableRow(
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: TC.line)),
-            ),
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 9),
-                child: Text(label, style: TT.small),
-              ),
-              for (final v in cells) cell(v?.$1 ?? '–', TT.title, v?.$2),
-            ],
-          ),
       ],
     );
   }

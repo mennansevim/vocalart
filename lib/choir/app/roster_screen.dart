@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../app/theme/resonia_theme.dart';
 import '../../trainer/ui/kit.dart';
 import '../domain/birthday_plan.dart';
 import '../domain/choir.dart';
+import '../domain/choir_board.dart';
 import '../domain/choir_identity.dart';
 import '../domain/event.dart';
 import '../domain/singer_profile.dart';
@@ -17,6 +19,7 @@ import 'choir_home_cards.dart';
 import 'choir_scope.dart';
 import 'choir_screen.dart';
 import 'choir_text.dart';
+import 'choir_voices_view.dart';
 import 'identity_text.dart';
 import 'piece_fit_screen.dart';
 import 'range_lines.dart';
@@ -24,10 +27,14 @@ import 'sample_choir_screen.dart';
 import 'singer_face.dart';
 import 'singer_screen.dart';
 
-enum _Section { board, singers, works }
+enum _Section { board, singers, voices, works }
 
-/// The conductor's board (KORO-KIMLIK-01): the whole choir on one page,
-/// then its singers one by one, and how its works sit with it. Invites,
+/// Whom the list of singers shows.
+enum _Filter { all, leads, solo, players, fresh, missing }
+
+/// The conductor's board (KORO-KIMLIK-01), four sections side by side: the
+/// choir at a glance, its singers, what their voices reach, and how its
+/// works sit with it. A tap or a swipe changes the section. Invites,
 /// parts and Drive keep their own page behind the singers' first row.
 class RosterScreen extends StatefulWidget {
   const RosterScreen({super.key, required this.choirId});
@@ -38,6 +45,7 @@ class RosterScreen extends StatefulWidget {
 
 class _RosterScreenState extends State<RosterScreen> {
   var _section = _Section.board;
+  var _filter = _Filter.all;
   final _scroll = ScrollController();
   var _requests = 0;
 
@@ -59,8 +67,20 @@ class _RosterScreenState extends State<RosterScreen> {
 
   /// From a line far down the board the other section opens at its top.
   void _show(_Section s) {
-    setState(() => _section = s);
+    setState(() {
+      _section = s;
+      _filter = _Filter.all;
+    });
     if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  void _swipe(DragEndDetails drag) {
+    final speed = drag.primaryVelocity ?? 0;
+    if (speed.abs() < 300) return;
+    final forward =
+        (speed < 0) == (Directionality.of(context) == TextDirection.ltr);
+    final to = _section.index + (forward ? 1 : -1);
+    if (to >= 0 && to < _Section.values.length) _show(_Section.values[to]);
   }
 
   Future<void> _openInvites() async {
@@ -109,20 +129,13 @@ class _RosterScreenState extends State<RosterScreen> {
     final page = ChoirPage(
       title: text.boardTab,
       crumb: choir.name,
+      pinned: _SectionTabs(
+        key: const Key('roster_sections'),
+        labels: [text.summaryTab, text.rosterTab, text.voicesTab, text.fitTab],
+        selected: _section.index,
+        onPick: (i) => _show(_Section.values[i]),
+      ),
       children: [
-        Segmented<_Section>(
-          key: const Key('roster_sections'),
-          values: _Section.values,
-          selected: _section,
-          joined: true,
-          label: (s) => switch (s) {
-            _Section.board => text.summaryTab,
-            _Section.singers => text.rosterTab,
-            _Section.works => text.fitTab,
-          },
-          onChanged: _show,
-        ),
-        const SizedBox(height: 20),
         if (store.roster.broken(choir.id)) ...[
           Text(text.rosterBroken, key: const Key('roster_broken')),
           const SizedBox(height: 20),
@@ -134,15 +147,17 @@ class _RosterScreenState extends State<RosterScreen> {
               identity: identity,
               requests: _requests,
               push: _push,
-              pushNotes: _pushNotes,
               onRequests: _openInvites,
               onSingers: () => _show(_Section.singers),
-              onWorks: () => _show(_Section.works),
+              onVoices: () => _show(_Section.voices),
               birthdayLine: (s, days) =>
                   _birthdayLine(context, choir.id, s, days),
             ),
           ],
           _Section.singers => _singers(context, choir, identity),
+          _Section.voices => [
+            ChoirVoices(choirId: choir.id, identity: identity, push: _push),
+          ],
           _Section.works => [PieceFitList(choirId: choir.id)],
         },
       ],
@@ -151,7 +166,7 @@ class _RosterScreenState extends State<RosterScreen> {
     return PrimaryScrollController(
       controller: _scroll,
       automaticallyInheritForPlatforms: TargetPlatform.values.toSet(),
-      child: page,
+      child: GestureDetector(onHorizontalDragEnd: _swipe, child: page),
     );
   }
 
@@ -168,42 +183,68 @@ class _RosterScreenState extends State<RosterScreen> {
     final soon = identity.birthdays();
     final missing = identity.withoutBirthday.length;
     final leads = store.roster.leads(choir.id).toList()..sort();
+    final shown = {
+      for (final f in _Filter.values) f: _filtered(choir.id, identity, f),
+    };
+    // What was picked may be empty by now: the last gap has been filled.
+    final filter = shown[_filter]!.isEmpty ? _Filter.all : _filter;
+    final everyone = filter == _Filter.all;
     return [
-      RowGroup(
-        children: [
-          if (store.isOnline(choir.id) &&
-              OnlineChoirScope.maybeOf(context) != null)
-            GroupRow(
-              key: const Key('roster_invites'),
-              leading: const HomeIcon(Ic.userPlus),
-              title: text.invitesAndParts,
-              subtitle: _requests > 0
-                  ? text.joinRequestsWaiting(_requests)
-                  : text.invitesAndPartsSub,
-              onTap: _openInvites,
-            )
-          else
-            Builder(
-              builder: (context) => GroupRow(
-                key: const Key('members_share'),
-                leading: const HomeIcon(Ic.share2),
-                title: text.shareChoir,
-                subtitle: text.shareChoirSub,
-                onTap: () => shareChoirPackage(context, choir),
+      if (shown.entries.any((e) => e.key != _Filter.all && e.value.isNotEmpty))
+        Padding(
+          padding: const EdgeInsets.only(bottom: 20),
+          child: Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              for (final f in _Filter.values)
+                if (f == _Filter.all || shown[f]!.isNotEmpty)
+                  OptionChip(
+                    key: Key('singers_${f.name}'),
+                    label: '${text.singerFilter(f.name)} ${shown[f]!.length}',
+                    selected: f == filter,
+                    onTap: () => setState(() => _filter = f),
+                  ),
+            ],
+          ),
+        ),
+      if (everyone)
+        RowGroup(
+          children: [
+            if (store.isOnline(choir.id) &&
+                OnlineChoirScope.maybeOf(context) != null)
+              GroupRow(
+                key: const Key('roster_invites'),
+                leading: const HomeIcon(Ic.userPlus),
+                title: text.invitesAndParts,
+                subtitle: _requests > 0
+                    ? text.joinRequestsWaiting(_requests)
+                    : text.invitesAndPartsSub,
+                onTap: _openInvites,
+              )
+            else
+              Builder(
+                builder: (context) => GroupRow(
+                  key: const Key('members_share'),
+                  leading: const HomeIcon(Ic.share2),
+                  title: text.shareChoir,
+                  subtitle: text.shareChoirSub,
+                  onTap: () => shareChoirPackage(context, choir),
+                ),
               ),
-            ),
-        ],
-      ),
+          ],
+        ),
       if (identity.singers.isEmpty) ...[
         const SizedBox(height: 26),
         Text(text.noSingersYet, style: TT.body),
         const SampleChoirButton(),
-      ] else if (ready) ...[
-        const SizedBox(height: 26),
+      ] else if (ready && (everyone || filter == _Filter.missing)) ...[
+        if (everyone) const SizedBox(height: 26),
         HomeSection(text.birthdays),
         RowGroup(
           children: [
-            for (final (s, days) in soon.take(3))
+            for (final (s, days)
+                in everyone ? soon.take(3) : const <(RosterSinger, int)>[])
               GroupRow(
                 key: Key('birthday_${s.id}'),
                 leading: SingerFace(s, choirId: choir.id),
@@ -223,7 +264,7 @@ class _RosterScreenState extends State<RosterScreen> {
               ].join(' · '),
               onTap: () => _pushNotes(BirthdaysScreen(choirId: choir.id)),
             ),
-            if (scope.birthdays != null)
+            if (everyone && scope.birthdays != null)
               GroupRow(
                 key: const Key('roster_reminder'),
                 title: text.reminder,
@@ -243,7 +284,7 @@ class _RosterScreenState extends State<RosterScreen> {
         ),
       ],
       for (final part in [...ChoirPart.values, null])
-        if (identity.singers.where((s) => s.part == part).toList()
+        if (shown[filter]!.where((s) => s.part == part).toList()
             case final group when group.isNotEmpty) ...[
           const SizedBox(height: 26),
           SectionHead(
@@ -257,7 +298,12 @@ class _RosterScreenState extends State<RosterScreen> {
                   key: Key('members_${s.id}'),
                   leading: SingerFace(s, choirId: choir.id),
                   title: s.name,
-                  subtitle: _known(text, s, store.now),
+                  subtitle: switch (filter) {
+                    _Filter.players => s.profile!.instrument.trim(),
+                    _Filter.missing => _missing(text, s).join(' · '),
+                    _ => _known(text, s, store.now),
+                  },
+                  subtitleMaxLines: null,
                   trailing: s.range == null
                       ? null
                       : SizedBox(
@@ -278,7 +324,7 @@ class _RosterScreenState extends State<RosterScreen> {
             ],
           ),
         ],
-      if (ready) ...[
+      if (ready && everyone) ...[
         const SizedBox(height: 18),
         SoftButton(
           key: const Key('roster_add'),
@@ -296,6 +342,35 @@ class _RosterScreenState extends State<RosterScreen> {
       ],
     ];
   }
+
+  List<RosterSinger> _filtered(String choirId, ChoirIdentity c, _Filter f) {
+    final store = ChoirScope.of(context).store;
+    final text = CT.of(context);
+    final fresh = {
+      for (final m in newSingers(store.singersOf(choirId), c.now)) m.userId,
+    };
+    // A choir that has just begun is all new: nothing to point at.
+    final begun = fresh.length * 2 > c.singers.length;
+    return [
+      for (final s in c.singers)
+        if (switch (f) {
+          _Filter.all => true,
+          _Filter.leads => s.leads,
+          _Filter.solo => s.profile?.solo ?? false,
+          _Filter.players => s.profile?.instrument.trim().isNotEmpty ?? false,
+          _Filter.fresh => !begun && fresh.contains(s.id),
+          _Filter.missing => _missing(text, s).isNotEmpty,
+        })
+          s,
+    ];
+  }
+
+  List<String> _missing(CT text, RosterSinger s) => [
+    if (s.part == null) text.gapPart,
+    if (s.range == null) text.gapRange,
+    if (s.birthday == null) text.gapBirthday,
+    if (s.profile?.skills.isEmpty ?? true) text.gapSkills,
+  ];
 
   String _known(CT text, RosterSinger s, DateTime now) {
     final bits = [
@@ -349,6 +424,99 @@ class _RosterScreenState extends State<RosterScreen> {
       () => store.roster.remove(choirId, [for (final p in left) p.id]),
     );
   }
+}
+
+/// The board's sections, always in reach: a line under the open one.
+class _SectionTabs extends StatelessWidget {
+  const _SectionTabs({
+    super.key,
+    required this.labels,
+    required this.selected,
+    required this.onPick,
+  });
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: TC.line)),
+    ),
+    // Four words on one line: they grow together, and only so far.
+    child: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: Stack(
+        children: [
+          Row(
+            children: [
+              for (final (i, label) in labels.indexed)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: i == selected,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        tapHaptic(context);
+                        onPick(i);
+                      },
+                      child: Container(
+                        height: 50,
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            style: TT.title.copyWith(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: i == selected ? TC.primary : TC.muted,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedAlign(
+                duration: ResoniaMotion.quick,
+                curve: Curves.easeOutCubic,
+                alignment: AlignmentDirectional(
+                  labels.length == 1
+                      ? 0
+                      : selected / (labels.length - 1) * 2 - 1,
+                  1,
+                ),
+                child: FractionallySizedBox(
+                  widthFactor: 1 / labels.length,
+                  child: Center(
+                    heightFactor: 1,
+                    child: Container(
+                      width: 36,
+                      height: 3,
+                      decoration: BoxDecoration(
+                        color: TC.primary,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(3),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// When the phone should say that a birthday is near.

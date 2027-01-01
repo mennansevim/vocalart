@@ -310,9 +310,9 @@ class ChoirIdentity {
       if (s.birthday?.daysUntil(now) case final d? when d <= days) (s, d),
   ]..sort((a, b) => a.$2.compareTo(b.$2));
 
+  /// Within women's and within men's voices ([ChoirPart.neighbour]).
   static const _pairs = [
     (ChoirPart.soprano, ChoirPart.alto),
-    (ChoirPart.alto, ChoirPart.tenor),
     (ChoirPart.tenor, ChoirPart.bass),
   ];
 
@@ -331,8 +331,7 @@ class ChoirIdentity {
     ]..sort((a, b) => least(b).compareTo(least(a)));
   }
 
-  /// [twoParts] by singer: the parts each reaches, highest first. An alto
-  /// who could go either way is one person, not two.
+  /// [twoParts] by singer: the parts each reaches, highest first.
   List<(RosterSinger, List<ChoirPart>)> get flexible {
     final out = <RosterSinger, Set<ChoirPart>>{};
     for (final t in twoParts) {
@@ -371,16 +370,10 @@ class ChoirIdentity {
     for (final s in singers) {
       final span = s.range, own = s.part;
       if (span == null || own == null) continue;
-      ChoirPart? best;
-      for (final (a, b) in _pairs) {
-        final other = own == a ? b : (own == b ? a : null);
-        if (other == null) continue;
-        if (coverOf(span, other) - coverOf(span, own) < nearerBy) continue;
-        if (best == null || coverOf(span, other) > coverOf(span, best)) {
-          best = other;
-        }
+      final other = own.neighbour;
+      if (coverOf(span, other) - coverOf(span, own) >= nearerBy) {
+        out.add(NearerPart(s, other));
       }
-      if (best != null) out.add(NearerPart(s, best));
     }
     final young = ages.where((a) => a < 18).length;
     if (young > 0) out.add(YoungSingers(young));

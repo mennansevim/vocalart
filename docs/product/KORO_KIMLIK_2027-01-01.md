@@ -35,7 +35,7 @@
 | Bu eser bize uyar mı? Kim nerede zorlanır? | Eser uyumu |
 | Yarım ses indirsek olur mu? | Ton önerisi |
 | Hangi eseri seçeyim? | Eserlerin yan yana listesi |
-| Bu eserde tenorlarım yetmiyor; kim destek olur? | Eserin o hattına ulaşan öteki parti üyeleri |
+| Bu eserde tenorlarım yetmiyor; kim destek olur? | Aynı ses grubundaki öteki partiden o hatta ulaşanlar (tenora bas, altoya soprano) |
 | Sıradaki provaya kim geliyor, hangi parti boş kalıyor? | Sırada; parti tablosu; "… partisinde bir kişi kalıyor" |
 | Ödevi kim tamamladı, kimi bekliyorum? | Ödevler |
 | Kim uzun süredir ses vermiyor? | Son 3 ödeve hiç kayıt göndermeyenler |
@@ -45,16 +45,15 @@
 
 ## 3. Ekranlar
 
-Şefin **Üyeler** sekmesi **Pano** olur: **Özet**, **Koristler**, **Eserler**. Özet ilk açılan bölümdür ve koronun tamamını tek sayfada gösterir. Bugünkü davet, istek, parti ve Drive sayfası Koristler'de "Davet ve partiler" satırında aynen durur.
+Şefin **Üyeler** sekmesi **Pano** olur: **Özet**, **Koristler**, **Sesler**, **Eserler**. Sekmeler üstte sabit durur; dokunarak ya da yana kaydırarak geçilir. Özet ilk açılan bölümdür: parti seçilince rakamlar yerinde değişir, karşılaştırmak için sayfa açılmaz (KORO-PANO-SADE-01, 2027-01-02). Bugünkü davet, istek, parti ve Drive sayfası Koristler'de "Davet ve partiler" satırında aynen durur.
 
-- **Özet**, yukarıdan aşağı, her satırı ilgili sayfayı açar:
-  1. Koro yarım dairede yüzleriyle durur: soldan sağa soprano, alto, tenor, bas; yüze dokununca kartı açılır. Altında parti sayıları, yaş ortalaması, aralığı bilinen kişi.
-  2. Sırada: yaklaşan etkinlik ve yanıtlar (çubuk ve sözle), konser, en yakın iki doğum günü, dinlenecek kayıtlar, katılma istekleri.
-  3. Bakılacak yerler: önce bu haftanınkiler, sonra koronun geneli. İlk dördü görünür, gerisi bir dokunuşla açılır.
-  4. Partiler: parti parti yaş, provaya geliyorum diyen, sıradaki ödevi tamamlayan, çalışma günü.
-  5. Koristler: herkes resmi, adı, yaşı ve aralığıyla. Dokuz kişiden kalabalık parti yerinde açılır.
-  6. Ödevler (açık olan ilk üç) ve eserler (en çok zorlayan üç).
-  7. Partilerin aralığı, iki partide söyleyebilenler, roller ve yeni gelenler, yaş dağılımı, güçlü olanlar, eksikler.
+- **Özet**, yukarıdan aşağı:
+  1. Koro yarım dairede yüzleriyle durur; yüze dokununca kartı açılır. Altında parti seçici: Tümü, Soprano, Alto, Tenor, Bas ve kişi sayıları. Seçilen partinin yüzleri öne çıkar; ikinci dokunuş tümüne döner.
+  2. Kartlar, seçilen parti için: provaya geliyorum diyen ve yanıtlar, sıradaki ödevi tamamlayan ve beklenenler, çalışma günü, ses aralığı, yaş ortalaması ve dağılımı. Koro çevrimiçi değilse ödev kartında tarih yazar.
+  3. Sırada: etkinlik, dinlenecek kayıtlar, katılma istekleri, en yakın doğum günü, konser.
+  4. Bakılacak yerler: ilk üçü görünür, gerisi yerinde açılır.
+- **Sesler:** partilerin aralığı, iki partide söyleyebilenler, güçlü olanlar.
+- **Koristler süzgeci:** Parti şefi, Solo, Çalgı, Yeni gelen, Eksik bilgi; yalnız dolu olanlar görünür. Eksik bilgide her satır neyin eksik olduğunu yazar.
 - **Parti renkleri** (`PartTone`): soprano mürdüm, alto kil, tenor petrol, bas açık mavi. Aynı renk yüz halkasında, tabloda, aralık çizgisinde ve listede kullanılır. Parti her yerde adıyla ya da baş harfiyle de yazılır; renk hiçbir zaman iyi ya da kötü demez.
 - **Resmi olmayan korist** adının baş harfleriyle görünür.
 - **Koristler:** yaklaşan doğum günleri; parti parti liste. Her satırda ad, yaş, aralık çubuğu. Dokununca korist kartı.
@@ -67,8 +66,8 @@
 Hepsi sabit kurallıdır, yapay zekâ kullanılmaz. Eşikler **taslaktır**; eğitimci onayı yoktur.
 
 - **Parti aralığı:** uygulamanın bugünkü sınırları (`VoicePart`): soprano Do4–La5, alto Fa3–Re5, tenor Do3–La4, bas Mi2–Mi4.
-- **İki parti:** aralık iki komşu partinin her birinin notalarının en az %80'ini kaplıyorsa. Soprano–alto, alto–tenor, tenor–bas. Yüzde, kapsanan yarım ses sayısından çıkar.
-- **Başka partiye yakın:** komşu partiyi kendi partisinden en az 20 puan çok kaplıyorsa.
+- **İki parti:** aralık iki partinin her birinin notalarının en az %80'ini kaplıyorsa. Yalnız kadın sesleri (soprano–alto) ve erkek sesleri (tenor–bas) kendi içinde karşılaştırılır; alto ile tenor karşılaştırılmaz (kullanıcı kararı, 2027-01-02). Aynı ayrım başka partiye yakınlıkta, eserde destek önerisinde ve korist kartında da geçerlidir. Yüzde, kapsanan yarım ses sayısından çıkar.
+- **Başka partiye yakın:** aynı ses grubundaki öteki partiyi kendi partisinden en az 20 puan çok kaplıyorsa.
 - **Eksik parti:** partide iki ya da daha az kişi varsa. En kalabalık parti en küçüğün iki katı ya da fazlasıysa.
 - **Yaş:** 18 altı korist varsa aralık testinin sık yenilenmesi önerilir. Uygulama kimseye "sesi değişiyor" demez.
 - **Eski test:** 180 günden eski aralık.

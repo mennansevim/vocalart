@@ -14,6 +14,10 @@ eserle ödev verince koro görür. Ödevi olmayan eser yeniden gizlenebilir. Çe
 **2027-01-01 — KORO-ORNEK-01 örnek koro (main'de):** "Örnek koro yükle" düğmesi yapay zekâyla üretilmiş 18
 koristle dolu bir koro açar; üç eserin her birinde basılı partisyon (PDF), MIDI, bütün koronun ve dört partinin kaydı (yapay ses) var; gerçek verilere karışmaz, kapatınca silinir. Açık: telefonda bakış, Canva görsellerinin kullanım koşulları.
 
+**2027-01-02 — KORO-PANO-SADE-01 pano sadeleşti (main'de):** Dört sabit sekme (Özet, Koristler, Sesler, Eserler); Özet'te parti seçilince
+kartlar yerinde değişir, roller ve eksikler Koristler'de süzgeç. Parti karşılaştırması
+yalnız soprano–alto ve tenor–bas içinde. Kullanıcı iPhone 14'te baktı; açık: VoiceOver, Android, yayın.
+
 **2027-01-01 — KORO-KIMLIK-01 koro panosu ve eser uyumu (main'de):** Şefin Üyeler sekmesi **Pano**
 oldu. Özet (ilk açılan) koronun tamamını tek sayfada gösterir: yarım dairede yüzler, parti sayıları, yaş ortalaması, sıradaki prova ve yanıtlar, dinlenecek
 kayıtlar, bakılacak yerler, parti tablosu, herkesin resmi ve adı, ödevler, eserler, aralıklar, iki partide söyleyebilenler, roller, eksikler. Koristler: doğum günleri, telefona bildirim, yaş ve ses

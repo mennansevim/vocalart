@@ -39,11 +39,8 @@ String _stamp(List<RosterSinger> singers, Set<ChoirPart>? octaves) => [
 /// The choir's works side by side, the tightest for it first: what a choice
 /// of repertoire starts from.
 class PieceFitList extends StatefulWidget {
-  const PieceFitList({super.key, required this.choirId, this.most});
+  const PieceFitList({super.key, required this.choirId});
   final String choirId;
-
-  /// Only the first so many, for the board; null shows every work.
-  final int? most;
   @override
   State<PieceFitList> createState() => _PieceFitListState();
 }
@@ -113,14 +110,14 @@ class _PieceFitListState extends State<PieceFitList> {
       children: [
         if (works.isEmpty)
           Text(text.fitNoWorks, style: TT.body)
-        else if (widget.most == null) ...[
+        else ...[
           Text(text.fitHelp, style: TT.body),
           const SizedBox(height: 16),
         ],
         if (works.isNotEmpty)
           RowGroup(
             children: [
-              for (final w in sorted.take(widget.most ?? sorted.length))
+              for (final w in sorted)
                 GroupRow(
                   key: Key('fit_${w.id}'),
                   title: w.title,
@@ -135,11 +132,6 @@ class _PieceFitListState extends State<PieceFitList> {
                         ),
                 ),
             ],
-          ),
-        if (works.isNotEmpty && widget.most != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(text.fitHelp, style: TT.small),
           ),
       ],
     );

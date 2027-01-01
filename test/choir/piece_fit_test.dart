@@ -55,6 +55,8 @@ void main() {
         who('kisa', s, 60, 79),
         who('bilinmiyor', s),
         who('alto', a, 55, 81),
+        // Reaches the line, but a man is not asked to help the sopranos.
+        who('tenor', ChoirPart.tenor, 48, 84),
       ],
     );
     final p = fit.parts.single;

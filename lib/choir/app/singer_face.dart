@@ -116,47 +116,6 @@ class FaceCircle extends StatelessWidget {
   }
 }
 
-/// A few faces over one another, for a line about several singers.
-class FaceStack extends StatelessWidget {
-  const FaceStack(
-    this.singers, {
-    super.key,
-    required this.choirId,
-    this.most = 3,
-    this.size = 30,
-  });
-  final List<RosterSinger> singers;
-  final String choirId;
-  final int most;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final shown = singers.take(most).toList();
-    final step = size * 0.68;
-    return SizedBox(
-      width: size + 4 + step * (shown.length - 1),
-      height: size + 4,
-      child: Stack(
-        children: [
-          for (final (i, s) in shown.indexed)
-            PositionedDirectional(
-              start: i * step,
-              child: Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  color: TC.card,
-                  shape: BoxShape.circle,
-                ),
-                child: SingerFace(s, choirId: choirId, size: size),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 /// A part's letter on its own colour, before a line about that part.
 class PartMark extends StatelessWidget {
   const PartMark(this.part, {super.key, this.size = 36});

@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../app/theme/resonia_theme.dart';
 import '../../trainer/ui/kit.dart';
+import '../domain/choir.dart';
 import '../domain/choir_identity.dart';
 import 'choir_arc.dart';
 import 'choir_text.dart';
@@ -18,7 +20,11 @@ class ChoirFaces extends StatelessWidget {
     required this.singers,
     required this.choirId,
     required this.onSinger,
+    this.lit,
   });
+
+  /// The part to point at: the others step back. Null shows all alike.
+  final ChoirPart? lit;
 
   /// Section by section.
   final List<RosterSinger> singers;
@@ -57,7 +63,8 @@ class ChoirFaces extends StatelessWidget {
         return Center(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            // A screen reader finds every singer by name further down.
+            // A screen reader finds every singer by name in the
+            // singers' section.
             excludeFromSemantics: true,
             onTapUp: (tap) {
               var best = 0;
@@ -80,11 +87,15 @@ class ChoirFaces extends StatelessWidget {
                     Positioned(
                       left: middle(i).dx - face / 2,
                       top: middle(i).dy - face / 2,
-                      child: SingerFace(
-                        s,
-                        choirId: choirId,
-                        size: face,
-                        ring: face >= 30,
+                      child: AnimatedOpacity(
+                        duration: ResoniaMotion.quick,
+                        opacity: lit == null || s.part == lit ? 1 : 0.22,
+                        child: SingerFace(
+                          s,
+                          choirId: choirId,
+                          size: face,
+                          ring: face >= 30,
+                        ),
                       ),
                     ),
                   Positioned(
@@ -96,12 +107,14 @@ class ChoirFaces extends StatelessWidget {
                       child: Column(
                         children: [
                           Text(
-                            '${singers.length}',
+                            '${lit == null ? singers.length : singers.where((s) => s.part == lit).length}',
                             style: TT.h1.copyWith(height: 1),
                             textScaler: TextScaler.noScaling,
                           ),
                           Text(
-                            text.singerCount,
+                            lit == null
+                                ? text.singerCount
+                                : text.partName(lit!),
                             style: TT.small,
                             textScaler: TextScaler.noScaling,
                           ),

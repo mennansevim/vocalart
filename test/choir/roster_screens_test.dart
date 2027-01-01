@@ -22,6 +22,7 @@ import 'package:resonia/choir/data/choir_store.dart';
 import 'package:resonia/choir/domain/assignment.dart';
 import 'package:resonia/choir/domain/birthday_plan.dart';
 import 'package:resonia/choir/domain/choir.dart';
+import 'package:resonia/choir/domain/choir_board.dart';
 import 'package:resonia/choir/domain/choir_identity.dart';
 import 'package:resonia/choir/domain/singer_profile.dart';
 import 'package:resonia/domain/audio/capture_quality.dart';
@@ -145,6 +146,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(f);
     await settle(tester, turns);
+  }
+
+  Finder inside(String k, String words) =>
+      find.descendant(of: key(k), matching: find.textContaining(words));
+  Future<void> back(WidgetTester tester, Type page) async {
+    Navigator.of(tester.element(find.byType(page))).pop();
+    await settle(tester);
   }
 
   /// The MIDI is read and the sound made in another isolate: wait for what
@@ -364,29 +372,19 @@ void main() {
       find.descendant(of: key('fact_singers'), matching: find.text('12')),
       findsOneWidget,
     );
-    expect(
-      find.descendant(
-        of: key('fact_age'),
-        matching: find.text('9 / 12 kişiden'),
-      ),
-      findsOneWidget,
-    );
+    expect(inside('pick_soprano', '5'), findsOneWidget);
+    expect(inside('tile_age', '9 / 12 kişiden'), findsOneWidget);
+    await tap(tester, key('tile_range'));
     expect(key('two_k9'), findsOneWidget);
-    expect(
-      find.descendant(of: key('balance_soprano'), matching: find.text('5')),
-      findsOneWidget,
-    );
   });
 
-  testWidgets('the board holds the whole choir and opens what it names', (
+  testWidgets('the board holds the choir and opens what it names', (
     tester,
   ) async {
     await addWork(tester);
     await tester.runAsync(() => fillChoir(sef, cid()));
     fillLive(sef, cid());
     await open(tester, section: null);
-    Finder inside(String k, String words) =>
-        find.descendant(of: key(k), matching: find.textContaining(words));
     // What is next, with the answers as they stand.
     for (final answer in [
       '7 geliyor',
@@ -394,7 +392,7 @@ void main() {
       '1 gelemiyor',
       '2 yanıt yok',
     ]) {
-      expect(inside('board_event_e1', answer), findsOneWidget);
+      expect(inside('tile_turnout', answer), findsOneWidget);
     }
     expect(inside('board_event_e2', '90 gün sonra'), findsOneWidget);
     expect(inside('board_birthday_k0', '29 yaşına giriyor'), findsOneWidget);
@@ -407,39 +405,91 @@ void main() {
     await tap(tester, key('concerns_all'));
     expect(key('concerns_all'), findsNothing);
     expect(find.textContaining('partisinde güçlü dayanak yok'), findsOneWidget);
-    // Everyone by name, the singer outside the app too.
-    expect(inside('everyone_bass', 'Bora Can'), findsOneWidget);
-    expect(inside('everyone_bass', '67 · Mi2–Re4'), findsOneWidget);
-    expect(inside('everyone_bass', 'Murat Öz'), findsOneWidget);
-    expect(inside('board_homework_a1', '5 gün kaldı'), findsOneWidget);
-    expect(inside('board_homework_a1', '6 / 11 kişi'), findsOneWidget);
-    expect(find.text('Notasız eser'), findsOneWidget);
-    expect(find.text('Nur Yıldız (Alto)'), findsOneWidget);
+    expect(inside('tile_homework', '6 / 11'), findsOneWidget);
+    expect(inside('tile_homework', '5 gün kaldı'), findsOneWidget);
+    // The singers and the works have sections of their own: not said twice.
+    expect(find.text('Bora Can'), findsNothing);
+    expect(find.text('Notasız eser'), findsNothing);
     // A line goes to the page it is about.
     await tap(tester, key('board_event_e1'));
     expect(find.byType(EventScreen), findsOneWidget);
-    Future<void> back(Type page) async {
-      Navigator.of(tester.element(find.byType(page))).pop();
-      await settle(tester);
-    }
-
-    await back(EventScreen);
+    await back(tester, EventScreen);
     await tap(tester, key('board_queue'));
     expect(find.byType(ChoirListenTab), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await back(ChoirListenTab);
-    await tap(tester, key('board_homework_a1'));
+    await back(tester, ChoirListenTab);
+    await tap(tester, key('tile_homework'));
     expect(find.byType(AssignmentScreen), findsOneWidget);
-    await back(AssignmentScreen);
-    await tap(tester, key('board_singer_k5'));
-    expect(
-      tester.widget<SingerScreen>(find.byType(SingerScreen)).singerId,
-      'k5',
+    await back(tester, AssignmentScreen);
+  });
+
+  testWidgets('a part is picked and the figures answer for it in place', (
+    tester,
+  ) async {
+    await tester.runAsync(() => fillChoir(sef, cid()));
+    fillLive(sef, cid());
+    await open(tester, section: null);
+    final homework = HomeworkState(
+      sef.assignments.firstWhere((a) => a.id == 'a1'),
+      sef.singersOf(cid()),
+      sef.submissions,
     );
-    await back(SingerScreen);
-    // The gap in birthdays leads to where they are typed.
-    await tap(tester, key('gap_Doğum günü yok'));
+    final (done, asked) = homework.part(ChoirPart.soprano)!;
+    await tap(tester, key('pick_soprano'));
+    expect(inside('fact_singers', '5'), findsOneWidget);
+    expect(inside('fact_singers', 'Soprano'), findsOneWidget);
+    expect(inside('tile_homework', '$done / $asked'), findsOneWidget);
+    // 28, 25, 41 and 47; Selin gave no birthday.
+    expect(words(tester, 'fact_age'), '35,3');
+    expect(inside('tile_age', '4 / 5 kişiden'), findsOneWidget);
+    expect(inside('tile_range', 'La3–Do6'), findsOneWidget);
+    // No page was opened, and a second tap shows the whole choir again.
+    expect(find.byType(RosterScreen), findsOneWidget);
+    await tap(tester, key('pick_soprano'));
+    expect(inside('fact_singers', '12'), findsOneWidget);
+    expect(inside('tile_homework', '6 / 11'), findsOneWidget);
+  });
+
+  testWidgets('the list is narrowed to roles and to what is missing', (
+    tester,
+  ) async {
+    await tester.runAsync(() => fillChoir(sef, cid()));
+    fillLive(sef, cid());
+    await open(tester);
+    expect(inside('members_k10', '67 yaşında · Mi2–Re4'), findsOneWidget);
+    expect(inside('members_off1', 'Murat Öz'), findsOneWidget);
+    await tap(tester, key('singers_leads'));
+    expect(inside('members_k6', 'Nur Yıldız'), findsOneWidget);
+    expect(key('members_k10'), findsNothing);
+    await tap(tester, key('singers_players'));
+    expect(inside('members_k0', 'Keman'), findsOneWidget);
+    await tap(tester, key('singers_missing'));
+    expect(inside('members_k4', 'Ses aralığı bilinmiyor'), findsOneWidget);
+    expect(key('members_k0'), findsNothing);
+    // Where birthdays are typed is at hand while they are missing.
+    await tap(tester, key('roster_birthdays'));
     expect(find.byType(BirthdaysScreen), findsOneWidget);
+    await back(tester, BirthdaysScreen);
+    await tap(tester, key('singers_all'));
+    expect(key('members_k10'), findsOneWidget);
+  });
+
+  testWidgets('a swipe goes to the section beside', (tester) async {
+    await tester.runAsync(() => fillChoir(sef, cid()));
+    await open(tester, section: null);
+    Future<void> swipe(double dx) async {
+      await tester.flingFrom(const Offset(195, 700), Offset(dx, 0), 1200);
+      await settle(tester);
+    }
+
+    await swipe(200);
+    expect(key('tile_age'), findsOneWidget, reason: 'nothing before the first');
+    await swipe(-200);
+    expect(key('members_k0'), findsOneWidget);
+    await swipe(-200);
+    expect(key('two_k9'), findsOneWidget);
+    await swipe(200);
+    expect(key('members_k0'), findsOneWidget);
   });
 
   testWidgets('a face in the half circle opens its singer', (tester) async {
@@ -458,20 +508,16 @@ void main() {
     );
   });
 
-  testWidgets('a large part opens in place, a crowd still fits', (
-    tester,
-  ) async {
+  testWidgets('a crowd still fits, on the board and its pages', (tester) async {
     await tester.runAsync(() => fillLarge(sef, cid()));
     await open(tester, section: null);
     expect(tester.takeException(), isNull);
-    final sopranos = find.descendant(
-      of: key('everyone_soprano'),
-      matching: find.byType(SingerFace),
-    );
-    expect(sopranos, findsNWidgets(8));
-    await tap(tester, key('everyone_rest_soprano'));
-    expect(sopranos, findsNWidgets(16));
-    expect(key('everyone_rest_soprano'), findsNothing);
+    await tap(tester, key('pick_soprano'));
+    expect(tester.takeException(), isNull);
+    for (final tab in ['Koristler', 'Sesler']) {
+      await tap(tester, find.text(tab).first);
+      expect(tester.takeException(), isNull, reason: tab);
+    }
   });
 
   for (final count in [1, 2, 3, 7, 90]) {
@@ -600,12 +646,14 @@ void main() {
   ) async {
     await open(tester, section: null);
     expect(key('board_no_event'), findsOneWidget);
-    expect(
-      find.descendant(of: key('fact_age'), matching: find.text('–')),
-      findsOneWidget,
-    );
-    expect(find.text('Ödevler'), findsNothing);
-    expect(find.text('Roller ve yeni gelenler'), findsNothing);
+    expect(key('tile_homework'), findsNothing);
+    expect(key('tile_turnout'), findsNothing);
+    expect(words(tester, 'fact_age'), '–');
+    expect(inside('tile_age', 'Doğum yılı girilmedi.'), findsOneWidget);
+    await tap(tester, find.text('Koristler').first);
+    expect(key('singers_leads'), findsNothing);
+    await tap(tester, find.text('Sesler').first);
+    expect(find.textContaining('Aralığı bilinen korist yok'), findsOneWidget);
     expect(find.textContaining('%'), findsNothing);
   });
 
@@ -690,12 +738,13 @@ void main() {
       await tester.runAsync(() => fillChoir(sef, cid()));
       fillLive(sef, cid());
       await open(tester, locale: locale, scale: 1.6, section: null);
-      expect(key('board_parts'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tap(tester, key('pick_tenor'));
       expect(tester.takeException(), isNull);
       for (final tab
           in locale.languageCode == 'tr'
-              ? ['Koristler', 'Eserler']
-              : ['Singers', 'Works']) {
+              ? ['Koristler', 'Sesler', 'Eserler']
+              : ['Singers', 'Voices', 'Works']) {
         await tap(tester, find.text(tab).first);
         expect(tester.takeException(), isNull);
       }
