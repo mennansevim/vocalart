@@ -47,16 +47,23 @@ class PluginChoirPlayer implements ChoirPlayer {
 /// player must not touch it. Hands-free Bluetooth is left out so the phone's
 /// own microphone keeps full quality and earbuds stay on A2DP.
 class PluginTakeCapture implements TakeCapture {
-  PluginTakeCapture({AudioSessionPort? session})
-    : _session = session ?? PlatformAudioSession.instance;
+  PluginTakeCapture({
+    AudioSessionPort? session,
+    AudioRecorder? recorder,
+    AudioPlayer? player,
+  }) : _session = session ?? PlatformAudioSession.instance,
+       _recorder = recorder ?? AudioRecorder(),
+       _player =
+           player ??
+           AudioPlayer(
+             handleInterruptions: false,
+             handleAudioSessionActivation: false,
+           );
 
   /// The platform audio session (R12: one owner for the whole app).
   final AudioSessionPort _session;
-  final _recorder = AudioRecorder();
-  final _player = AudioPlayer(
-    handleInterruptions: false,
-    handleAudioSessionActivation: false,
-  );
+  final AudioRecorder _recorder;
+  final AudioPlayer _player;
   final _events = StreamController<TakeInterruption>.broadcast();
   final _subscriptions = <StreamSubscription<dynamic>>[];
   var _watching = false;
@@ -129,23 +136,38 @@ class PluginTakeCapture implements TakeCapture {
 
   @override
   Future<void> stop() async {
-    await _player.stop();
-    await _recorder.stop();
+    try {
+      await _player.stop();
+    } finally {
+      await _recorder.stop();
+    }
   }
 
   @override
   Future<void> cancel() async {
-    await _player.stop();
-    await _recorder.cancel();
+    try {
+      await _player.stop();
+    } finally {
+      await _recorder.cancel();
+    }
   }
 
   @override
   Future<void> close() async {
-    for (final s in _subscriptions) {
-      await s.cancel();
+    try {
+      for (final s in _subscriptions) {
+        await s.cancel();
+      }
+    } finally {
+      try {
+        await _player.dispose();
+      } finally {
+        try {
+          await _recorder.dispose();
+        } finally {
+          await _events.close();
+        }
+      }
     }
-    await _player.dispose();
-    await _recorder.dispose();
-    await _events.close();
   }
 }
