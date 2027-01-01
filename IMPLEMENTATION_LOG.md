@@ -11,6 +11,28 @@
   hesap sunucusuz derlemede "yakında" uyarısı "Hesapsız başla" düğmesini örtüyordu. `badges_test` bir kez yük altında düştü (sabit 300 ms bekleme), tek başına geçti.
 - Gerçek telefonda ve gerçek davet koduyla denenmedi.
 
+## 2027-01-02 · 1.0.88 (88) TestFlight'a yüklendi
+
+- Kullanıcı "Sil ve yükle" dedi. Kaynak: yerel `main` `53a1837` + yalnız sürüm artışı, `koro-pano-sade` çalışma kopyasında derlendi. Commit edilmemiş dört ses düzeltmeleri bu sürümde yok.
+- 1.0.87'den sonra gelen: KORO-PANO-SADE-01. `HIDDEN_WORKS_SERVER=true` ile derlendi.
+- `quality_check.dart` (etkilenen dosyalar) geçti: 151 dosya, 2007 test, 11 atlanan; değişmeyen 259 dosya yeniden koşulmadı. `verify_ios_ipa.py` geçti; 64 jüri ve koro dosyası kaynakla aynı.
+- `Vocalart.ipa` 85474563 bayt, SHA-256 `854f3eab597ba7b9e1b65d41d773b44b2c884be54c9cd5a208e5a3de7f4598c6`; arşiviyle `build/ios/ipa-1.0.88+88/`. Geçici define dosyası silindi.
+- 02:11'de yükleme başarıyla bitti; App Store Connect'te işleniyor. App Store incelemesine gönderilmedi.
+- Disk dolduğu için kullanıcı onayıyla `koro-kimlik` ve `bugun-satirlar` kopyalarının `build` klasörleri ile 1.0.87'nin Xcode ara dosyaları silindi.
+
+## 2027-01-02 — KORO-PANO-SADE-01 koro panosu sadeleşti
+
+- Kullanıcı isteği: "koro modülü çok kalabalık olmuş, ekrandaki bölümleri ux design olarak refactor et."
+- İlk çözüm dört ayrıntı sayfasıydı; kullanıcı daha modern ve ana-detay olmadan istedi, o sayfalar kaldırıldı.
+- Pano dört sabit sekme: Özet, Koristler, Sesler, Eserler (dokunma ya da kaydırma). Özet'te parti seçici var: yüzler ve kartlar yerinde o partiye döner. Roller ve
+  eksikler Koristler listesinde süzgeç oldu; aralıklar, iki partide söyleyebilenler ve güçlü olanlar Sesler'de.
+- Korist listesi ve eserler Özet'ten kalktı (yan sekmelerin kopyasıydı). Özet'teki ödev kartı yalnız sıradaki ödevi gösterir; ötekiler Ödevler sekmesinde.
+- Kod: `choir_board_view.dart`, `choir_voices_view.dart`, `roster_screen.dart`; `ChoirPage.pinned`. Saklanan veri değişmedi.
+- Kullanıcı düzeltmesi: kadınlar soprano ve alto, erkekler tenor ve bas söyler. Alto–tenor eşleşmesi iki parti listesinden, yakın parti uyarısından, eser desteğinden
+  ve korist kartından kalktı (`ChoirPart.neighbour`).
+- `dart tool/quality_check.dart` geçti: 2007 test, 11 atlanan. Kullanıcı yerel yayın derlemesini iPhone 14'te açtı.
+- Sınır: VoiceOver, Android ve gerçek koroyla prova denenmedi; yayımlanmadı, push yapılmadı.
+
 ## 2027-01-01 · 1.0.87 (87) TestFlight'a yüklendi
 
 - Kullanıcı "Hazırla ve yükle" dedi. Kaynak: `main` `52014ee` + yalnız sürüm artışı, ayrı temiz kopyada derlendi. Commit edilmemiş dört ses mikseri düzeltmesi bu sürümde yok.

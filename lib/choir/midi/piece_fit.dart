@@ -120,7 +120,8 @@ class PartFit {
   /// Singers of the part whose known range misses at least one note.
   final List<RosterSinger> short;
 
-  /// Singers of other parts whose range holds the whole line.
+  /// Singers of the neighbouring part whose range holds the whole line: an
+  /// alto for the sopranos, never for the tenors.
   final List<RosterSinger> helpers;
 
   /// Null without a known range.
@@ -225,7 +226,7 @@ PieceFit fitPiece({
         ],
         helpers: [
           for (final s in singers)
-            if (s.part != part && s.range != null && all(s.range!)) s,
+            if (s.part == part.neighbour && s.range != null && all(s.range!)) s,
         ],
       ),
     );

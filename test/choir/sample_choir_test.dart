@@ -204,6 +204,15 @@ void main() {
       expect(tester.takeException(), isNull, reason: key);
       await shot(key);
     }
+    // A part is picked in place; the sections lie side by side.
+    await tester.tap(find.byKey(const Key('pick_alto')));
+    await settle();
+    expect(tester.takeException(), isNull);
+    await shot('parti_secili');
+    await tester.tap(find.text('Sesler').first);
+    await settle();
+    expect(tester.takeException(), isNull);
+    await shot('sesler');
     // The singers, then one of them: a page of its own, still labelled.
     await tester.tap(find.text('Koristler').first);
     await settle();

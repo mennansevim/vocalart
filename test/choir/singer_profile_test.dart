@@ -194,6 +194,22 @@ void main() {
       );
     });
 
+    test('never takes an alto for a tenor, nor a tenor for an alto', () {
+      // Both reach over 80% of the other one's notes.
+      final c = ChoirIdentity([
+        singer('alto', ChoirPart.alto, heard: (52, 74)),
+        singer('tenor', ChoirPart.tenor, heard: (48, 72)),
+        // Nearer to the tenor's notes by far, and still a woman's voice.
+        singer('pes', ChoirPart.alto, heard: (48, 62)),
+      ], now);
+      expect(coverOf(NoteSpan(52, 74), ChoirPart.tenor), greaterThan(0.8));
+      expect(coverOf(NoteSpan(48, 72), ChoirPart.alto), greaterThan(0.8));
+      for (final (s, parts) in c.flexible) {
+        expect(parts.toSet(), {s.part, s.part!.neighbour}, reason: s.id);
+      }
+      expect(c.concerns.whereType<NearerPart>(), isEmpty);
+    });
+
     test('points at what deserves a look', () {
       final c = ChoirIdentity([
         for (var i = 0; i < 6; i++)

@@ -193,8 +193,12 @@ class ChoirPage extends StatelessWidget {
     this.trailing,
     this.subtitle,
     this.header,
+    this.pinned,
   });
   final String title;
+
+  /// Stays over the scrolling page in place of its title (section tabs).
+  final Widget? pinned;
 
   /// Stands in for the plain title (the choir's name with its picker).
   final Widget? header;
@@ -224,15 +228,29 @@ class ChoirPage extends StatelessWidget {
                 crumb: crumb,
                 backLabel: MaterialLocalizations.of(context).backButtonTooltip,
               ),
+            ?pinned,
             Expanded(
               child: ListView(
-                padding: EdgeInsets.fromLTRB(24, asTab ? 10 : 4, 24, 20),
+                padding: EdgeInsets.fromLTRB(
+                  24,
+                  pinned != null
+                      ? 16
+                      : asTab
+                      ? 10
+                      : 4,
+                  24,
+                  20,
+                ),
                 children: [
                   // With one choir the name is on its home page only.
                   if (several && header == null && crumb.isNotEmpty)
                     Text(crumb, style: TT.small),
-                  header ??
-                      Semantics(header: true, child: Text(title, style: TT.h1)),
+                  if (pinned == null)
+                    header ??
+                        Semantics(
+                          header: true,
+                          child: Text(title, style: TT.h1),
+                        ),
                   if (subtitle != null || trailing != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 26),
@@ -254,12 +272,13 @@ class ChoirPage extends StatelessWidget {
                         ],
                       ),
                     ),
-                  SizedBox(
-                    height:
-                        header != null || subtitle != null || trailing != null
-                        ? 20
-                        : 26,
-                  ),
+                  if (pinned == null)
+                    SizedBox(
+                      height:
+                          header != null || subtitle != null || trailing != null
+                          ? 20
+                          : 26,
+                    ),
                   ...children,
                 ],
               ),

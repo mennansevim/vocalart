@@ -121,7 +121,6 @@ extension IdentityText on CT {
     'Bu resim açılamadı. Başka bir resim dene.',
     'This picture could not be opened. Try another one.',
   );
-  String get showThem => _('Hepsini göster', 'Show all');
   String get summaryTab => _('Özet', 'Summary');
   String get comingUp => _('Sırada', 'Coming up');
   String get noEventAhead =>
@@ -130,8 +129,6 @@ extension IdentityText on CT {
     '$n kayıt dinlenmeyi bekliyor',
     n == 1 ? '1 recording to listen to' : '$n recordings to listen to',
   );
-  String get noParts =>
-      _('Kimsenin partisi seçilmemiş.', 'Nobody has a part yet.');
   String sayComing(EventKind k) => k == EventKind.concert
       ? _('Konsere geliyorum diyen', 'Say they come to the concert')
       : _('Provaya geliyorum diyen', 'Say they come to rehearsal');
@@ -139,10 +136,6 @@ extension IdentityText on CT {
       _('Sıradaki ödevi tamamlayan', 'Finished the next assignment');
   String get practiceDays =>
       _('Bu hafta ortalama çalışma günü', 'Average practice days this week');
-  String get practiceHelp => _(
-    'Çalışma günü, haftasını paylaşanların ortalaması.',
-    'Practice days are the average of those who share their week.',
-  );
   String spanEveryone(String span) => _('$span herkes', '$span everyone');
   String spanAnyone(String span) =>
       _('$span en az bir kişi', '$span at least one');
@@ -173,19 +166,30 @@ extension IdentityText on CT {
   );
   String showRest(int n) => _('$n maddenin hepsini göster', 'Show all $n');
   String get homework => _('Ödevler', 'Assignments');
-  String homeworkDone(int n, int of) =>
-      _('$n / $of kişi tamamladı', '$n of $of finished');
   String stillWaiting(String names) =>
       _('Beklenen: $names', 'Waiting for: $names');
-  String moreHomework(int n) =>
-      _('$n açık ödev daha var.', n == 1 ? '1 more is open.' : '$n more open.');
-  String allWorks(int n) => _('$n eserin hepsini göster', 'Show all $n works');
-  String get peopleTitle => _('Roller ve yeni gelenler', 'Roles and newcomers');
+  String get voicesTab => _('Sesler', 'Voices');
+  String get nextAssignment => _('Sıradaki ödev', 'Next assignment');
+  String get rangeKnown => _('Ses aralığı bilinen', 'Vocal range known');
+  String flexibleCount(int n) => _(
+    '$n kişi iki partide söyleyebilir',
+    n == 1 ? '1 could sing in two parts' : '$n could sing in two parts',
+  );
+  String get everyPart => _('Tümü', 'All');
+  String get notForPart =>
+      _('Bu partiye verilmedi.', 'Not given to this part.');
+  String whoShared(int n) =>
+      _('Haftasını paylaşan: $n kişi', 'Shared their week: ${people(n)}');
+  String singerFilter(String filter) => switch (filter) {
+    'leads' => leaders,
+    'solo' => _('Solo', 'Solo'),
+    'players' => _('Çalgı', 'Instrument'),
+    'fresh' => _('Yeni gelen', 'New'),
+    'missing' => _('Eksik bilgi', 'Missing details'),
+    _ => everyPart,
+  };
   String get leaders => _('Parti şefi', 'Section leaders');
   String get players => _('Çalgı çalan', 'Plays an instrument');
-  String get newSingers =>
-      _('Son 30 günde katılan', 'Joined in the last 30 days');
-  String get everybody => _('Hiç kimsede yok', 'Missing for everyone');
   String get fitTab => _('Eserler', 'Works');
   String get invitesAndParts => _('Davet ve partiler', 'Invites and parts');
   String get invitesAndPartsSub =>
@@ -344,7 +348,6 @@ extension IdentityText on CT {
   // The choir
   String get singerCount => _('Korist', 'Singers');
   String get averageAge => _('Yaş ortalaması', 'Average age');
-  String get rangesKnown => _('Aralığı bilinen', 'Ranges known');
   String outOf(int n, int of) => '$n / $of';
   String people(int n) => _('$n kişi', n == 1 ? '1 singer' : '$n singers');
   String get toLookAt => _('Bakılacak yerler', 'Worth a look');
@@ -372,15 +375,13 @@ extension IdentityText on CT {
   );
   String get ages => _('Yaş', 'Age');
   String ageFrom(int n, int of) => _('$n / $of kişiden', 'from $n of $of');
+  String median(int a, int b) =>
+      _('ortanca ${decimal((a + b) / 2)}', 'median ${decimal((a + b) / 2)}');
   String ageBand(AgeBand b) => switch (b) {
     AgeBand.under18 => _('18 altı', 'Under 18'),
     AgeBand.from60 => _('60 ve üstü', '60 and over'),
     _ => '${b.low}–${b.high}',
   };
-  String ageLine(int youngest, int oldest, double median) => _(
-    'En genç $youngest, en yaşlı $oldest, ortanca ${decimal(median)}',
-    'Youngest $youngest, oldest $oldest, median ${decimal(median)}',
-  );
   String get noAges => _('Doğum yılı girilmedi.', 'No birth years entered.');
   String get strengths => _('Güçlü olanlar', 'Who is strong');
   String get strengthsHelp => _(

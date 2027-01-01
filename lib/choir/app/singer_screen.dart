@@ -135,7 +135,11 @@ class SingerScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(text.coverTitle, style: TT.label),
                 const SizedBox(height: 8),
-                for (final part in ChoirPart.values)
+                // Without a part nothing says which voices to compare with.
+                for (final part in ChoirPart.values.where(
+                  (p) =>
+                      s.part == null || p == s.part || p == s.part!.neighbour,
+                ))
                   MergeSemantics(
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 8),

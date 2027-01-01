@@ -4,6 +4,9 @@
 ya da bekleyen isteği olan, koro davetiyle başlayan ya da koroyu açan kişi beşinci sekme "Koro"yu görür; rozet bekleyen işi sayar. Karşılamada "Koro davetim var" satırı var: önce kod, sonra hesap.
 **Açık:** gerçek telefon, gerçek davet kodu, VoiceOver, Android. Örnek koro kendi alt çubuğunu koruyor. Kamerayla okutulan QR'ın uygulamayı açması yok.
 
+**2027-01-02 — 1.0.88 (88) TestFlight'a yüklendi:** Dört sekmeli koro panosu, kadın/erkek sesi ayrımı. Telefonda 1.0.88 denemesi, VoiceOver ve Android açık; App Store
+incelemesine gönderilmedi.
+
 **2027-01-01 — 1.0.87 (87) TestFlight'a yüklendi:** Yalnız şefin gördüğü eser, çevrimiçi korolarda da açık. İki gerçek hesapla telefon denemesi açık; App Store incelemesine gönderilmedi.
 
 **2027-01-01 — KORO-GIZLI-01 yalnız şefin gördüğü eser (main'de):** Yeni eser ve dosyaları önce yalnız şefe görünür; şef "Koroya aç" deyince ya da
@@ -17,6 +20,10 @@ eserle ödev verince koro görür. Ödevi olmayan eser yeniden gizlenebilir. Çe
 
 **2027-01-01 — KORO-ORNEK-01 örnek koro (main'de):** "Örnek koro yükle" düğmesi yapay zekâyla üretilmiş 18
 koristle dolu bir koro açar; üç eserin her birinde basılı partisyon (PDF), MIDI, bütün koronun ve dört partinin kaydı (yapay ses) var; gerçek verilere karışmaz, kapatınca silinir. Açık: telefonda bakış, Canva görsellerinin kullanım koşulları.
+
+**2027-01-02 — KORO-PANO-SADE-01 pano sadeleşti (main'de):** Dört sabit sekme (Özet, Koristler, Sesler, Eserler); Özet'te parti seçilince
+kartlar yerinde değişir, roller ve eksikler Koristler'de süzgeç. Parti karşılaştırması
+yalnız soprano–alto ve tenor–bas içinde. Kullanıcı iPhone 14'te baktı; açık: VoiceOver, Android, yayın.
 
 **2027-01-01 — KORO-KIMLIK-01 koro panosu ve eser uyumu (main'de):** Şefin Üyeler sekmesi **Pano**
 oldu. Özet (ilk açılan) koronun tamamını tek sayfada gösterir: yarım dairede yüzler, parti sayıları, yaş ortalaması, sıradaki prova ve yanıtlar, dinlenecek

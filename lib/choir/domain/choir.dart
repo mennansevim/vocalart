@@ -20,6 +20,16 @@ enum ChoirPart {
   /// The same part on the voice training side: inside a choir the choir's
   /// own record says what I sing, not the personal setting.
   VoicePart get voice => VoicePart.values.byName(name);
+
+  /// The other part of the same voices: women sing soprano and alto, men
+  /// tenor and bass. A range that also holds notes across that line does not
+  /// make an alto a tenor, so nobody is compared with the other two parts.
+  ChoirPart get neighbour => switch (this) {
+    soprano => alto,
+    alto => soprano,
+    tenor => bass,
+    bass => tenor,
+  };
 }
 
 class Choir {
