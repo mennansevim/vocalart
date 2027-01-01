@@ -318,7 +318,7 @@ class _JurySceneState extends State<JuryScene> {
                 ],
                 stops: const [0, 0.4, 1],
               ),
-              _climb(context, foot, side),
+              ..._climb(context, foot, side),
               Align(
                 alignment: Alignment.topCenter,
                 child: _topStrip(context, colors, side),
@@ -343,10 +343,10 @@ class _JurySceneState extends State<JuryScene> {
     );
   }
 
-  /// The climb through the vocal range: a thin line of its own above the
-  /// words, under the face of the juror. It stays for the whole part, so
+  /// The climb through the vocal range: a thin line on its own paper above
+  /// the words, under the face of the juror. It stays for the whole part, so
   /// nothing flashes between two notes.
-  Widget _climb(BuildContext context, double foot, double side) {
+  List<Widget> _climb(BuildContext context, double foot, double side) {
     final step = _jury.step;
     final shown =
         step.turn == JuryTurn.singRange &&
@@ -365,34 +365,49 @@ class _JurySceneState extends State<JuryScene> {
         media.padding.top -
         31 -
         media.textScaler.scale(36);
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: foot,
-      height: room.clamp(JuryRangeClimb.least, JuryRangeClimb.height),
-      child: IgnorePointer(
-        child: AnimatedSwitcher(
-          duration: ResoniaMotion.of(
-            context,
-            const Duration(milliseconds: 520),
-          ),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          child: shown
-              ? JuryRangeClimb(
-                  key: const ValueKey('climb'),
-                  target: step.sound!.events.single.midiNotes.single,
-                  reached: _jury.ladder?.reached ?? const {},
-                  open: _jury.phase == JuryPhase.turn && _jury.micOpen,
-                  pitch: _jury.pitch,
-                  level: _jury.level,
-                  notation: widget.notation,
-                  side: side,
-                )
-              : const SizedBox.shrink(),
-        ),
+    // Lower where the chin is near: its paper hides what is behind it.
+    final free =
+        media.size.height - foot - JuryPhoto.on(media.size, JuryPhoto.chin);
+    final height = math
+        .min(room, free)
+        .clamp(JuryRangeClimb.least, JuryRangeClimb.height);
+    Widget fade(Widget Function() child) => IgnorePointer(
+      child: AnimatedSwitcher(
+        duration: ResoniaMotion.of(context, const Duration(milliseconds: 520)),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        child: shown ? child() : const SizedBox.shrink(),
       ),
     );
+    return [
+      Positioned.fill(
+        child: fade(
+          () => JuryClimbPaper(
+            key: const ValueKey('climb paper'),
+            foot: foot,
+            strip: height,
+          ),
+        ),
+      ),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: foot,
+        height: height,
+        child: fade(
+          () => JuryRangeClimb(
+            key: const ValueKey('climb'),
+            target: step.sound!.events.single.midiNotes.single,
+            reached: _jury.ladder?.reached ?? const {},
+            open: _jury.phase == JuryPhase.turn && _jury.micOpen,
+            pitch: _jury.pitch,
+            level: _jury.level,
+            notation: widget.notation,
+            side: side,
+          ),
+        ),
+      ),
+    ];
   }
 
   Widget _topStrip(BuildContext context, StageColors colors, double side) {

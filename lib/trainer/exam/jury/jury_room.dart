@@ -16,6 +16,25 @@ const juryFade = Duration(milliseconds: 320);
 
 const _photo = 'assets/jury';
 
+/// Places in the picture of the pianist. He and his piano stand still in
+/// every film of the vocal range.
+abstract final class JuryPhoto {
+  static const _size = Size(704, 1248);
+  static const chin = 575.0;
+
+  /// The top of the two sheets on the piano.
+  static const sheets = 793.0;
+
+  /// Where the height [y] of the picture is on a [screen] that it covers.
+  static double on(Size screen, double y) {
+    final scale = math.max(
+      screen.width / _size.width,
+      screen.height / _size.height,
+    );
+    return screen.height / 2 + (y - _size.height / 2) * scale;
+  }
+}
+
 /// The exam room. One juror fills it: whoever speaks or plays, and then the
 /// same one listens. Nothing moves when the word goes to the learner; only
 /// another juror fades in. Without films their photos stay.

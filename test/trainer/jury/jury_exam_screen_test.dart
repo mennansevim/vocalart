@@ -1018,6 +1018,7 @@ void main() {
       (Size(390, 844), 1.0),
       (Size(320, 568), 1.0),
       (Size(320, 568), 2.0),
+      (Size(430, 932), 1.0),
     ]) {
       await show(tester, size: size, scale: scale);
       await goIn(tester);
@@ -1046,6 +1047,23 @@ void main() {
             panel.bottom,
             lessThanOrEqualTo(tester.getRect(key('jury_caps')).top),
           );
+          // One sheet from edge to edge over the two on the piano: behind
+          // the climb, off the face and off the words.
+          final paper = tester.getRect(key('jury_climb_paper'));
+          expect((paper.left, paper.right), (0, size.width));
+          expect(
+            paper.top,
+            lessThanOrEqualTo(JuryPhoto.on(size, JuryPhoto.sheets)),
+          );
+          expect(paper.top, lessThanOrEqualTo(panel.top));
+          if (scale == 1) {
+            expect(
+              paper.top,
+              greaterThan(JuryPhoto.on(size, JuryPhoto.chin) - 12),
+            );
+          }
+          expect(paper.bottom, greaterThan(panel.bottom));
+          expect(paper.bottom, lessThan(tester.getRect(key('jury_caps')).top));
           press(tester, 'jury_done');
         } else {
           press(tester, 'jury_skip');
@@ -1056,6 +1074,7 @@ void main() {
       expect(turns, 2, reason: 'up and down');
       await tester.pump(const Duration(seconds: 1));
       expect(climb, findsNothing);
+      expect(key('jury_climb_paper'), findsNothing);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 3));
     }

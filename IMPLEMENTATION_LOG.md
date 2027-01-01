@@ -1,5 +1,17 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-01 — SINAV-JURI-01 ses genişliği şeridinin arkasında krem kâğıt
+
+- Kullanıcı isteği: şeridin arkasında piyanonun üstündeki iki kâğıt ve aradaki boşluk görünüyordu; arkası tek renkle kapansın. Üç çizimden
+  (lacivert örtü, krem kâğıt, mavi yokuş) krem kâğıdı seçti. Çizimler: `design-exports/juri-ses-zemini-2027-01-01/`.
+- `JuryClimbPaper`: kenardan kenara, köşeleri yuvarlak, düz krem. Yazılar lacivert, çizgi ve halka koyu bal rengi; açık ve koyu temada aynı. Bu bölümde
+  altındaki yazı alanı düz koyu oldu, çünkü küçük telefonda iki kâğıt yazıların arkasına düşüyor.
+- Kâğıdın yeri fotoğraftaki ölçüden hesaplanır (`JuryPhoto`), her ekran boyunda iki kâğıdı örter. Çenenin yakın olduğu en küçük ekranda şerit
+  84 yerine 68 nokta; zemin sakalın ucuna değer.
+- Ses ölçümü, yüzde, sonuç kuralları, klipler ve metinler değişmedi.
+- Kontrol: `dart tool/quality_check.dart` geçti: biçim ve analiz temiz, 3969 test geçti, 17 atlandı. Kâğıdın yeri dört ekran ve yazı boyunda test ediliyor.
+- Sınır: ekranlar test ortamında, örnek notalarla çizildi; telefon ve gerçek ses denenmedi.
+
 ## 2026-12-31 · 1.0.80 (80) TestFlight'a yüklendi
 
 - Kullanıcı sınav geçmişinin 1.0.80 olarak yüklenmesini istedi. Kaynak: `deneme-bugun-ustte` `5731973` (`sinav-gecmis` `6a715aa` birleştirildi) + yalnız sürüm

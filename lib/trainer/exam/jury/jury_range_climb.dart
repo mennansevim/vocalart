@@ -12,7 +12,7 @@ import '../../koro/range_ladder.dart';
 import '../../ui/kit.dart';
 import 'jury_ear.dart' show SungPitch;
 import 'jury_result_view.dart' show juryPercent;
-import 'jury_room.dart' show VoiceLight;
+import 'jury_room.dart' show JuryPhoto, VoiceLight;
 import 'jury_steps.dart' show juryRangeNotes;
 
 /// What is sung at this moment, steady enough to read. For the eye only: the
@@ -80,10 +80,78 @@ class RangeLive {
   }
 }
 
+/// The colours of the climb: navy and dark honey on one sheet of cream, the
+/// same by day and by night (chosen 2027-01-01).
+abstract final class _Ink {
+  static final paper = StageTone.exam.light.soft;
+  static final text = StageTone.exam.light.deep;
+  static final reach = StageTone.exam.light.ink;
+
+  /// Honey, dark enough to be seen on cream.
+  static const line = Color(0xFFB87410);
+}
+
+/// One sheet of cream behind the climb, from edge to edge, in place of the
+/// two sheets on the piano that would show through it. Under it the foot is
+/// plain, as the two lie behind the words on a small phone.
+class JuryClimbPaper extends StatelessWidget {
+  const JuryClimbPaper({super.key, required this.foot, required this.strip});
+
+  /// The heights of the words' foot and of the climb above it.
+  final double foot, strip;
+
+  static const _lead = 20.0, _below = 6.0;
+
+  /// The top of the sheet on a screen of [size]: over both sheets in the
+  /// picture, and no higher than the climb needs where the chin is near.
+  static double topOn(
+    Size size, {
+    required double foot,
+    required double strip,
+  }) {
+    final top = math.min(
+      size.height - foot - strip,
+      JuryPhoto.on(size, JuryPhoto.sheets),
+    );
+    final room = top - JuryPhoto.on(size, JuryPhoto.chin);
+    return top - room.clamp(0.0, _lead);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final night = SingerLight.of(StageTheme.of(context), dark: true).night;
+    final top = topOn(MediaQuery.sizeOf(context), foot: foot, strip: strip);
+    return Stack(
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: foot + _lead,
+          child: ColoredBox(color: night),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: top,
+          bottom: foot - _below,
+          child: DecoratedBox(
+            key: const Key('jury_climb_paper'),
+            decoration: BoxDecoration(
+              color: _Ink.paper,
+              borderRadius: BorderRadius.circular(_lead),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// The climb through the vocal range in one thin line above the words: the
 /// note being sung, a curve that lights up as far as the voice has reached,
 /// with a light that glides to where the voice is, and how well it fits the
-/// note that was asked. No box around it: the juror stays in sight.
+/// note that was asked. It is written on [JuryClimbPaper], so its ink is dark.
 class JuryRangeClimb extends StatefulWidget {
   const JuryRangeClimb({
     super.key,
@@ -306,12 +374,11 @@ class _JuryRangeClimbState extends State<JuryRangeClimb>
 
   @override
   Widget build(BuildContext context) {
-    final light = SingerLight.of(StageTheme.of(context), dark: true);
     final count = widget.reached.length;
     final target = _name(widget.target);
-    final big = TT.h2.copyWith(color: Colors.white, height: 1.1);
+    final big = TT.h2.copyWith(color: _Ink.text, height: 1.1);
     final small = TT.small.copyWith(
-      color: Colors.white.withValues(alpha: .88),
+      color: _Ink.text.withValues(alpha: .88),
       height: 1.2,
     );
     final fade = ResoniaMotion.of(context, const Duration(milliseconds: 180));
@@ -326,112 +393,95 @@ class _JuryRangeClimbState extends State<JuryRangeClimb>
         ),
         excludeSemantics: true,
         child: RepaintBoundary(
-          child: DecoratedBox(
-            // Only a shade that comes out of the foot's own.
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  light.night.withValues(alpha: 0),
-                  light.night.withValues(alpha: .5),
-                  light.night.withValues(alpha: 0),
-                ],
-                stops: const [0, .55, 1],
-              ),
-            ),
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: widget.side),
-              child: AnimatedBuilder(
-                animation: _frame,
-                builder: (context, _) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 66,
-                            child: AnimatedSwitcher(
-                              duration: fade,
-                              layoutBuilder: (now, before) => Stack(
-                                alignment: Alignment.centerLeft,
-                                children: [...before, ?now],
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(widget.side, 0, widget.side, 5),
+            child: AnimatedBuilder(
+              animation: _frame,
+              builder: (context, _) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 66,
+                          child: AnimatedSwitcher(
+                            duration: fade,
+                            layoutBuilder: (now, before) => Stack(
+                              alignment: Alignment.centerLeft,
+                              children: [...before, ?now],
+                            ),
+                            child: FittedBox(
+                              key: ValueKey(_live.note ?? -widget.target),
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                _name(_live.note ?? widget.target),
+                                key: const Key('jury_live_note'),
+                                maxLines: 1,
+                                style: _live.note == null
+                                    ? big.copyWith(
+                                        color: _Ink.text.withValues(alpha: .62),
+                                      )
+                                    : big,
                               ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: CustomPaint(
+                            key: const Key('jury_climb_line'),
+                            size: Size.infinite,
+                            painter: _LinePainter(this),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        SizedBox.square(
+                          dimension: 50,
+                          child: CustomPaint(
+                            painter: _RingPainter(this),
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
                               child: FittedBox(
-                                key: ValueKey(_live.note ?? -widget.target),
                                 fit: BoxFit.scaleDown,
                                 child: Text(
-                                  _name(_live.note ?? widget.target),
-                                  key: const Key('jury_live_note'),
+                                  _live.fit == null ? '–' : juryPercent(_fit),
+                                  key: const Key('jury_live_fit'),
                                   maxLines: 1,
-                                  style: _live.note == null
-                                      ? big.copyWith(
-                                          color: Colors.white.withValues(
-                                            alpha: .6,
-                                          ),
-                                        )
-                                      : big,
-                                ),
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: CustomPaint(
-                              key: const Key('jury_climb_line'),
-                              size: Size.infinite,
-                              painter: _LinePainter(this, light),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          SizedBox.square(
-                            dimension: 50,
-                            child: CustomPaint(
-                              painter: _RingPainter(this, light),
-                              child: Padding(
-                                padding: const EdgeInsets.all(8),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    _live.fit == null ? '–' : juryPercent(_fit),
-                                    key: const Key('jury_live_fit'),
-                                    maxLines: 1,
-                                    style: TT.h3.copyWith(
-                                      color: Colors.white,
-                                      fontSize: 14,
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
+                                  style: TT.h3.copyWith(
+                                    color: _Ink.text,
+                                    fontSize: 14,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _advice(),
-                            key: const Key('jury_live_advice'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: small,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          _soFar(),
-                          key: const Key('jury_live_reach'),
-                          style: small.copyWith(color: light.dot),
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _advice(),
+                          key: const Key('jury_live_advice'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: small,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _soFar(),
+                        key: const Key('jury_live_reach'),
+                        style: small.copyWith(color: _Ink.reach),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
@@ -443,9 +493,8 @@ class _JuryRangeClimbState extends State<JuryRangeClimb>
 
 /// How well it fits, with a mark where the note counts as reached.
 class _RingPainter extends CustomPainter {
-  _RingPainter(this.climb, this.light) : super(repaint: climb._frame);
+  _RingPainter(this.climb) : super(repaint: climb._frame);
   final _JuryRangeClimbState climb;
-  final SingerLight light;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -461,14 +510,14 @@ class _RingPainter extends CustomPainter {
         middle,
         radius,
         Paint()
-          ..color = light.glow.withValues(alpha: .4 * climb._held)
+          ..color = _Ink.line.withValues(alpha: .14 * climb._held)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
       );
     }
     canvas.drawCircle(
       middle,
       radius,
-      pen..color = Colors.white.withValues(alpha: .22),
+      pen..color = _Ink.text.withValues(alpha: .2),
     );
     if (climb._fit > .005) {
       canvas.drawArc(
@@ -476,26 +525,25 @@ class _RingPainter extends CustomPainter {
         top,
         2 * math.pi * climb._fit,
         false,
-        pen..color = Color.lerp(light.dot, light.glow, climb._held)!,
+        pen..color = _Ink.line,
       );
     }
     const mark = top + 2 * math.pi * rangePassMark / 100;
     canvas.drawCircle(
       middle + Offset(math.cos(mark), math.sin(mark)) * radius,
       1.6,
-      Paint()..color = Colors.white,
+      Paint()..color = _Ink.text,
     );
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) => old.light != light;
+  bool shouldRepaint(_RingPainter old) => false;
 }
 
 /// The notes on one soft rising curve.
 class _LinePainter extends CustomPainter {
-  _LinePainter(this.climb, this.light) : super(repaint: climb._frame);
+  _LinePainter(this.climb) : super(repaint: climb._frame);
   final _JuryRangeClimbState climb;
-  final SingerLight light;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -530,38 +578,27 @@ class _LinePainter extends CustomPainter {
       curve(from, to),
       pen
         ..strokeWidth = 2
-        ..color = Colors.white.withValues(alpha: .26),
+        ..color = _Ink.text.withValues(alpha: .2),
     );
     if (climb._lit > .01) {
-      final lit = curve(climb._low, climb._high);
-      canvas
-        ..drawPath(
-          lit,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeCap = StrokeCap.round
-            ..strokeWidth = 7
-            ..color = light.glow.withValues(alpha: .4 * climb._lit)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
-        )
-        ..drawPath(
-          lit,
-          pen
-            ..strokeWidth = 4
-            ..color = light.glow.withValues(alpha: climb._lit),
-        );
+      canvas.drawPath(
+        curve(climb._low, climb._high),
+        pen
+          ..strokeWidth = 4
+          ..color = _Ink.line.withValues(alpha: climb._lit),
+      );
     }
     // The note that is asked: an open ring the light goes into.
     final aim = on(climb._aim);
     canvas
-      ..drawCircle(aim, 7, Paint()..color = light.night.withValues(alpha: .7))
+      ..drawCircle(aim, 7, Paint()..color = _Ink.paper)
       ..drawCircle(
         aim,
         7,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
-          ..color = Color.lerp(Colors.white, light.glow, climb._held)!,
+          ..color = Color.lerp(_Ink.text, _Ink.line, climb._held)!,
       );
     if (climb._glow > .02) {
       final at = on(climb._at);
@@ -570,17 +607,17 @@ class _LinePainter extends CustomPainter {
           at,
           9 + 3 * climb._held,
           Paint()
-            ..color = light.glow.withValues(alpha: .75 * climb._glow)
+            ..color = _Ink.line.withValues(alpha: .3 * climb._glow)
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
         )
         ..drawCircle(
           at,
           4.5,
-          Paint()..color = Colors.white.withValues(alpha: climb._glow),
+          Paint()..color = _Ink.text.withValues(alpha: climb._glow),
         );
     }
   }
 
   @override
-  bool shouldRepaint(_LinePainter old) => old.light != light;
+  bool shouldRepaint(_LinePainter old) => false;
 }
