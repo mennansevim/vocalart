@@ -1,11 +1,8 @@
 import { createOAuthHandler, googleExchange } from "../_shared/oauth_core.ts";
 import {
-  admin, anonKey, clientId, clientSecret, devDrive, driveResultUrl, driveWith,
-  publicUrl,
-  stateSecret, supabaseUrl,
+  admin, anonKey, clientId, clientSecret, devDrive, driveRedirectUri,
+  driveResultUrl, driveWith, stateSecret, supabaseUrl,
 } from "../_shared/env.ts";
-
-const redirectUri = `${publicUrl}/drive-oauth/callback`;
 
 const handle = createOAuthHandler({
   supabaseUrl,
@@ -14,10 +11,10 @@ const handle = createOAuthHandler({
   clientId: devDrive ? "dev" : clientId,
   clientSecret,
   stateSecret,
-  redirectUri,
+  redirectUri: driveRedirectUri,
   exchange: devDrive
     ? async () => ({ refresh: "dev", access: "dev", email: "yerel-drive@dev.local" })
-    : googleExchange(clientId, clientSecret, redirectUri),
+    : googleExchange(clientId, clientSecret, driveRedirectUri),
   driveWith,
   now: () => Date.now(),
   devConsent: !!devDrive,

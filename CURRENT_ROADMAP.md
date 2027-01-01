@@ -1,15 +1,25 @@
 # Resonia — Current Roadmap
 
-**2027-01-01 — KORO-ORNEK-01 örnek koro (kodda, `koro-kimlik` dalında; commit edilmedi):** "Örnek koro yükle" düğmesi yapay zekâyla üretilmiş 18
+**2027-01-01 — KORO-ORNEK-01 örnek koro (yerel main'de; push edilmedi):** "Örnek koro yükle" düğmesi yapay zekâyla üretilmiş 18
 koristle dolu bir koro açar; gerçek verilere karışmaz, kapatınca silinir. Açık: telefonda bakış, Canva görsellerinin kullanım koşulları.
 
-**2027-01-01 — KORO-KIMLIK-01 koro panosu ve eser uyumu (kodda, `koro-kimlik` dalında; commit edilmedi, yayımlanmadı):** Şefin Üyeler sekmesi **Pano**
+**2027-01-01 — KORO-KIMLIK-01 koro panosu ve eser uyumu (yerel main'de; push edilmedi, yayımlanmadı):** Şefin Üyeler sekmesi **Pano**
 oldu. Özet (ilk açılan) koronun tamamını tek sayfada gösterir: yarım dairede yüzler, parti sayıları, yaş ortalaması, sıradaki prova ve yanıtlar, dinlenecek
 kayıtlar, bakılacak yerler, parti tablosu, herkesin resmi ve adı, ödevler, eserler, aralıklar, iki partide söyleyebilenler, roller, eksikler. Koristler: doğum günleri, telefona bildirim, yaş ve ses
 aralığı; paylaşılan aralık testi kendiliğinden gelir. Eserler (deneysel): MIDI'deki zor ölçüler, ton önerisi, telefonun yapay
 "a" sesiyle dinleme. Korist kartından resim eklenir, değiştirilir, kaldırılır. Çevrimiçi korist doğum gününü ve fotoğrafını kendisi de girebilir, pano oradan alır: **kapalı**, `MEMBER_CARD_SERVER` ister; migration ve gizlilik metni hazır, yayımlanmadı, onay bekliyor. Şefin yazdıkları yalnız onun telefonunda durur; puan ve ses türü kararı yok. Kurgu: `docs/product/KORO_KIMLIK_2027-01-01.md`.
 **Açık:** gerçek telefonda bildirim ve resim seçme, gerçek koro, yapay sesin kulakla denetimi, eğitimci (eşikler taslak), VoiceOver, Android. Yoklama, konser kadrosu,
 ve sözlü koro sesi öneridir, onaylanmadı. 13–17 yaş için veli metni değişmeli.
+
+**2027-01-01 — PITCH-MPM-02 perde motoru iyileştirildi:** Tek nota ve ezgi yankısında YIN kalıyor; MPM'e geçmenin kazancı yok.
+YIN yolu iyileştirildi: sentetik öğrencide doğru ezgi %53,8 yerine %99,9 geçiyor, yanlış ezgi geçmiyor. Tolerans ve geçme kuralı aynı.
+Gerçek seste (Agora, 304 oturum, 1216 nota) tek notada iki motor eşit (%96); ezgi kuralında tek nota %50,5 yerine %76,5, eklenmiş dört notalık ezgi
+%14 yerine %43 geçiyor, yanlış ezgi 0/304. En sık kalan neden: notaya kayarak giriş.
+**Açık:** insan etiketli kayıtlar (BENCH-01), telefon denemesi ve hızı. Geniş giriş kayması hata sayılmaya devam eder (kullanıcı kararı).
+
+**2027-01-01 — KORO-PROVA-01 haftalık prova, ısınmada es, Drive bağlama (kodda, 2027-01-01'de yerel main'e birleştirildi):** Şef haftanın
+gününü seçer, 12 hafta planlanır; ek prova ayrı eklenir. Prova ısınmasında simgeli seçimler, renkli Pes/Tiz, otomatikte sayılan nefes. Drive izni
+uygulamanın üstünde açılıp kendi kapanır. `drive-oauth`, site ve okunur dönüş adresi 2027-01-01'de canlıda. **Açık (sırayla):** yeni TestFlight; gerçek Google hesabı, telefon, Android, kulak ve eğitimci denemeleri.
 
 **2027-01-01 — 1.0.84 (84) TestFlight'a yüklendi:** Sınav sonucunu resim olarak paylaşma ve koro mikrofon düzeltmesi. Koro sonuç listesi kapalı. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 

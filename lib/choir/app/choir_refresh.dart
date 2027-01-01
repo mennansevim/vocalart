@@ -60,7 +60,9 @@ class _ChoirAutoRefreshState extends State<ChoirAutoRefresh>
       if (!mounted || id == null) return;
       // Read, not watched: the store's own changes must not ask again.
       final store = context.getInheritedWidgetOfExactType<ChoirScope>()?.store;
-      if (store != null) unawaited(store.sync.refresh(id));
+      if (store != null) {
+        unawaited(store.sync.refresh(id).then((_) => store.fillWeeks(id)));
+      }
     });
   }
 

@@ -100,6 +100,9 @@ cd supabase/functions && SUPABASE_URL=<API_URL> SUPABASE_ANON_KEY=<ANON_KEY> \
   SUPABASE_SERVICE_ROLE_KEY=<SERVICE_ROLE_KEY> deno test -A tests/
 ```
 
+`tests/drive_oauth_test.ts` veritabanı ve Google istemez:
+`deno test --allow-env --allow-net --no-check tests/drive_oauth_test.ts`.
+
 Uzak proje (2026-11-11): `vocalart-koro`, ref `wyzbfossrdvnocgsnfuw`, bölge
 ap-south-1 (Mumbai). 7 migration yüklü (son: 20261112120100), `media`/`drive-oauth`/`account`
 deploy edili, 4 sır girili; OAuth istemcisinde uzak yönlendirme
@@ -118,6 +121,17 @@ Cloud "Web application" OAuth istemcisi; yönlendirme adresi
 `<FUNCTIONS_PUBLIC_URL>/drive-oauth/callback`), `DRIVE_STATE_SECRET`,
 `FUNCTIONS_PUBLIC_URL`. OAuth onay ekranı "In production" olmalı (Testing'de
 refresh token 7 günde düşer).
+
+İsteğe bağlı `DRIVE_REDIRECT_URI`: Google'ın izin sayfasında proje ref'i yerine
+okunur adres. Sıra önemli, yoksa bağlama bozulur:
+
+1. `drive-oauth` deploy (uygulamaya dönüş bağlantısı; eski uygulama site sayfasını görür).
+2. `site/` yayını: `/drive-izin`, `site/_redirects` ile fonksiyona gider.
+3. Google Cloud'da `Vocalart Drive` istemcisine (geliştirici
+   hesabının `vocalart` projesi) `https://vocalart.app/drive-izin`
+   yönlendirme adresi eklenir; eskisi kalır. `vocalart.app` OAuth
+   uygulamasının yetkili alan adlarında da olmalı.
+4. `supabase secrets set DRIVE_REDIRECT_URI=https://vocalart.app/drive-izin`.
 
 ## Kurallar
 

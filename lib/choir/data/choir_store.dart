@@ -20,6 +20,7 @@ import '../domain/range_result.dart';
 import '../domain/part_ladder.dart';
 import '../domain/resource.dart';
 import '../domain/submission.dart';
+import '../domain/weekly_rehearsal.dart';
 import '../domain/work.dart';
 import 'card_repo.dart';
 import 'choir_remote.dart';
@@ -444,6 +445,33 @@ class ChoirStore extends ChangeNotifier {
 
   ChoirEvent? event(String id) => events.where((e) => e.id == id).firstOrNull;
 
+  /// What is coming, as the calendar lists it: everything of its own, and a
+  /// weekly rehearsal for the next [weeksListed].
+  List<ChoirEvent> upcomingOf(String choirId) {
+    final far = now.add(weeksListed);
+    return [
+      for (final e in eventsOf(choirId))
+        if (e.isUpcoming(now) && (!e.isWeekly || e.startsAt.isBefore(far))) e,
+    ];
+  }
+
+  /// The running weekly rehearsals, each as its next week.
+  List<ChoirEvent> weekliesOf(String choirId) {
+    final seen = <String>{};
+    return [
+      for (final e in eventsOf(choirId))
+        if (e.isWeekly && e.isUpcoming(now) && seen.add(e.seriesId!)) e,
+    ];
+  }
+
+  /// [e] and the weeks of its series after it.
+  List<ChoirEvent> followingOf(ChoirEvent e) => e.isWeekly
+      ? [
+          for (final w in seriesWeeks(events, e.seriesId!))
+            if (w.choirId == e.choirId && w.week! >= e.week!) w,
+        ]
+      : [e];
+
   /// The next rehearsal or concert of any of my choirs within [within].
   (Choir, ChoirEvent)? nextEvent({Duration within = const Duration(days: 7)}) {
     (Choir, ChoirEvent)? best;
@@ -475,28 +503,94 @@ class ChoirStore extends ChangeNotifier {
     ];
   }
 
-  Future<void> saveEvent(ChoirEvent e) async {
-    final me = meIn(e.choirId);
-    if (me == null || !accessIn(e.choirId).canEditEvents(e.choirId, me)) {
+  void _mustEditEvents(String choirId) {
+    final me = meIn(choirId);
+    if (me == null || !accessIn(choirId).canEditEvents(choirId, me)) {
       throw StateError('Only the conductor edits the calendar');
     }
-    if (isOnline(e.choirId)) await remote!.putEvent(e);
+  }
+
+  Future<void> saveEvent(ChoirEvent e) => saveEvents([e]);
+
+  /// Writes events of one choir. Their ids are made before the call, so
+  /// trying again after a failure half way repeats none of them.
+  Future<void> saveEvents(List<ChoirEvent> list) async {
+    if (list.isEmpty) return;
+    final choirId = list.first.choirId;
+    _mustEditEvents(choirId);
+    if (isOnline(choirId)) await _inFours(list, remote!.putEvent);
+    final ids = {for (final e in list) e.id};
     events
-      ..removeWhere((x) => x.id == e.id)
-      ..add(e);
+      ..removeWhere((x) => ids.contains(x.id))
+      ..addAll(list);
     await save();
   }
 
+  /// Takes one event out; the other weeks of its series stay.
   Future<void> removeEvent(ChoirEvent e) async {
-    final me = meIn(e.choirId);
-    if (me == null || !accessIn(e.choirId).canEditEvents(e.choirId, me)) {
-      throw StateError('Only the conductor edits the calendar');
+    _mustEditEvents(e.choirId);
+    if (e.isWeekly) {
+      final keep = keepWithout(seriesWeeks(events, e.seriesId!), e, now);
+      if (keep != null) await saveEvents([keep]);
     }
-    if (isOnline(e.choirId)) await remote!.deleteEvent(e);
-    events.removeWhere((x) => x.id == e.id);
-    rsvps.removeWhere((r) => r.eventId == e.id);
+    await _removeEvents([e]);
+  }
+
+  /// Ends a weekly rehearsal: [e] and every week after it go.
+  Future<void> removeFollowing(ChoirEvent e) async {
+    _mustEditEvents(e.choirId);
+    final gone = followingOf(e);
+    final before = [
+      for (final w in seriesWeeks(events, e.seriesId!))
+        if (w.week! < e.week! && w.isUpcoming(now)) w,
+    ];
+    if (before.isNotEmpty) {
+      await saveEvents([before.last.copyWith(seriesEnds: true)]);
+    }
+    await _removeEvents(gone);
+  }
+
+  Future<void> _removeEvents(List<ChoirEvent> gone) async {
+    if (isOnline(gone.first.choirId)) await _inFours(gone, remote!.deleteEvent);
+    final ids = {for (final e in gone) e.id};
+    events.removeWhere((x) => ids.contains(x.id));
+    rsvps.removeWhere((r) => ids.contains(r.eventId));
     await save();
   }
+
+  /// A dozen weeks one after another is slow over a far connection.
+  static Future<void> _inFours(
+    List<ChoirEvent> list,
+    Future<void> Function(ChoirEvent e) write,
+  ) async {
+    for (var i = 0; i < list.length; i += 4) {
+      await Future.wait(list.skip(i).take(4).map(write));
+    }
+  }
+
+  /// Adds the weeks a weekly rehearsal is short of, on the conductor's
+  /// device. Quiet: without a connection the next opening does it.
+  Future<void> fillWeeks(String choirId) async {
+    final me = meIn(choirId);
+    if (me == null || !accessIn(choirId).canEditEvents(choirId, me)) return;
+    // An old copy may not know that the series was ended elsewhere.
+    if (isOnline(choirId) && sync.failed(choirId)) return;
+    final missing = [
+      for (final next in weekliesOf(choirId))
+        ...missingWeeks(seriesWeeks(events, next.seriesId!), now),
+    ];
+    if (missing.isEmpty || _filling) return;
+    _filling = true;
+    try {
+      await saveEvents(missing);
+    } on Exception {
+      // Nothing was asked for, so nothing is reported.
+    } finally {
+      _filling = false;
+    }
+  }
+
+  var _filling = false;
 
   /// My answer to [e]; null takes it back. In a choir that lives on this
   /// device the answer stays here: there is no server to carry it.

@@ -42,9 +42,112 @@
 - **Test düzeni:** `guide_corner_test` ekranı telefon boyuna ayarlayıp bırakıyordu; paket sırası değişince "the dots follow the round" testi 3/3
   düştü. `freshAppState` artık ekran boyunu da sıfırlıyor. Bu, TEST-HIZ-01'de sebebi bulunamayan düşmenin de olası açıklaması. Testin gösterdiği
   ayrı bulgu: telefon genişliğinde tek ses ekranında sonuç gelince noktalar 48 piksel kayıyor; bu işte dokunulmadı.
-- Kontrol: `dart tool/quality_check.dart` son kodda geçti: biçim ve analiz temiz, 4150 test geçti, 18 atlandı, hata yok. iOS simülatöründe
+- Kontrol: `dart tool/quality_check.dart` son kodda geçti: biçim ve analiz temiz, 4150 test geçti, 18 atlandı, hata yok. Main ile birleşince 4180 geçti, 18 atlandı. iOS simülatöründe
   şefin resim seçmesi, yerleştirmesi ve yeniden açılışta kalması denendi; koristin kendi sayfası simülatörde ve gerçek sunucuda denenmedi.
 - **Sınır:** denemeler örnek koro, örnek MIDI ve sahte çalarla. Gerçek telefon, bildirim, gerçek koro, kulak, eğitimci, VoiceOver ve Android denenmedi.
+
+## 2027-01-01 — PITCH-MPM-02 iki motorun karşılaştırması ve YIN yolunun iyileştirilmesi
+
+- Kullanıcı isteği: tek nota ve ezgi yankısında uygulamanın YIN'i ile Agora sitesinin MPM'ini (pitchy 4.1.0) yan yana ölçmek; ardından
+  "mükemmel ölçüm değerlerine gelene kadar motoru iyileştir". Ölçüt: kalite kapısının (SNR ≥ 15 dB) geçirdiği kayıtlarda doğru ezgi %100, yanlış
+  ezgi %0; sonuç ayarda hiç kullanılmamış kayıtlarda da tutmalı. Tolerans (±50 cent) ve geçme kuralı değişmedi.
+- **Karar: bu iki egzersizde YIN kalır.** Karşılaştırma değişiklikten önceki motorla yapıldı. SNR ≥ 15 dB'de tek nota dört ayarda da %100 (YIN 0,15 ve 0,30;
+  MPM 0,85 ve 0,60). MPM'in yankılı odadaki üstünlüğü (%91'e karşı %82) yalnız aynı nota arka arkaya söylenince çıkıyordu; uygulamanın 80 ezgisinde bu yok.
+- **Kazanç eşikten mi, algoritmadan mı:** 5 dB'de eşikten. YIN 0,15 %25, MPM 0,85 %44 bulurken YIN 0,30 ve MPM 0,60 %100 buluyor. 0 dB'de yalnız MPM 0,60
+  buluyor (%97): algoritma ve eşik birlikte. Nefesli seste cent hatası algoritmadan (YIN 5,5, MPM 1,2 cent). 15 dB altı kayıt uygulamada zaten geri
+  çevrilir, bu yüzden uygulama içi gölge ölçüm önerilmiyor.
+- **Motor** (`lib/domain/audio/`): (1) YIN çukurun ilk kırışığını değil dibini okur; nefesli ses artık tiz okunmaz. (2) Fark işlevi FFT ile, önünde 4 kHz
+  nefes süzgeci. (3) Periyot en derin çukura göre seçilir: ona yakın derinlikteki en kısa çukur, ya da onun tam böleninde duran çukur. Gürültüde
+  oktav pes okuma azalır, pes sesteki rezonans çukuru nota sayılmaz. (4) Emin
+  bir pencerenin yanındaki belirsiz pencere, yalnız aynı perdenin 150 cent çevresinde yeniden okunur. (5) `PitchSegmenter` ilk pencereye 35 cent
+  kuralı yerine sesin tuttuğu düzeyi arar: vibrato tek nota kalır, notaya giriş kayması düzeyi değiştirmez, aynı nota iki kez söylenince ses
+  şiddetindeki çukurdan ayrılır. Sürüm adları `yin-frame-experimental-2`, `recording-pitch-evidence-2`, `pitch-segment-diagnostic-2`.
+- **Uygulama ezgileriyle rastgele öğrenci (sentetik; vibrato, kayma, nefes, yankı, SNR 15–45):**
+
+  | Kayıt grubu | Motor | Doğru ezgi geçer | Yanlış ezgi geçer | Tutulan notada 95. yüzdelik hata (iki grup) |
+  |---|---|---|---|---|
+  | 905 + 906 | eski | 646/1200 (%53,8) | 9/1200 | 12,2 ve 15,0 cent |
+  | 905 + 906 | yeni | 1199/1200 (%99,9) | 0/1200 | 8,3 ve 9,7 cent |
+  | 909 + 910 | yeni | 1199/1200 (%99,9) | 0/1200 | 9,7 ve 9,7 cent |
+  | 912 + 913 (motorun son hâli donduktan sonra ilk kez açıldı) | yeni | 1199/1200 (%99,9) | 0/1200 | 10,5 ve 9,6 cent |
+
+- Koşul tablosu (yeni motor, 66 doğru + 66 yanlış ezgi): temiz, 20/15/10 dB, vibrato, nefesli, yankılı ve sessiz odaların hepsinde doğru ezgi %100, yanlış ezgi %0. Eskiden vibrato %97,
+  nefesli %88, yankılı oda %82 idi. Kapının altındaki 5 dB'de %0'dan %94'e çıktı; 0 dB'de yine hiçbir şey bulunmaz. **Tek gerileme:** yankı + 15 dB'de %100'den %98'e.
+  Yankılı sessiz odalar üç kat kayıtla %99 (eskiden %82–90). İki eksik de yalnız aynı nota arka arkaya söylenince çıkar; uygulamanın ezgilerinde bu yok.
+- **Kalan hata:** Tam %100'e ulaşılmadı: 3600 doğru ezgiden üçü kaçıyor. İkisinde komşu iki yarım ses dar arayla (60–70 cent)
+  söylenmiş ve tek nota sayılıyor, üçüncüsünde iki nota arasındaki kayma ayrı nota sayılıyor. Sınırı daraltmak bu kez geniş vibratolu tek notayı ikiye bölüyor. 907 grubundaki iki kaçak ayarda kullanıldı, bu yüzden 907
+  ve 908 sınav sayılmadı; 905 ve 906'nın sonuçları önceki sürümde görülmüştü ama onlara göre ayar yapılmadı.
+- Yeni nota ayırmayla MPM 0,85 de 15 dB ve üstünde %100 veriyor (YIN'den farkı yalnız yankı + 15 dB'de, %98'e karşı %100): ezgideki kazanç büyük
+  ölçüde nota ayırmadan geldi, YIN'i MPM ile değiştirmek gerekmez.
+- Kimse söylemezken sahte nota: pembe gürültüde (−45/−35/−25 dB) ve −55 dB uğultuda %0. −45 dB'de 100 Hz uğultu dört motorda da nota sayılır; değişmedi.
+- **Canlı çizgi de bu dedektörü kullanır** (16 kHz, 64 ms): gürültü sesin 6 dB altındayken pencerelerin %3 yerine %91'inde perde bulur, bulunanlarda 50 centten
+  fazla yanlış azdır (eskiden 64 pencerede 17, şimdi 1814 pencerede 3). Jüri sınavında yalnız ekrandaki gösterge etkilenir; puanı veren `jury_measure.dart` değişmedi.
+- **Gerçek insan sesi, geniş örnek (Agora sitesinin sunucusundaki kayıtlar, salt okunur):** 619 oturum ve 8645 notadan, en az 5 notası 80 ve üstü puan
+  almış 304 oturumun her birinden rastgele 4 nota (1216 kayıt). Ad ve iletişim bilgisi alınmadı, ses dosyaları ölçümden sonra silindi.
+
+  | Ölçü (puanı 80 ve üstü 1216 nota) | Eski motor | Yeni motor |
+  |---|---|---|
+  | Tek nota: hedefin 50 centi içinde | 1166 (%95,9) | 1170 (%96,2) |
+  | Ezgi kuralıyla tek nota geçer | 614 (%50,5) | 930 (%76,5) |
+  | Aynı kişinin 4 notası art arda eklenince ezgi geçer | 42/304 (%13,8) | 131/304 (%43,1) |
+  | Bir notası yanlış istenen aynı ezgi geçer | 0/304 | 0/304 |
+
+  - Kazanç tek notada değil, nota ayırmada. 387 kayıt yeni geçiyor, 71 kayıt eskiden geçip şimdi geçmiyor: bunlarda ses iki ya da üç nota sayılıyor,
+    çoğunda notaya giriş kayması ayrı nota oluyor.
+  - Geçmeyen 286 kayıtta en sık neden, baştaki parçanın hedeften uzak olması (95). 32 kayıtta hiç perde yok; biri dışında ses −46 dBFS veya daha kısık.
+  - Geniş kayma kuralı (aşağıda) burada 930 yerine 968, ezgide 131 yerine 145 verdi; yanlış ezgi yine 0. Koda alınmadı.
+    **Kullanıcı kararı (2027-01-01):** geniş giriş kayması hata sayılmaya devam eder.
+  - Sınır: kayıtları sitenin MPM'i puanladığı için örnek MPM'in okuyabildiği seslerden seçilmiş olur. Ezgiler söylenmiş ezgi değil, eklenmiş tek
+    notalardır. Kalite kapısı uygulanmadı; bağımsız insan etiketi yok, bu yüzden BENCH-01 açık.
+- **Gerçek insan sesi, ilk bakış (Agora sitesinin yerel kayıtları; iki kişi, ikisi de pes ses, 23 tek nota ve bir şarkı parçası).** Kayıtlar yalnız
+  geçici klasörde açıldı, repoya girmedi; site reposu değişmedi. Karşılaştırma: sitenin kayıtlı sonucu ve periyot aramayan ayrı bir tayf ölçümü.
+  - Site puanı 60 ve üstü 21 notada eski ve yeni motor da hedefin 50 centi içinde (21/21); siteyle ortanca fark 0,7 ve 0,9 cent, en çok 2,6 ve 2,1 cent.
+    Yani tek notada iki motor arasında bu kayıtlarda fark yok.
+  - Kayıtlar bir hata gösterdi: söylenemeyen en pes notada (C2 istendi, yaklaşık 71 Hz söylendi) iki motor da sesin 620 Hz rezonansını
+    nota sanıyordu; eski motor 224, düzeltmeden önceki yeni motor 249 cent sapıyordu. Periyot seçimi düzeltildi, sapma 4 cent. Aynı kayıtta 46
+    pencerenin 6'sı hâlâ tiz okunuyor. Hata yapay pes sesle teste alındı; test düzeltmeden önceki motorda kırılır.
+  - Ezgi kuralıyla (tek notalık ezgi) 21 notanın eskiden 9'u, şimdi 13'ü geçiyor; yarım ses yanlış hedefle hiçbiri geçmiyor. Kalan sekizin altısında
+    kişi notaya yaklaşık bir yarım ses uzaktan 0,2–0,4 saniyede kayarak giriyor ve giriş ayrı nota sayılıyor; birinde ses iki kez çıkıyor, birinde
+    nota boyunca düşüyor. **Yapay %99,9 insan sesine taşınmıyor.**
+  - Geniş kaymayı notaya sayan bir kural yalnız geçici kopyada denendi: 17/21, yanlış hedef yine 0. Hangi girişin doğru sayılacağını değiştirdiği
+    ve iki kişinin sesine dayandığı için koda alınmadı.
+  - Yeni motor daha çok pencerede perde buluyor (750/966, eskiden 716); ek pencereler nota başı ve sonunda, 50 centten fazla ayrılan pencere 5'ten 11'e çıktı.
+- Araç: `tool/benchmark/engine_comparison.dart` (`--only`, `--repeat`, `--mix`, `--seed`, `--show`, `--wav`) ve `sung_melodies.dart`. Yeni testlerin
+  onu eski motorda kırılır. Hız: masaüstünde 300 kayıt 163 yerine yaklaşık 42 işlemci saniyesi; telefonda ölçülmedi.
+- `dart tool/quality_check.dart`: temiz; 4060 test geçti, 17 atlandı.
+- **Sınırlar:** %99,9 yapay sestendir, insan sesi kanıtı değildir; BENCH-01 açık kalır. Eşikler yapay seste seçildi. Motor değiştiği için aynı kayıt
+  eskisinden farklı sonuç alabilir; geçme kuralı aynıdır. Gerçek kayıtlar geçici bir betikle ölçüldü; araç ve kayıtlar repoda yok. Telefonda denenmedi.
+  Yerel `main`'e birleştirildi; push ve yayın yapılmadı.
+
+## 2027-01-01 — KORO-PROVA-01 haftalık prova, ısınmada es, Drive bağlama
+
+- Kullanıcı isteği (1.0.84 ekran görüntüleriyle): haftanın seçilen gününde prova ve tek seferlik ek prova; prova ısınmasındaki seçenek ve
+  Pes/Durdur/Tiz düğmelerinin anlaşılır olması; otomatik çalmada söylemeden önce es; Drive bağlamanın az ekranlı ve hatasız görünmesi.
+- **Haftalık prova:** şef gün ve saat seçer. Her hafta gerçek bir etkinliktir (`seriesId`, `week`), 12 hafta planlanır, 8'in altına inince şefin
+  telefonu tamamlar. Migration yok; eski sürümler de bütün tarihleri görür. Düzenleme ya da iptal "yalnız bu prova" veya "bu ve sonraki haftalar".
+  Hafta eklemek için şefin uygulamayı açması gerekir.
+- **Isınma:** seçenekler simgeli, hepsi görünen seçim (Ton, Kim çalar, Oktav, Söyleyiş). Pes açık mavi ve aşağı ok, Tiz şeftali ve yukarı ok,
+  Çal/Durdur beyaz. Otomatikte piyanodan sonra iki vuruş sayılan nefes, koro söyledikten sonra 2 sn nefes; notalar en hızlı 0,55 sn. Prova ısınması
+  yaklaşık 14 dk oldu. Korist ısınması ve parti dersleri de aynı motoru kullandığı için nefes payı onlarda da uzadı (1,2 sn).
+- **Drive:** iOS'ta izin sayfası uygulamanın üstünde açılır (`ASWebAuthenticationSession`, `vocalart/web_session`), bitince kendi kapanır.
+  Sunucu uygulamaya sabit bağlantıyla döner (`com.mennansevim.vocalart://drive?durum=…`); uygulama durumu sunucudan okur, "Bağladım, kontrol et"
+  kalktı. Android'de tarayıcı açılır, aynı bağlantıyla dönülür. Google sayfasında okunur ad için isteğe bağlı `DRIVE_REDIRECT_URI`.
+- Ham HTML ekranının nedeni: uzaktaki `drive-oauth` depodakinden eski; HTML'i düz metin olarak yolluyor (salt okunur istekle görüldü).
+- Kontrol: `dart tool/quality_check.dart` temiz, 4060 test geçti, 17 atlandı. `drive_oauth_test.ts` 5/5. Ekranlar 320 ve 375 pt, koyu tema ve
+  2× yazıda görüntüye alınıp bakıldı. iOS simülatöründe (iPhone 17) yerel bir sahte izin sayfasıyla: izin ve ret sonrası sayfa kendi kapandı,
+  sistem sorusunda vazgeçmek takılmadı. İzin sayfası her açıldığında iOS önce "Vocalart … ile giriş yapmak istiyor" diye sorar; bu sistem sorusu kaldırılamaz.
+- Android: birleşen manifestte `drive` dönüş bağlantısı var; APK derlemesi uzun sürdüğü için tamamlanmadan durduruldu.
+- Sunucu: kullanıcı onayıyla `drive-oauth` uzak projeye dağıtıldı (2027-01-01, sürüm 2 → 3; `media`, `account`, `coach` değişmedi). Canlı denemede
+  geçersiz dönüş 303 ile `vocalart.app/drive` sayfasına gidiyor (önce 400 ve düz metin HTML); oturumsuz başlatma 401.
+- Site: kullanıcı isteğiyle yayınlandı (Cloudflare Pages, `966ca760`). Canlıyla tek farkı `/drive-izin` ve "İzin verilmedi" metniydi;
+  `/drive-izin` soru parçasını koruyarak fonksiyona gidiyor.
+- Okunur adres: kullanıcı `Vocalart Supabase` istemcisine `https://vocalart.app/drive-izin` ekledi; Google yeni ve eski adresi kabul, uydurma
+  adresi reddetti. Sonra `DRIVE_REDIRECT_URI` sırrı girildi. Gerçek hesapla uçtan uca bağlama bu adresle henüz denenmedi.
+- Drive kaydı geliştirici hesabına taşındı (kullanıcı kararı: ortak kayıt bir koronun hesabında durmasın): `vocalart` projesinde web istemcisi
+  `225197160538-ppvi…`. `GOOGLE_CLIENT_ID` ve `GOOGLE_CLIENT_SECRET` değerlerini kullanıcı girdi; kimlik doğrulandı, Google dönüş adresini kabul
+  ediyor. Eski istemciyle kurulmuş tek bağlantı, kullanıcı onayıyla Vault anahtarıyla birlikte silindi (yüklenmiş dosya yoktu).
+- **Sınır:** Gerçek Google hesabıyla bağlama, telefon, Android, VoiceOver, kulak ve eğitimci
+  denemeleri açık. `online_backend_integration_test` yerel Supabase istediği için çalıştırılmadı.
 
 ## 2027-01-01 · 1.0.84 (84) TestFlight'a yüklendi
 

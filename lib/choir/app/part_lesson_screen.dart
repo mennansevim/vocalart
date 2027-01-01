@@ -233,7 +233,9 @@ class _PartLessonScreenState extends State<PartLessonScreen>
         tr('Ölçüm yapılmadı.', 'Nothing was measured.'),
       ),
       _Turn.running when singing => (
-        tr('Şimdi sen söyle', 'Now you sing'),
+        breathing
+            ? tr('Nefes al', 'Breathe in')
+            : tr('Şimdi sen söyle', 'Now you sing'),
         e.pattern.glide
             ? tr('Halkayla birlikte kay', 'Slide with the ring')
             : tone,

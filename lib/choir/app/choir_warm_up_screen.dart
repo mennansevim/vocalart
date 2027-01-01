@@ -413,7 +413,9 @@ class _ChoirWarmUpScreenState extends State<ChoirWarmUpScreen>
                 )
               : tr('Duraklatıldı', 'Paused')
         : singing
-        ? tr('Şimdi sen söyle', 'Now you sing')
+        ? breathing
+              ? tr('Nefes al', 'Breathe in')
+              : tr('Şimdi sen söyle', 'Now you sing')
         : tr('Dinle', 'Listen');
     return StagePage(
       key: Key('choir_warmup_sung_${p.id}'),

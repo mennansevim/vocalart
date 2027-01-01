@@ -40,6 +40,9 @@ import UserNotifications
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "VocalartAudioCodec") {
       AudioCodec.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "VocalartWebSession") {
+      WebSession.register(with: registrar)
+    }
     // The guided warm-ups keep the screen on while they run.
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "VocalartKeepAwake") {
       let channel = FlutterMethodChannel(

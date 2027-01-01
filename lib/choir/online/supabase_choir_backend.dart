@@ -448,7 +448,8 @@ class SupabaseChoirBackend implements ChoirBackend {
   Future<Uri> startDriveConnect(String choirId) => _call(() async {
     final res = await client.functions.invoke(
       'drive-oauth/start',
-      body: {'choirId': choirId},
+      // This app takes the consent's last step on its own link.
+      body: {'choirId': choirId, 'app': true},
     );
     return Uri.parse((res.data as Map)['url'] as String);
   });

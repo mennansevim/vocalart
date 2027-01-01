@@ -1,6 +1,10 @@
 // Wiring for the deployed functions. Secrets come from the function env:
 // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, DRIVE_STATE_SECRET,
 // FUNCTIONS_PUBLIC_URL (e.g. https://<ref>.supabase.co/functions/v1).
+// DRIVE_REDIRECT_URI (optional) is the address Google returns to when it is not
+// the function's own: https://vocalart.app/drive-izin forwards here (site/
+// _redirects), so Google's page names vocalart.app and not the project's ref.
+// Register it in Google Cloud first; Google refuses an address it does not know.
 // DRIVE_RESULT_URL (optional) overrides the page the Drive callback ends on.
 // RESONIA_DEV_DRIVE=1 swaps Google for a disk folder on a local stack only.
 
@@ -24,6 +28,9 @@ export const stateSecret = env("DRIVE_STATE_SECRET");
 export const devDrive = env("RESONIA_DEV_DRIVE") === "1" && devDriveAllowed(supabaseUrl)
   ? new DiskDrive("/tmp/resonia-dev-drive", `${publicUrl}/media/dev-upload`)
   : null;
+
+export const driveRedirectUri = env("DRIVE_REDIRECT_URI") ||
+  `${publicUrl}/drive-oauth/callback`;
 
 // Hosted functions cannot serve HTML, so the callback ends on the site; a
 // local stack (dev drive) keeps the inline page.

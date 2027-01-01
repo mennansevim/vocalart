@@ -16,6 +16,7 @@ import 'package:resonia/choir/domain/choir.dart';
 import 'package:resonia/choir/domain/choir_access.dart';
 import 'package:resonia/choir/domain/event.dart';
 import 'package:resonia/choir/domain/part_ladder.dart';
+import 'package:resonia/choir/domain/weekly_rehearsal.dart';
 import 'package:resonia/choir/online/choir_backend.dart';
 import 'package:resonia/domain/audio/capture_quality.dart';
 import 'package:resonia/trainer/ui/kit.dart';
@@ -404,6 +405,71 @@ void main() {
       expect(ece.myRsvp(event)?.answer, RsvpAnswer.coming);
     });
 
+    test('the weeks are filled up again, and an ended series is not', () async {
+      final sef = await storeFor('sef');
+      final ece = await storeFor('ece');
+      final first = ChoirEvent(
+        id: weekId('s', 0),
+        choirId: choirId,
+        kind: EventKind.rehearsal,
+        title: 'Salı provası',
+        startsAt: firstWeekday(now(), DateTime.tuesday, 19, 0),
+        createdAt: now(),
+        seriesId: 's',
+        week: 0,
+      );
+      await sef.saveEvents(planWeeks(first));
+      await sef.fillWeeks(choirId);
+      expect(work.events, hasLength(weeksPlanned));
+
+      // Six weeks later the conductor opens the app; a singer adds nothing.
+      server.now = server.now.add(const Duration(days: 42));
+      await ece.syncOnline(choirId);
+      await ece.fillWeeks(choirId);
+      expect(work.events, hasLength(weeksPlanned));
+      await sef.fillWeeks(choirId);
+      int left() => work.events.where((e) => e.isUpcoming(now())).length;
+      expect(left(), weeksPlanned);
+      expect({for (final e in work.events) e.id}.length, work.events.length);
+
+      // Ended from the third coming week on: two stay, and no more come.
+      final coming = sef.upcomingOf(choirId);
+      await sef.removeFollowing(coming[2]);
+      expect(left(), 2);
+      await sef.fillWeeks(choirId);
+      expect(left(), 2);
+      // Calling off the last of them does not bring the series back.
+      await sef.removeEvent(coming[1]);
+      await sef.fillWeeks(choirId);
+      expect(left(), 1);
+      // The weeks gone by stay on the calendar.
+      expect(work.events.where((e) => !e.isUpcoming(now())), isNotEmpty);
+    });
+
+    test('calling off the last planned week does not bring it back', () async {
+      final sef = await storeFor('sef');
+      await sef.saveEvents(
+        planWeeks(
+          ChoirEvent(
+            id: weekId('s', 0),
+            choirId: choirId,
+            kind: EventKind.rehearsal,
+            title: 'Salı provası',
+            startsAt: firstWeekday(now(), DateTime.tuesday, 19, 0),
+            createdAt: now(),
+            seriesId: 's',
+            week: 0,
+          ),
+        ),
+      );
+      final last = sef.eventsOf(choirId).last;
+      await sef.removeEvent(last);
+      server.now = server.now.add(const Duration(days: 42));
+      await sef.fillWeeks(choirId);
+      expect(sef.event(last.id), isNull);
+      expect(sef.eventsOf(choirId).last.startsAt.isAfter(last.startsAt), true);
+    });
+
     test('only events within a week reach Today, soonest first', () async {
       final sef = await storeFor('sef');
       final far = rehearsal(sef, inDays: const Duration(days: 20));
@@ -689,6 +755,8 @@ void main() {
       expect(find.byKey(const Key('events_empty')), findsOneWidget);
       await tap(tester, find.byKey(const Key('event_new')));
 
+      await tap(tester, find.byKey(const Key('event_kind_concert')));
+
       // Without a title and a date nothing is saved.
       await tap(tester, find.byKey(const Key('event_save')));
       expect(work.events, isEmpty);
@@ -698,7 +766,6 @@ void main() {
         find.byKey(const Key('event_title')),
         'Genel prova',
       );
-      await tap(tester, find.byKey(const Key('event_kind_concert')));
       await tap(tester, find.byKey(const Key('event_when')));
       final ok = MaterialLocalizations.of(
         tester.element(find.byType(EventEditor)),
@@ -716,6 +783,129 @@ void main() {
       expect(saved.title, 'Genel prova');
       expect(saved.kind, EventKind.concert);
       expect(find.byKey(Key('event_${saved.id}')), findsOneWidget);
+    });
+
+    testWidgets('the conductor picks a weekly day; every week is there', (
+      tester,
+    ) async {
+      late ChoirStore sef, ece;
+      await tester.runAsync(() async {
+        sef = await storeFor('sef');
+        ece = await storeFor('ece');
+      });
+      await tester.pumpWidget(app(sef, EventsScreen(choirId: choirId)));
+      await tester.pumpAndSettle();
+      await tap(tester, find.byKey(const Key('event_new')));
+
+      // A weekly rehearsal comes first; it only asks for a day.
+      await tap(tester, find.byKey(const Key('event_save')));
+      expect(find.text('Prova gününü seç.'), findsOneWidget);
+      expect(work.events, isEmpty);
+      await tap(tester, find.byKey(const Key('event_weekday_2')));
+      expect(find.byKey(const Key('event_first')), findsOneWidget);
+      expect(find.text('Salı provası'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tap(tester, find.byKey(const Key('event_save')));
+
+      expect(work.events, hasLength(weeksPlanned));
+      for (final e in work.events) {
+        final at = e.startsAt.toLocal();
+        expect((at.weekday, at.hour, at.minute), (DateTime.tuesday, 19, 0));
+        expect(e.title, 'Salı provası');
+        expect(e.startsAt.isAfter(now()), isTrue);
+      }
+      // One line for the whole series; the list shows the coming month.
+      final series = work.events.first.seriesId;
+      expect(find.byKey(Key('weekly_$series')), findsOneWidget);
+      expect(find.textContaining('Her Salı'), findsOneWidget);
+      expect(sef.upcomingOf(choirId).length, 4);
+      // After that, what is added is an extra one.
+      expect(find.text('Ek prova ya da konser ekle'), findsOneWidget);
+      await tap(tester, find.byKey(const Key('event_new')));
+      expect(find.byKey(const Key('event_when')), findsOneWidget);
+      expect(find.byKey(const Key('event_weekday_2')), findsNothing);
+
+      // A singer answers one of the dates like any other rehearsal.
+      await tester.runAsync(() async {
+        await ece.syncOnline(choirId);
+        await ece.answerEvent(ece.upcomingOf(choirId)[1], RsvpAnswer.notComing);
+      });
+      expect(work.rsvps.single.eventId, weekId(series!, 1));
+    });
+
+    testWidgets('a weekly rehearsal moves, one week or from then on', (
+      tester,
+    ) async {
+      late ChoirStore sef;
+      await tester.runAsync(() async {
+        sef = await storeFor('sef');
+        await sef.saveEvents(
+          planWeeks(
+            ChoirEvent(
+              id: weekId('s', 0),
+              choirId: choirId,
+              kind: EventKind.rehearsal,
+              title: 'Salı provası',
+              startsAt: firstWeekday(now(), DateTime.tuesday, 19, 0),
+              createdAt: now(),
+              seriesId: 's',
+              week: 0,
+            ),
+          ),
+        );
+      });
+      await tester.pumpWidget(app(sef, EventsScreen(choirId: choirId)));
+      await tester.pumpAndSettle();
+
+      // From the series' line: this and the later weeks, renamed with them.
+      await tap(tester, find.byKey(const Key('weekly_s')));
+      await tap(tester, find.byKey(const Key('event_weekday_4')));
+      await tap(tester, find.byKey(const Key('event_save')));
+      expect(work.events, hasLength(weeksPlanned));
+      expect(
+        {for (final e in work.events) (e.startsAt.toLocal().weekday, e.title)},
+        {(DateTime.thursday, 'Perşembe provası')},
+      );
+
+      // From one date: only that one, by default.
+      final second = sef.upcomingOf(choirId)[1];
+      await tap(tester, find.byKey(Key('event_${second.id}')));
+      await tap(tester, find.byKey(const Key('event_edit')));
+      await tester.enterText(
+        find.byKey(const Key('event_place')),
+        'Küçük salon',
+      );
+      await tap(tester, find.byKey(const Key('event_save')));
+      expect(
+        [
+          for (final e in work.events)
+            if (e.place == 'Küçük salon') e.id,
+        ],
+        [second.id],
+      );
+
+      // One week off, then the end of it all.
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('event_cancel_week')),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tap(tester, find.byKey(const Key('event_cancel_week')));
+      await tap(tester, find.text('Sil'));
+      expect(work.events.map((e) => e.id), isNot(contains(second.id)));
+      expect(work.events, hasLength(weeksPlanned - 1));
+      final next = sef.upcomingOf(choirId).first;
+      await tap(tester, find.byKey(Key('event_${next.id}')));
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('event_end_weekly')),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tap(tester, find.byKey(const Key('event_end_weekly')));
+      await tap(tester, find.text('Bitir'));
+      expect(work.events, isEmpty);
+      expect(find.byKey(const Key('weekly_s')), findsNothing);
     });
 
     testWidgets('"ready" opens only after the last ladder step', (
