@@ -1,5 +1,7 @@
 # Resonia — Current Roadmap
 
+**2027-01-01 — 1.0.84 (84) TestFlight'a yüklendi:** Sınav sonucunu resim olarak paylaşma ve koro mikrofon düzeltmesi. Koro sonuç listesi kapalı. Telefon denemesi açık; App Store incelemesine gönderilmedi.
+
 **2027-01-01 — 1.0.83 (83) TestFlight'a yüklendi:** Yeni ana ekran: açılan satırlar, dört sekme, Serbest. Yerel main'de, push edilmedi. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 
 **2027-01-01 — 1.0.82 (82) TestFlight'a yüklendi:** Kadın jürinin yakasında Vocalart broşu. Telefon denemesi açık; App Store incelemesine gönderilmedi.

@@ -1,5 +1,15 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-01 · 1.0.84 (84) TestFlight'a yüklendi
+
+- Kullanıcı main'deki her şeyi içeren sonraki sürümü istedi. Kaynak: `main` `2ce8331` + yalnız sürüm artışı, ayrı temiz kopyada derlendi.
+- 1.0.83'ten sonra gelen: jüri sınavı sonucunu resim olarak paylaşma (SINAV-YAYIN-01) ve koro kaydında çalar hatasında mikrofonun kapanması. Koro sonuç
+  listesi (`EXAM_BOARD_SERVER`) ve dört ses özelliği yayın derlemesinde kapalı.
+- Aynı kodda `dart tool/quality_check.dart` temiz: 4045 test geçti, 17 atlandı. Paylaşma düğmesi simülatörde ve telefonda denenmedi.
+- `verify_ios_ipa.py` geçti; 67 jüri ve piyano dosyası kaynakla aynı. `Vocalart.ipa` 84549681 bayt, SHA-256
+  `99e7e1168a577fa16d72d7f4b5871db7cf65c15cfd15c30e3bed1a1f72d2807b`; arşiviyle `build/ios/ipa-1.0.84+84/`. Geçici define dosyası silindi.
+- 16:35'te "Upload succeeded"; App Store Connect'te işleniyor. App Store incelemesine gönderilmedi; fiziksel cihaz denemesi açık.
+
 ## 2027-01-01 · 1.0.83 (83) TestFlight'a yüklendi
 
 - Kullanıcı 1.0.82'de eski ana ekranı görünce "Birleştir ve yükle" dedi. Kaynak: yerel `main` `41ba08b` (`deneme-bugun-ustte` `f8ad18b` +
