@@ -1,5 +1,28 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-01 · 1.0.82 (82) TestFlight'a yüklendi
+
+- Kullanıcı "testflight" dedi. Kaynak: `deneme-bugun-ustte` `5fcb085` + commit edilmemiş 12 jüri dosyası (`assets/jury/A*`) + sürüm artışı, ayrı temiz
+  kopyada derlendi.
+- 1.0.81'den sonra gelen: yalnız kadın jürinin yakasındaki broş ve `A08`deki mikrofonların silinmesi (aşağıda). Commit edilmemiş koro kayıt düzeltmesi ve
+  yeni Bugün/Seviyeler/Serbest ekranları bu sürümde yok.
+- Tam test, derlemeyle aynı anda: 3965 geçti, 17 atlandı, 1 düştü (`works_screens_test` geçici klasörünü silemedi; dosya aynı içerikle 3 koşuda 3 kez
+  geçti). Biçim ve analiz temiz.
+- `verify_ios_ipa.py` geçti; 41 jüri dosyası ve paketteki 26 piyano dosyası kaynakla aynı. `Vocalart.ipa` 84523450 bayt, SHA-256
+  `4a9034f88a1c809f25a35e15ed9c09dc50e7904dde0c1a85d9fb2b4014bc4a67`; arşiviyle `build/ios/ipa-1.0.82+82/`. Geçici define dosyası silindi.
+- 15:01'de "Upload succeeded"; App Store Connect'te işleniyor. App Store incelemesine gönderilmedi; fiziksel cihaz denemesi açık.
+
+## 2027-01-01 — SINAV-JURI-01 kadın jürinin yakasında Vocalart broşu
+
+- Kullanıcı isteği: simgedeki sarı nota bantsız, altında aynı sarıda "Vocalart" yazısı; okunur olsun diye DM Serif Display, son boyutu kullanıcı %30 küçülttü.
+- Kadının 11 klibi ve `A.jpg` yenilendi. Broş mevcut videoların üstüne işlendi, video yeniden üretilmedi. Yaka kare kare izlenir; bütün kliplerde
+  aynı başvuru karesine oturur. Betikler: `design-exports/juri-sinavi-2026-12-25/bros/`; `uygulama-klipleri.sh` da broşu işler.
+- `A-dinliyor` 704 yerine 1080 genişlikte (yazı net çıksın diye). Klipler toplam yaklaşık 1,3 MB büyüdü. Sesler birebir aynı; kod ve metin değişmedi.
+- Kontrol: kare sayısı, hız, ses ve renk 11 klipte karşılaştırıldı. Broş ile yaka farkı çoğunlukla 1 pikselin altında, hızlı hareketlerde
+  704 genişlikte 2-4 piksel. Jüri testleri (294) ve `flutter analyze` geçti; tam test 1.0.82 kaydında.
+- Sınır: kareler tek tek bakıldı; telefonda ve uygulama içinde oynarken denenmedi. `A08-eser-yeterli` klibinde önceden beri duran iki
+  yaka mikrofonu, kullanıcı isteğiyle `A05` klibinden alınan aynı yaka dokusuyla kapatıldı (`bros/mikrofon-sil.py`); sesi birebir aynı.
+
 ## 2027-01-01 · 1.0.81 (81) TestFlight'a yüklendi
 
 - Kullanıcı "TestFlight'a" dedi. Kaynak: `deneme-bugun-ustte` `a49b2dd` + yalnız sürüm artışı, ayrı temiz kopyada derlendi.

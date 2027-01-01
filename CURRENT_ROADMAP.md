@@ -1,5 +1,10 @@
 # Resonia — Current Roadmap
 
+**2027-01-01 — 1.0.82 (82) TestFlight'a yüklendi:** Kadın jürinin yakasında Vocalart broşu. Telefon denemesi açık; App Store incelemesine gönderilmedi.
+
+**2027-01-01 — SINAV-JURI-01 kadın jürinin yakasında Vocalart broşu (TestFlight 1.0.82'de):** 11 klip ve durağan kare yenilendi; kod ve sesler
+değişmedi. **Açık:** telefon denemesi. `A08` klibindeki iki yaka mikrofonu silindi.
+
 **2027-01-01 — 1.0.81 (81) TestFlight'a yüklendi:** Ses genişliği şeridi krem kâğıt üstünde. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 
 **2027-01-01 — SINAV-JURI-01 ses genişliği şeridi krem kâğıt üstünde (TestFlight 1.0.81'de):** Şeridin arkasından görünen iki kâğıt ve boşluk artık tek düz krem zeminle
