@@ -626,11 +626,16 @@ void main() {
       hasLength(1),
     );
     final sent = <(String, Uint8List?)>[];
-    debugRangeCardSharer = (text, png) async => sent.add((text, png));
     addTearDown(() => debugRangeCardSharer = null);
     await tester.runAsync(() async {
+      // Rasterization completes outside the widget test's fake clock.
+      final shareReady = Completer<void>();
+      debugRangeCardSharer = (text, png) async {
+        sent.add((text, png));
+        if (!shareReady.isCompleted) shareReady.complete();
+      };
       await tester.tap(find.byKey(const Key('range_public_share')));
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await shareReady.future.timeout(const Duration(seconds: 10));
     });
     await settle();
     expect(sent, hasLength(1));

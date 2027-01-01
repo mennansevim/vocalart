@@ -7,6 +7,10 @@
 **2027-01-01 — SINAV-JURI-01 kadın jürinin yakasında Vocalart broşu (TestFlight 1.0.82'de):** 11 klip ve durağan kare yenilendi; kod ve sesler
 değişmedi. **Açık:** telefon denemesi. `A08` klibindeki iki yaka mikrofonu silindi.
 
+**2027-01-01 — GROW-02a paylaşım kartı testi:** Ses aralığı
+paylaşım testleri artık sabit süre yerine sahte paylaşım çağrısını
+bekliyor. Uygulama davranışı değişmedi; gerçek cihaz paylaşımı açık.
+
 **2027-01-01 — 1.0.81 (81) TestFlight'a yüklendi:** Ses genişliği şeridi krem kâğıt üstünde. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 
 **2027-01-01 — SINAV-JURI-01 ses genişliği şeridi krem kâğıt üstünde (TestFlight 1.0.81'de):** Şeridin arkasından görünen iki kâğıt ve boşluk artık tek düz krem zeminle
@@ -29,6 +33,10 @@ içeriği değişmedi; Serbest'in yeni sayfası SERBEST-02. **Açık:** gerçek 
 tek liste: bir çalışma açık (ne, neden bugün, Başla, Sona bırak), ötekiler tek satır, yapılanlar tek yeşil satır, sonda Yarın. "Yapıldı" o gün çalınan tur,
 "bitti" yalnız iki gün kuralıyla. Kullanıcının seçtiği tasarımın ilk dilimi; ikincisi SEKME-DORT-01, üçüncüsü SERBEST-02. **Açık:** gerçek telefon,
 VoiceOver, Android, kullanıcı denemesi.
+
+**2026-12-31 — Koro kayıt kaynaklarının kapatılması:** Eşlik çaları
+hata verse bile durdurma, iptal ve çıkış işlemleri mikrofonu kapatmayı
+dener. Sahte eklenti testleri geçti; fiziksel cihaz kabulü açık.
 
 **2026-12-31 — 1.0.80 (80) TestFlight'a yüklendi:** Jüri sınavında son üç sonuç ve grafik, yalnız kesin ses tespitleri. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 

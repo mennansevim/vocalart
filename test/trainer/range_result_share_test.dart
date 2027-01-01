@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -106,8 +107,14 @@ void main() {
     tester,
   ) async {
     final sent = <(String, Uint8List?)>[];
+    Completer<void>? shareReady;
     var requested = 0;
-    debugRangeCardSharer = (text, png) async => sent.add((text, png));
+    debugRangeCardSharer = (text, png) async {
+      sent.add((text, png));
+      if (shareReady case final ready? when !ready.isCompleted) {
+        ready.complete();
+      }
+    };
     addTearDown(() => debugRangeCardSharer = null);
 
     await tester.pumpWidget(
@@ -139,8 +146,9 @@ void main() {
     expect(find.textContaining('Yüzdelik gösterilmez'), findsOneWidget);
 
     await tester.runAsync(() async {
+      final ready = shareReady = Completer<void>();
       await tester.tap(find.byKey(const Key('range_public_share')));
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await ready.future.timeout(const Duration(seconds: 10));
     });
     await tester.pumpAndSettle();
     expect(sent, hasLength(1));
@@ -153,7 +161,6 @@ void main() {
     tester,
   ) async {
     final sent = <String>[];
-    debugRangeCardSharer = (text, png) async => sent.add(text);
     addTearDown(() => debugRangeCardSharer = null);
 
     await tester.pumpWidget(
@@ -178,8 +185,13 @@ void main() {
 
     expect(find.byKey(const Key('range_public_qr')), findsNothing);
     await tester.runAsync(() async {
+      final shareReady = Completer<void>();
+      debugRangeCardSharer = (text, png) async {
+        sent.add(text);
+        if (!shareReady.isCompleted) shareReady.complete();
+      };
       await tester.tap(find.byKey(const Key('range_public_share')));
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await shareReady.future.timeout(const Duration(seconds: 10));
     });
     await tester.pumpAndSettle();
     expect(sent, hasLength(1));

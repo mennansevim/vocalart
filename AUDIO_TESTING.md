@@ -2,6 +2,15 @@
 
 **Güncelleme:** 2026-10-11. Bu dosya uygulanmış altyapıyı ve henüz uygulanmamış cihaz işlerini ayırır.
 
+**2027-01-01 — Ses aralığı sonuç kartı:** Testler sabit süre yerine
+sahte paylaşım çağrısını bekliyor. Bu, telefonun sistem paylaşım
+ekranını, PNG'nin alıcı uygulamada açılmasını veya teslimi doğrulamaz.
+
+**2026-12-31 — Koro kayıt adaptörü, eşlik çaları hatası:** Sahte
+çaların durdurma veya kapatma çağrısı hata verse de kayıt adaptörü
+mikrofonu durdurma, iptal veya kapatma çağrısını yapmalı. Fiziksel
+iOS/Android'de kesinti ve çıkış sonrası mikrofonun kapanması açık.
+
 **2026-12-31 — KORO-DORTSES-01 saklama sırasında geri:** Yerel
 saklamayı geciktir, Geri'ye bas. Kayıt ekranı açık kalmalı; saklama
 bittiğinde yalnız parti listesine dönmeli. Sahte gecikme kullanıldı;

@@ -34,6 +34,15 @@
 - Sınır: kareler tek tek bakıldı; telefonda ve uygulama içinde oynarken denenmedi. `A08-eser-yeterli` klibinde önceden beri duran iki
   yaka mikrofonu, kullanıcı isteğiyle `A05` klibinden alınan aynı yaka dokusuyla kapatıldı (`bros/mikrofon-sil.py`); sesi birebir aynı.
 
+## 2027-01-01 — GROW-02a paylaşım kartı testlerinin bekleme koşulu
+
+- 1.0.80 tam testinde yük altında düşen ses aralığı akışından ve
+  iki kart testinden sabit 150 ms bekleme kaldırıldı. PNG hazırlığı
+  sonrası sahte paylaşım çağrısı, gerçek zamanlı test bölgesinde en
+  çok 10 saniye beklenir. Tek çağrı ve paylaşım niyeti kontrolleri duruyor.
+- 27 hedefli test geçti. Uygulama kodu ve paylaşım yükü değişmedi;
+  OS paylaşım ekranı açılmadı, gerçek cihaz kabulü açık.
+
 ## 2027-01-01 · 1.0.81 (81) TestFlight'a yüklendi
 
 - Kullanıcı "TestFlight'a" dedi. Kaynak: `deneme-bugun-ustte` `a49b2dd` + yalnız sürüm artışı, ayrı temiz kopyada derlendi.
@@ -150,6 +159,15 @@
   the work"; koro, bu değişikliğin dışında, yük altında zaman aşımı daha önce de yazıldı). Bir önceki tam koşumda geçmişti; tek başına 5 koşuda 5 kez geçti.
 - Sınır: gerçek telefon, VoiceOver, Android ve kullanıcı denemesi yapılmadı. `integration_test` ve `SITE_SHOTS` isteyen site resimleri çalıştırılmadı.
   Sayfa kaydırılınca satırlar saatin altından geçiyor; bu eskiden de böyleydi (SEKME-DORT-01'de düzeltildi).
+
+## 2026-12-31 — Koro kayıt adaptörü: çalar hatasında mikrofonu kapat
+
+- Dört ses ve normal koro kaydının ortak adaptöründe eşlik çaları
+  hata verse de mikrofonun durdurma, iptal veya kapatma çağrısı yapılır.
+  Hata çağırana iletilir; başarılı sonuç sayılmaz.
+- 24 hedefli test (üç yeni sahte eklenti senaryosu dahil), biçim ve
+  statik analiz geçti. Fiziksel mikrofon kapanışı doğrulanmadı;
+  dört ses yayın bayrağı değişmedi.
 
 ## 2026-12-31 · 1.0.80 (80) TestFlight'a yüklendi
 
