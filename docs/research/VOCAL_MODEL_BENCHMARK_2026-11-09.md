@@ -75,6 +75,13 @@ jitter %0,5, shimmer %3, aspirasyon gürültüsü (HNR), pembe ortam gürültüs
 | Açılış kayması −200 c | %100 | %100 | %100 | 0,7 c |
 | 44,1 kHz / 16 kHz | %100 | %100 | %100 | 0,3 / 0,6 c |
 
+> **Not (2027-01-01):** Bu tablodaki **mpm**, Agora sitesinin motoru değildir.
+> `tool/benchmark/detector_benchmark.dart` içindeki ayrı bir yazımdır ve netlik
+> eşiği 0,60'tır; site (`lib/domain/audio/mpm_pitch_detector.dart`, pitchy 4.1.0)
+> 0,85 kullanır. "5 dB'de %100" sonucu bu yüzden siteyi temsil etmez. Sitenin
+> motoru ve eşiğiyle ölçüm: `tool/benchmark/engine_comparison.dart`, sonuçlar
+> `IMPLEMENTATION_LOG.md` → PITCH-MPM-02.
+
 - **Perde aralığı:** C2 (65 Hz) … C6 (1047 Hz) boyunca tespit %100, medyan
   hata ≤ 1,5 c (en yüksek hata en pes notada). Bas–soprano kapsaması sentetikte
   yeterli.

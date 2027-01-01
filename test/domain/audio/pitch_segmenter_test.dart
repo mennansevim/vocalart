@@ -234,4 +234,101 @@ void main() {
       );
     },
   );
+
+  group('a sung note', () {
+    double hz(double midi) => 440 * math.pow(2, (midi - 69) / 12).toDouble();
+    double midi(DiagnosticPitchSegment s) =>
+        69 + 12 * math.log(s.frequencyHz / 440) / math.ln2;
+    // Windows as the recorder cuts them: half overlapping, with their level.
+    SegmentationPitchFrame sung(int i, double? note, {double quietest = -20}) =>
+        SegmentationPitchFrame(
+          startSample: i * 400,
+          sampleCount: 800,
+          status: note == null
+              ? PitchFrameStatus.unreliable
+              : PitchFrameStatus.pitched,
+          frequencyHz: note == null ? null : hz(note),
+          levelDb: -20,
+          quietestDb: quietest,
+        );
+
+    test('with a wide vibrato is one note at its centre', () {
+      final result = segment([
+        for (var i = 0; i < 14; i++)
+          sung(i, 60 + .8 * math.sin(2 * math.pi * i / 4 + .4)),
+      ]);
+      expect(result.segments, hasLength(1));
+      expect(midi(result.segments.single), closeTo(60, .1));
+    });
+
+    test('keeps its pitch when the voice scoops up into it', () {
+      final result = segment([
+        for (final (i, v) in [
+          58.4, 59.1, 59.7, 60.0, 60.0, 60.1, 60.0, 59.9, 60.0, 60.0, //
+        ].indexed)
+          sung(i, v),
+      ]);
+      expect(result.segments, hasLength(1));
+      expect(midi(result.segments.single), closeTo(60, .1));
+    });
+
+    test('a semitone away from the last stays a note of its own', () {
+      // Sung narrow: 60 cents apart, without a rest between them.
+      final result = segment([
+        for (var i = 0; i < 16; i++) sung(i, i < 8 ? 60.2 : 60.8),
+      ]);
+      expect(result.segments.map(midi), [closeTo(60.2, .1), closeTo(60.8, .1)]);
+    });
+
+    test('sung very narrow is still two notes when both are steady', () {
+      List<SegmentationPitchFrame> take(double swing) => [
+        for (var i = 0; i < 28; i++)
+          sung(
+            i,
+            (i < 14 ? 60.25 : 60.73) +
+                swing * math.sin(2 * math.pi * i / 4 + .4),
+          ),
+      ];
+      expect(segment(take(0), count: 16000).segments, hasLength(2));
+      // The same distance inside a wide vibrato is no second note.
+      expect(segment(take(.7), count: 16000).segments, hasLength(1));
+    });
+
+    test('sung again after a short rest is two notes', () {
+      List<SegmentationPitchFrame> take(double quietest) => [
+        for (var i = 0; i < 15; i++)
+          sung(i, 60, quietest: i == 7 ? quietest : -20),
+      ];
+      expect(segment(take(-45)).segments, hasLength(2));
+      expect(segment(take(-24)).segments, hasLength(1));
+    });
+
+    test('sung again in a noisy room is two notes', () {
+      // Noise fills the rest: it falls by 8 dB only, but the pitch is gone.
+      List<SegmentationPitchFrame> take(double? inRest) => [
+        for (var i = 0; i < 15; i++)
+          i == 7 ? sung(i, inRest, quietest: -28) : sung(i, 60),
+      ];
+      expect(segment(take(null)).segments, hasLength(2));
+      expect(segment(take(60)).segments, hasLength(1));
+    });
+
+    test('goes on through a breath only when the sound is seen to go on', () {
+      final heard = segment([
+        for (var i = 0; i < 15; i++) sung(i, i == 7 ? null : 60),
+      ]);
+      expect(heard.segments, hasLength(1));
+      expect(heard.nonPitchedFrameIndices, [7]);
+      // The same windows without a level: nothing says it is one note.
+      final unknown = segment([
+        for (var i = 0; i < 15; i++)
+          frame(
+            i,
+            i == 7 ? null : hz(60),
+            status: i == 7 ? PitchFrameStatus.unreliable : null,
+          ),
+      ]);
+      expect(unknown.segments, hasLength(2));
+    });
+  });
 }

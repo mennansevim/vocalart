@@ -934,6 +934,10 @@ Invalid tail bütün sonucu reddeder. Window-center midpoint partition; dış
 sınırlar observed center'da kalır, gap üzerinden süre üretmez. Frame'lerin
 örtüşen süreleri toplanmaz; bunlar bağımsız ses örneği değildir.
 
+> **2027-01-01 (PITCH-MPM-02) ile değişti:** 35 cent anchor ve lower median yerine
+> düzey arama; ≥3 frame ve ≥200 ms aynı. Ayrıntı `IMPLEMENTATION_LOG.md`, ölçüm
+> `tool/benchmark/engine_comparison.dart --mix`. Aşağıdaki paragraf eski kuraldır.
+
 Run anchor ilk Hz; ≤35 cent (hipotez). Run≥3 frame ve center-based span≥200 ms
 (hipotez), representative observed lower median. Yumuşak glissando komşu farkla
 sonsuz chain yapılmaz; octave pitch-class'a katlanmaz. Silence/unreliable/clip

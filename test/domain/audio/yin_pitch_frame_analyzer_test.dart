@@ -216,4 +216,114 @@ void main() {
       expect(factory, throwsArgumentError);
     }
   });
+
+  group('a breathy voice', () {
+    const rate = 48000;
+    // Ten falling harmonics and white breath, [breathDb] under the voice.
+    List<double> breathy(int seed, double hz, double breathDb) {
+      final random = math.Random(seed);
+      final breath = .1 * math.pow(10, -breathDb / 20) * math.sqrt(3);
+      return List.generate(analyzer.recommendedFrameSamples(rate), (i) {
+        var v = 0.0;
+        for (var h = 1; h <= 10; h++) {
+          v += .11 / h * math.sin(2 * math.pi * hz * h * i / rate + h + seed);
+        }
+        return v + breath * (2 * random.nextDouble() - 1);
+      });
+    }
+
+    double? cents(PitchFrameEstimate e, double hz) => e.frequencyHz == null
+        ? null
+        : 1200 * math.log(e.frequencyHz! / hz) / math.ln2;
+
+    test('is heard in every window and not too high', () {
+      for (final hz in [110.0, 220.0, 330.0]) {
+        final off = [
+          for (var seed = 0; seed < 12; seed++)
+            cents(
+              analyzer.analyze(breathy(seed, hz, 6), sampleRateHz: rate),
+              hz,
+            ),
+        ];
+        expect(off, everyElement(isNotNull), reason: '$hz Hz');
+        expect(off, everyElement(closeTo(0, 15)), reason: '$hz Hz');
+        final mean = off.fold(0.0, (sum, v) => sum + v!) / off.length;
+        expect(mean, closeTo(0, 3), reason: '$hz Hz');
+      }
+    });
+
+    test('buried in breath is read only near a pitch already known', () {
+      final buried = breathy(1, 220, -7);
+      PitchFrameEstimate read({double? nearHz}) =>
+          analyzer.analyze(buried, sampleRateHz: rate, nearHz: nearHz);
+      expect(read().status, PitchFrameStatus.unreliable);
+      expect(cents(read(nearHz: 225), 220), closeTo(0, 30));
+      expect(read(nearHz: 300).status, PitchFrameStatus.unreliable);
+    });
+
+    test('a known pitch does not turn silence into a note', () {
+      final result = analyzer.analyze(
+        List.filled(analyzer.recommendedFrameSamples(rate), 0),
+        sampleRateHz: rate,
+        nearHz: 220,
+      );
+      expect(result.status, PitchFrameStatus.silence);
+    });
+  });
+
+  test('a low voice is not read at the resonance of its vowel', () {
+    // A bass near C2 whose vowel lifts the harmonics around 620 Hz above the
+    // fundamental: a dip lies there too, but the one of the period is deeper.
+    const rate = 48000;
+    for (final hz in [65.4, 70.0, 77.8]) {
+      for (var seed = 0; seed < 6; seed++) {
+        final random = math.Random(seed);
+        final samples = List.generate(analyzer.recommendedFrameSamples(rate), (
+          i,
+        ) {
+          var v = .004 * (2 * random.nextDouble() - 1);
+          for (var h = 1; h <= 30; h++) {
+            final off = (h * hz - 620) / 40;
+            final level = .02 / h + .15 / (1 + off * off);
+            v += level * math.sin(2 * math.pi * hz * h * i / rate + h * seed);
+          }
+          return v;
+        });
+        final heard = analyzer.analyze(samples, sampleRateHz: rate);
+        expect(
+          1200 * math.log(heard.frequencyHz! / hz) / math.ln2,
+          closeTo(0, 15),
+          reason: '$hz Hz, seed $seed',
+        );
+      }
+    }
+  });
+
+  test('a noisy short window is not read octaves too low', () {
+    // As the live line cuts them, 64 ms at 16 kHz, with white noise about as
+    // loud as the voice. Without the rule one in four of those found is wrong.
+    const rate = 16000, size = 1024;
+    final live = YinPitchFrameAnalyzer(
+      minFrequencyHz: 60,
+      maxFrequencyHz: 1100,
+    );
+    final random = math.Random(9);
+    var found = 0, low = 0;
+    for (var k = 0; k < 300; k++) {
+      final hz = 200 * math.pow(2, 2 * random.nextDouble());
+      final window = List.generate(size, (i) {
+        var v = .09 * math.sqrt(3) * (2 * random.nextDouble() - 1);
+        for (var h = 1; h <= 8; h++) {
+          v += .11 / h * math.sin(2 * math.pi * hz * h * i / rate + h);
+        }
+        return v;
+      });
+      final heard = live.analyze(window, sampleRateHz: rate).frequencyHz;
+      if (heard == null) continue;
+      found++;
+      if (heard < hz * .9) low++;
+    }
+    expect(found, greaterThan(100));
+    expect(low, lessThanOrEqualTo(found ~/ 50));
+  });
 }

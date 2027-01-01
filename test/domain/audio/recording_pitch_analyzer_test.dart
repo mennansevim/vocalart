@@ -202,4 +202,55 @@ void main() {
     (exported['frames']! as List).clear();
     expect(result.frames, isNotEmpty);
   });
+
+  group('next to a sure window', () {
+    const rate = 48000;
+    List<double> noise(int length, double amplitude) {
+      final random = math.Random(3);
+      return List.generate(
+        length,
+        (_) => amplitude * (2 * random.nextDouble() - 1),
+      );
+    }
+
+    test('a breath over a held note does not hide its pitch', () {
+      final held = tone(rate, rate, 220);
+      final breath = noise(rate, .9);
+      for (var i = 20000; i < 26000; i++) {
+        held[i] = .5 * held[i] + .5 * breath[i];
+      }
+      final result = analyzer.analyze(samples: held, sampleRateHz: rate);
+      expect(result.periodicFrameRatio, 1);
+      for (final f in result.frames) {
+        expect(
+          1200 * math.log(f.estimate.frequencyHz! / 220) / math.ln2,
+          closeTo(0, 30),
+        );
+      }
+    });
+
+    test('noise after a note does not become a longer note', () {
+      final result = analyzer.analyze(
+        samples: [...tone(rate ~/ 2, rate, 220), ...noise(rate ~/ 2, .25)],
+        sampleRateHz: rate,
+      );
+      final late = result.frames.where((f) => f.startSample >= rate ~/ 2);
+      expect(late, isNotEmpty);
+      expect(
+        late.map((f) => f.estimate.status),
+        everyElement(PitchFrameStatus.unreliable),
+      );
+    });
+  });
+
+  test('a rest shorter than a window shows in its quietest part', () {
+    const rate = 48000;
+    final samples = tone(rate, rate, 220);
+    samples.fillRange(24000, 24000 + rate * 60 ~/ 1000, 0);
+    final result = analyzer.analyze(samples: samples, sampleRateHz: rate);
+    final quietest = [for (final f in result.frames) f.quietestDb!];
+    final loudest = [for (final f in result.frames) f.estimate.rmsDb!];
+    expect(quietest.reduce(math.min), lessThan(-100));
+    expect(loudest.reduce(math.min), greaterThan(-25));
+  });
 }

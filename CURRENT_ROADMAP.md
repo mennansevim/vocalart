@@ -1,5 +1,11 @@
 # Resonia — Current Roadmap
 
+**2027-01-01 — PITCH-MPM-02 perde motoru iyileştirildi:** Tek nota ve ezgi yankısında YIN kalıyor; MPM'e geçmenin kazancı yok.
+YIN yolu iyileştirildi: sentetik öğrencide doğru ezgi %53,8 yerine %99,9 geçiyor, yanlış ezgi geçmiyor. Tolerans ve geçme kuralı aynı.
+Gerçek seste (Agora, 304 oturum, 1216 nota) tek notada iki motor eşit (%96); ezgi kuralında tek nota %50,5 yerine %76,5, eklenmiş dört notalık ezgi
+%14 yerine %43 geçiyor, yanlış ezgi 0/304. En sık kalan neden: notaya kayarak giriş.
+**Açık:** insan etiketli kayıtlar (BENCH-01), telefon denemesi ve hızı. Geniş giriş kayması hata sayılmaya devam eder (kullanıcı kararı).
+
 **2027-01-01 — KORO-PROVA-01 haftalık prova, ısınmada es, Drive bağlama (kodda, 2027-01-01'de yerel main'e birleştirildi):** Şef haftanın
 gününü seçer, 12 hafta planlanır; ek prova ayrı eklenir. Prova ısınmasında simgeli seçimler, renkli Pes/Tiz, otomatikte sayılan nefes. Drive izni
 uygulamanın üstünde açılıp kendi kapanır. **Açık (sırayla):** `drive-oauth` dağıtımı; okunur adres için site, Google yönlendirme adresi, sonra
