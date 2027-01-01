@@ -17,6 +17,7 @@ import 'package:resonia/choir/domain/resource.dart';
 import 'package:resonia/choir/domain/singer_profile.dart' show Birthday;
 import 'package:resonia/choir/domain/submission.dart';
 import 'package:resonia/choir/domain/work.dart';
+import 'package:resonia/choir/domain/work_visibility.dart';
 import 'package:resonia/choir/online/choir_backend.dart';
 
 import 'fake_choir_backend.dart';
@@ -162,9 +163,20 @@ class FakeChoirRemote implements ChoirRemote {
     }
     final old = work.works.where((x) => x.id == w.id).firstOrNull;
     if (old != null && old.folder != w.folder) _deny('work folder is fixed');
+    if (w.hidden &&
+        work.assignments.any((a) => a.pieces.any((p) => p.workId == w.id))) {
+      _deny('work is in use');
+    }
     work.works
       ..removeWhere((x) => x.id == w.id)
       ..add(w);
+    markFilesOf(
+      w,
+      works: work.works,
+      assignments: work.assignments,
+      references: work.references,
+      resources: work.resources,
+    );
   }
 
   @override
@@ -183,7 +195,7 @@ class FakeChoirRemote implements ChoirRemote {
       version: work.migrated ? work.versionOf(choirId) : null,
       works: [
         for (final w in work.works)
-          if (w.choirId == choirId) w,
+          if (w.choirId == choirId && (me.isConductor || !w.hidden)) w,
       ],
       choir: _server.choirs.firstWhere((c) => c.id == choirId),
       members: [
@@ -192,11 +204,11 @@ class FakeChoirRemote implements ChoirRemote {
       ],
       references: [
         for (final r in work.references)
-          if (r.choirId == choirId) r,
+          if (r.choirId == choirId && (me.isConductor || !r.hidden)) r,
       ],
       resources: [
         for (final r in work.resources)
-          if (r.choirId == choirId) r,
+          if (r.choirId == choirId && (me.isConductor || !r.hidden)) r,
       ],
       assignments: [
         for (final a in work.assignments)
@@ -528,7 +540,10 @@ class FakeChoirRemote implements ChoirRemote {
     final ok =
         m.$3 == me.userId ||
         switch (m.$2) {
-          RemoteMediaKind.repertoire => true,
+          RemoteMediaKind.repertoire =>
+            me.isConductor ||
+                work.references.any((r) => r.id == mediaId && !r.hidden) ||
+                work.resources.any((r) => r.fileId == mediaId && !r.hidden),
           RemoteMediaKind.take => work.submissions.any(
             (s) => s.recordingId == mediaId && access.canListen(me, s),
           ),
@@ -601,6 +616,13 @@ class FakeChoirRemote implements ChoirRemote {
     work.assignments
       ..removeWhere((a) => a.id == assignment.id)
       ..add(assignment);
+    openFor(
+      assignment,
+      works: work.works,
+      assignments: work.assignments,
+      references: work.references,
+      resources: work.resources,
+    );
   }
 
   @override

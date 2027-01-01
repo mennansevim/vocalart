@@ -1,6 +1,7 @@
 import '../domain/assignment.dart';
 import '../domain/resource.dart';
 import '../domain/work.dart';
+import '../domain/work_visibility.dart';
 import '../online/choir_backend.dart';
 import 'choir_store.dart';
 
@@ -16,6 +17,12 @@ class WorkRepo {
   bool supported(String choirId) =>
       !_store.onlineChoirIds.contains(choirId) ||
       _store.workServers.contains(choirId);
+
+  /// Works can be kept from the singers of [choirId]: an online choir needs
+  /// a server that holds to it.
+  bool canHide(String choirId) =>
+      supported(choirId) &&
+      (!_store.onlineChoirIds.contains(choirId) || _store.hiddenWorksOn);
 
   /// By title.
   List<Work> of(String choirId) =>
@@ -64,6 +71,7 @@ class WorkRepo {
     String voicing = 'SATB',
     List<String> midiIds = const [],
     String? folderTitle,
+    bool hidden = false,
   }) async {
     final work = Work(
       id: _store.newHex(),
@@ -78,6 +86,7 @@ class WorkRepo {
       composer: composer.trim(),
       voicing: voicing,
       midiIds: midiIds,
+      hidden: hidden && canHide(choirId),
     );
     await save(work);
     return work;
@@ -90,6 +99,13 @@ class WorkRepo {
     _store.works
       ..removeWhere((w) => w.id == work.id)
       ..add(work);
+    markFilesOf(
+      work,
+      works: _store.works,
+      assignments: _store.assignments,
+      references: _store.references,
+      resources: _store.resources,
+    );
     await _store.save();
   }
 
@@ -116,6 +132,18 @@ class WorkRepo {
       ],
     ),
   );
+
+  /// Opens [w] to the choir with its files, or keeps it to the conductor
+  /// again. A work the choir was asked to sing cannot be hidden.
+  Future<void> setHidden(Work w, {required bool hidden}) => update(w, (now) {
+    if (hidden && !canHide(w.choirId)) {
+      throw StateError('Works cannot be hidden on this server');
+    }
+    if (hidden && assignmentsWith(now).isNotEmpty) {
+      throw const ChoirBackendException(BackendProblem.outOfDate, 'in use');
+    }
+    return now.revised(hidden: hidden);
+  });
 
   bool canRemove(Work w) => assignmentsWith(w).isEmpty;
 

@@ -20,6 +20,7 @@ class ReferenceAsset {
     required this.uploadedAt,
     this.part,
     this.durationMs,
+    this.hidden = false,
     Map<int, ChoirPart> trackParts = const {},
   }) : trackParts = Map.unmodifiable(trackParts) {
     if (id.trim().isEmpty || choirId.trim().isEmpty) {
@@ -46,6 +47,22 @@ class ReferenceAsset {
   /// An unmapped track is accompaniment (piano, orchestra).
   final Map<int, ChoirPart> trackParts;
 
+  /// Only the conductor sees it: it belongs to a hidden work.
+  final bool hidden;
+
+  ReferenceAsset withHidden(bool hidden) => ReferenceAsset(
+    id: id,
+    choirId: choirId,
+    kind: kind,
+    fileName: fileName,
+    rights: rights,
+    uploadedAt: uploadedAt,
+    part: part,
+    durationMs: durationMs,
+    trackParts: trackParts,
+    hidden: hidden,
+  );
+
   bool get shareable => rights != RightsDeclaration.unknown;
 
   Map<String, Object?> toJson() => {
@@ -60,6 +77,7 @@ class ReferenceAsset {
     'trackParts': {
       for (final e in trackParts.entries) '${e.key}': e.value.name,
     },
+    'hidden': hidden,
   };
 
   factory ReferenceAsset.fromJson(Map<String, Object?> json) => ReferenceAsset(
@@ -72,6 +90,7 @@ class ReferenceAsset {
     part: optEnum(json, 'part', ChoirPart.values),
     durationMs: opt<int>(json, 'durationMs'),
     trackParts: _readTrackParts(json),
+    hidden: opt<bool>(json, 'hidden') ?? false,
   );
 
   static Map<int, ChoirPart> _readTrackParts(Map<String, Object?> json) {

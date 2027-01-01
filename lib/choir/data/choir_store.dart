@@ -22,6 +22,7 @@ import '../domain/resource.dart';
 import '../domain/submission.dart';
 import '../domain/weekly_rehearsal.dart';
 import '../domain/work.dart';
+import '../domain/work_visibility.dart';
 import 'card_repo.dart';
 import 'choir_remote.dart';
 import 'choir_sync.dart';
@@ -134,6 +135,9 @@ class ChoirStore extends ChangeNotifier {
 
   /// Whether the server keeps exam results ([examBoardServerEnabled]).
   bool examBoardOn = examBoardServerEnabled;
+
+  /// Whether the server holds to hidden works ([hiddenWorksServerEnabled]).
+  bool hiddenWorksOn = hiddenWorksServerEnabled;
 
   /// The weekly league of each choir that has one, and the reports I see.
   final leagues = <String, ChoirLeague>{};
@@ -1173,6 +1177,7 @@ class ChoirStore extends ChangeNotifier {
     required RightsDeclaration rights,
     required Map<int, ChoirPart> trackParts,
     String? work,
+    bool hidden = false,
   }) async {
     var id = await addMedia(sourcePath, fileName);
     if (isOnline(choir.id)) {
@@ -1192,6 +1197,7 @@ class ChoirStore extends ChangeNotifier {
       rights: rights,
       uploadedAt: now.toUtc(),
       trackParts: trackParts,
+      hidden: hidden,
     );
     if (isOnline(choir.id)) await remote!.putReference(asset);
     references.add(asset);
@@ -1217,6 +1223,13 @@ class ChoirStore extends ChangeNotifier {
     assignments
       ..removeWhere((a) => a.id == assignment.id)
       ..add(assignment);
+    openFor(
+      assignment,
+      works: works,
+      assignments: assignments,
+      references: references,
+      resources: resources,
+    );
     await save();
   }
 
@@ -1295,14 +1308,7 @@ class ChoirStore extends ChangeNotifier {
     // The conductor's library goes to the choir; a singer's stays personal.
     if (choir != null && isOnline(choir.id) && isConductor(choir)) {
       if (item.fileId != null) {
-        item = ChoirResource(
-          id: item.id,
-          choirId: item.choirId,
-          kind: item.kind,
-          title: item.title,
-          authorId: item.authorId,
-          createdAt: item.createdAt,
-          text: item.text,
+        item = item.copyWith(
           fileId: await _uploadLocal(
             choir.id,
             RemoteMediaKind.repertoire,
@@ -1315,8 +1321,6 @@ class ChoirStore extends ChangeNotifier {
               ResourceKind.note => 'other',
             },
           ),
-          fileName: item.fileName,
-          rehearsalOn: item.rehearsalOn,
         );
       }
       await remote!.putResource(item);

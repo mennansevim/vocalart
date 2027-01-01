@@ -121,12 +121,17 @@ class ChoirBundles {
   }
 
   /// What a singer needs: the assignments, their MIDI files, the library.
+  /// Hidden works and their files stay here.
   Future<String> exportChoir(Choir choir) async {
-    final refs = store.references.where((r) => r.choirId == choir.id).toList();
+    final refs = store.references
+        .where((r) => r.choirId == choir.id && !r.hidden)
+        .toList();
     final assignments = store.assignments.where((a) => a.choirId == choir.id);
-    final resources = store.resources.where((r) => r.choirId == choir.id);
+    final resources = store.resources.where(
+      (r) => r.choirId == choir.id && !r.hidden,
+    );
     final events = store.events.where((e) => e.choirId == choir.id);
-    final works = store.workRepo.of(choir.id);
+    final works = store.workRepo.of(choir.id).where((w) => !w.hidden);
     final used = {
       for (final a in assignments) ...a.referenceIds,
       for (final w in works) ...w.midiIds,

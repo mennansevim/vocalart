@@ -9,6 +9,7 @@ import '../domain/resource.dart';
 import '../domain/work.dart';
 import 'choir_scope.dart';
 import 'choir_text.dart';
+import 'works_text.dart';
 
 IconData _icon(ResourceKind k) => switch (k) {
   ResourceKind.score => Ic.fileMusic,
@@ -116,8 +117,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
 /// One library item: a note is read, a recording plays, a score opens.
 class ResourceItem extends StatefulWidget {
-  const ResourceItem({super.key, required this.item});
+  const ResourceItem({super.key, required this.item, this.inHidden = false});
   final ChoirResource item;
+
+  /// Shown in a hidden work, where a file the choir sees is the exception.
+  final bool inHidden;
   @override
   State<ResourceItem> createState() => _ResourceItemState();
 }
@@ -184,11 +188,17 @@ class _ResourceItemState extends State<ResourceItem> {
     final item = widget.item;
     final materials = MaterialLocalizations.of(context);
     final day = item.rehearsalOn?.toLocal();
+    final text = CT.of(context);
+    final subtitle = [
+      if (widget.inHidden && !item.hidden) text.choirSees,
+      if (!widget.inHidden && item.hidden) text.onlyConductor,
+      if (day != null) materials.formatMediumDate(day),
+    ].join(' · ');
     return ChoirRow(
       key: Key('resource_${item.id}'),
       icon: _playing ? Ic.pause : _icon(item.kind),
       title: item.title,
-      subtitle: day == null ? null : materials.formatMediumDate(day),
+      subtitle: subtitle.isEmpty ? null : subtitle,
       onTap: _open,
     );
   }
@@ -254,6 +264,7 @@ class _AddResourceSheetState extends State<AddResourceSheet> {
     final choir = store.choir(widget.choirId)!;
     final file = _kind == ResourceKind.note ? null : _file;
     final id = store.newHex();
+    final work = store.workRepo.work(widget.work?.id) ?? widget.work;
     try {
       await store.addResource(
         folder: widget.work?.folder,
@@ -270,9 +281,10 @@ class _AddResourceSheetState extends State<AddResourceSheet> {
               : await store.addMedia(file.path, file.name),
           fileName: file?.name,
           rehearsalOn: _day?.toUtc(),
+          hidden: work?.hidden ?? false,
         ),
       );
-      if (widget.work case final work?) {
+      if (work != null) {
         await store.workRepo.update(
           work,
           (now) => now.revised(resourceIds: [...now.resourceIds, id]),
@@ -289,7 +301,9 @@ class _AddResourceSheetState extends State<AddResourceSheet> {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          store.isConductor(choir)
+          store.resources.any((r) => r.id == id && r.hidden)
+              ? text.resourceKeptHidden
+              : store.isConductor(choir)
               ? (online ? text.sharedWithChoir : text.shareLibraryHint)
               : text.personalOnly,
         ),

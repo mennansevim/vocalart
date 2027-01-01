@@ -534,6 +534,7 @@ class _PieceEditorState extends State<PieceEditor> {
               rights: _rights!,
               trackParts: _map,
               work: work?.folder ?? _title.text.trim(),
+              hidden: store.workRepo.work(work?.id)?.hidden ?? false,
             );
       if (picked != null) {
         // Uploaded: a second try after a refusal below must not repeat it.
@@ -615,6 +616,15 @@ class _PieceEditorState extends State<PieceEditor> {
                       icon: Icon(Ic.x, color: TC.muted),
                       onPressed: () => setState(() => _work = null),
                     ),
+            ),
+          if (_work?.hidden ?? false)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                text.assignOpensWork,
+                key: const Key('piece_opens_work'),
+                style: TT.small,
+              ),
             ),
           Container(
             padding: const EdgeInsets.all(20),

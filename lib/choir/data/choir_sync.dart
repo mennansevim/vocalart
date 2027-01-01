@@ -152,6 +152,13 @@ class ChoirSync {
     }
   }
 
+  Set<String> _filesOf(String choirId) => {
+    for (final r in _store.references)
+      if (r.choirId == choirId) r.id,
+    for (final r in _store.resources)
+      if (r.choirId == choirId) ?r.fileId,
+  };
+
   /// Replaces this device's copy of an online choir with the server's.
   /// My unsent drafts stay; personal library items a singer added stay.
   Future<void> _merge(OnlineSnapshot snap) async {
@@ -171,6 +178,7 @@ class ChoirSync {
             for (final r in _store.resources)
               if (r.choirId == id && r.authorId == me) r,
           ];
+    final had = _filesOf(id);
     // In place: the first choir is the one shown when none was picked.
     final at = _store.choirs.indexWhere((c) => c.id == id);
     if (at < 0) {
@@ -253,6 +261,9 @@ class ChoirSync {
     }
     _store.syncedAt[id] = _store.now.toUtc();
     await _store.save();
+    // A file taken back (its work was hidden or it was deleted) leaves the
+    // phone too.
+    await Future.wait(had.difference(_filesOf(id)).map(_store.deleteMedia));
     unawaited(_store.cards.fetch(id));
   }
 }

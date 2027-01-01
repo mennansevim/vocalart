@@ -55,6 +55,53 @@ extension WorksText on CT {
   String get workGone =>
       _('Bu eser artık yok.', 'This work is no longer there.');
 
+  // Only the conductor (KORO-GIZLI-01)
+  String get onlyConductor => _('Yalnız şef', 'Conductor only');
+  String get choirSees => _('Koro görüyor', 'The choir sees it');
+  String get workHiddenBody => _(
+    'Bu eseri ve dosyalarını koristler görmez. Açtığında ya da bu eserle '
+        'ödev verdiğinde görürler.',
+    'Singers do not see this work or its files. They will once you open it '
+        'or assign it.',
+  );
+  String get workHiddenDevice => _(
+    'Bu eser ve dosyaları koro paketine girmez. Açtığında ya da bu eserle '
+        'ödev verdiğinde girer.',
+    'This work and its files stay out of the choir package. They go in once '
+        'you open it or assign it.',
+  );
+  String get openToChoir => _('Koroya aç', 'Open to the choir');
+  String get workOpened =>
+      _('Koro artık bu eseri görüyor.', 'The choir can now see this work.');
+  String get workOpenedDevice => _(
+    'Eser açıldı. Koristlere gitmesi için koro paketini paylaş.',
+    'Opened. Share the choir package so singers get it.',
+  );
+  String get hideWork => _('Korodan gizle', 'Hide from the choir');
+  String get hideWorkBody => _(
+    'Eser ve dosyaları koristlerin listesinden kalkar. Daha önce gören ya da '
+        'dosyayı kaydeden koristte kopyası kalabilir.',
+    'The work and its files leave the singers\' lists. Someone who saw it or '
+        'saved a file may still have a copy.',
+  );
+  String get hideWorkBodyDevice => _(
+    'Eser ve dosyaları bundan sonraki koro paketlerine girmez. Daha önce '
+        'paylaştığın paketlerdeki kopyalar kalır.',
+    'The work and its files stay out of the packages you share from now on. '
+        'Copies in packages already shared remain.',
+  );
+  String get hide => _('Gizle', 'Hide');
+  String get newWorkHidden => _(
+    'Yeni eseri önce yalnız sen görürsün. Hazır olunca koroya açarsın.',
+    'At first only you see a new work. Open it to the choir when ready.',
+  );
+  String get assignOpensWork => _(
+    'Ödevi yayınlayınca bu eser ve dosyaları koroya açılır.',
+    'Publishing the assignment opens this work and its files to the choir.',
+  );
+  String get resourceKeptHidden =>
+      _('Kaydedildi. Yalnız sen görüyorsun.', 'Saved. Only you can see it.');
+
   // From old assignments
   String worksFound(int n) =>
       _('$n eser bulundu', n == 1 ? '1 work found' : '$n works found');

@@ -25,6 +25,7 @@ class ChoirResource {
     this.fileId,
     this.fileName,
     this.rehearsalOn,
+    this.hidden = false,
   }) {
     if (id.trim().isEmpty ||
         choirId.trim().isEmpty ||
@@ -53,6 +54,23 @@ class ChoirResource {
   /// The rehearsal this belongs to, when it came from one.
   final DateTime? rehearsalOn;
 
+  /// Only the conductor sees it: it belongs to a hidden work.
+  final bool hidden;
+
+  ChoirResource copyWith({String? fileId, bool? hidden}) => ChoirResource(
+    id: id,
+    choirId: choirId,
+    kind: kind,
+    title: title,
+    authorId: authorId,
+    createdAt: createdAt,
+    text: text,
+    fileId: fileId ?? this.fileId,
+    fileName: fileName,
+    rehearsalOn: rehearsalOn,
+    hidden: hidden ?? this.hidden,
+  );
+
   Map<String, Object?> toJson() => {
     'id': id,
     'choirId': choirId,
@@ -64,6 +82,7 @@ class ChoirResource {
     'fileId': fileId,
     'fileName': fileName,
     'rehearsalOn': rehearsalOn == null ? null : writeTime(rehearsalOn!),
+    'hidden': hidden,
   };
 
   factory ChoirResource.fromJson(Map<String, Object?> json) => ChoirResource(
@@ -77,5 +96,6 @@ class ChoirResource {
     fileId: opt<String>(json, 'fileId'),
     fileName: opt<String>(json, 'fileName'),
     rehearsalOn: optTime(json, 'rehearsalOn'),
+    hidden: opt<bool>(json, 'hidden') ?? false,
   );
 }

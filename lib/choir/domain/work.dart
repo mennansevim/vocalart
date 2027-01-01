@@ -1,9 +1,17 @@
 import 'assignment.dart';
 import 'choir_json.dart';
 
+/// Whether the server keeps hidden works from singers: it must have
+/// 20270101140000_hidden_works.sql. Until then an online choir is not
+/// offered what its server would not hold to.
+const hiddenWorksServerEnabled = bool.fromEnvironment('HIDDEN_WORKS_SERVER');
+
 /// One work of the choir's repertoire: what its scores, MIDI files,
 /// recordings and assignments have in common (KORO-REF-01 F2). The
 /// conductor writes it; every member reads it.
+///
+/// A [hidden] work is the conductor's alone until they open it to the choir
+/// (KORO-GIZLI-01); what was saved before that mark is open.
 class Work {
   Work({
     required this.id,
@@ -15,6 +23,7 @@ class Work {
     this.voicing = 'SATB',
     List<String> midiIds = const [],
     List<String> resourceIds = const [],
+    this.hidden = false,
   }) : midiIds = List.unmodifiable(midiIds.toSet()),
        resourceIds = List.unmodifiable(resourceIds.toSet()) {
     if (id.trim().isEmpty || choirId.trim().isEmpty) {
@@ -45,12 +54,16 @@ class Work {
   /// [ChoirResource] ids: scores and rehearsal recordings of this work.
   final List<String> resourceIds;
 
+  /// Only the conductor sees it and its files.
+  final bool hidden;
+
   Work revised({
     String? title,
     String? composer,
     String? voicing,
     List<String>? midiIds,
     List<String>? resourceIds,
+    bool? hidden,
   }) => Work(
     id: id,
     choirId: choirId,
@@ -61,6 +74,7 @@ class Work {
     voicing: voicing ?? this.voicing,
     midiIds: midiIds ?? this.midiIds,
     resourceIds: resourceIds ?? this.resourceIds,
+    hidden: hidden ?? this.hidden,
   );
 
   Map<String, Object?> toJson() => {
@@ -73,6 +87,7 @@ class Work {
     'voicing': voicing,
     'midiIds': midiIds,
     'resourceIds': resourceIds,
+    'hidden': hidden,
   };
 
   factory Work.fromJson(Map<String, Object?> json) => Work(
@@ -85,6 +100,7 @@ class Work {
     voicing: opt<String>(json, 'voicing') ?? 'SATB',
     midiIds: idList(json, 'midiIds'),
     resourceIds: idList(json, 'resourceIds'),
+    hidden: opt<bool>(json, 'hidden') ?? false,
   );
 }
 

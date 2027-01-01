@@ -1,5 +1,9 @@
 # Resonia — Current Roadmap
 
+**2027-01-01 — KORO-GIZLI-01 yalnız şefin gördüğü eser (dalda, `koro-gizli-eser`):** Yeni eser ve dosyaları önce yalnız şefe görünür; şef "Koroya aç" deyince ya da
+eserle ödev verince koro görür. Ödevi olmayan eser yeniden gizlenebilir. Çevrimdışı koroda gizli eser koro paketine girmez. Çevrimiçi koroda **kapalı**: kural sunucuda
+(`20270101140000_hidden_works.sql`), uzak projeye uygulanmadı; sonra `HIDDEN_WORKS_SERVER` ile derlenir. **Açık:** yayın onayı, iki gerçek hesapla telefon denemesi; eser sayfasından MIDI yükleme yok.
+
 **2027-01-01 — TEST-HIZ-02 değişmeyen testler yeniden koşmaz (2027-01-01'de yerel main'e birleştirildi):** `dart tool/quality_check.dart` girdileri değişmemiş ve son
 7 günde geçmiş testleri atlar; değişiklik yokken 5 dk 49 sn yerine 11 sn. Sürümden önce `--all`. Ayrıntı: `docs/ci/README.md`.
 

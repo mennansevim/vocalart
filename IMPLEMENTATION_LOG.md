@@ -1,5 +1,17 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-01 — KORO-GIZLI-01 yalnız şefin gördüğü eser
+
+- Kullanıcı isteği: korolar repertuvarını göstermek istemez; "Yalnız şef" durumu onaylandı ("Evet, başla").
+- `Work`, `ReferenceAsset` ve `ChoirResource` içinde `hidden`; alanı olmayan eski kayıtlar açıktır. Kural tek yerde (`work_visibility.dart`), sunucuda aynısı SQL'de:
+  gizlenen eserin dosyaları da gizlenir (açık bir eserde ya da ödevde kullanılan dosya hariç), açılınca açılır. Gizli eserden çıkarılan ya da eseri silinen dosya gizli
+  kalır. Ödev adı geçen eseri açar; ödevdeki eser gizlenemez. Alanı bilmeyen eski uygulama gizli eseri açamaz.
+- Sunucu: satırlar, `media` satırları ve `can_read_media` koriste (partisyon şefi dahil) kapalı; hiçbir satırın göstermediği yükleme de. Yeniden gizlenen ya da silinen
+  dosyanın telefondaki kopyası sonraki eşitlemede silinir.
+- Testler: `choir_hidden_works_test.sql` 36 kontrol, `hidden_works_test.dart` 11 test. Yerel `supabase test db`: 401 kontrolden 400'ü geçti; düşen
+  `melody_duels_test.sql` 7 bu işten önce de vardı (`throws_ok` çağrısı açıklamayı beklenen hata metni sayıyor), düzeltilmedi.
+- Sınır: sahte ve yerel sunucuyla denendi; gerçek Drive, iki telefon ve VoiceOver denenmedi. Eseri önceden açan koristin aldığı ekran görüntüsü geri alınamaz.
+
 ## 2027-01-01 — TEST-HIZ-02 değişmeyen testler yeniden koşmaz
 
 - Kullanıcı isteği: testler çok uzun sürüyor, aynı testler sürekli baştan çalışmasın.

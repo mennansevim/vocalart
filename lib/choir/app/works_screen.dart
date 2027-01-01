@@ -71,6 +71,7 @@ class WorksScreen extends StatelessWidget {
             icon: Ic.music2,
             title: w.title,
             subtitle: [
+              if (w.hidden) text.onlyConductor,
               if (w.composer.isNotEmpty) w.composer,
               w.voicing,
               text.workUse(_visible(context, w).length),
@@ -131,6 +132,25 @@ class WorkScreen extends StatelessWidget {
       crumb: '${choir.name} / ${text.works}',
       subtitle: subtitle,
       children: [
+        if (w.hidden) ...[
+          Text(text.onlyConductor, style: TT.label),
+          const SizedBox(height: 6),
+          Text(
+            store.isOnline(w.choirId)
+                ? text.workHiddenBody
+                : text.workHiddenDevice,
+            key: const Key('work_hidden'),
+            style: TT.small,
+          ),
+          const SizedBox(height: 12),
+          BigButton(
+            key: const Key('work_open'),
+            label: text.openToChoir,
+            icon: Ic.users,
+            onPressed: () => _openToChoir(context, w),
+          ),
+          const SizedBox(height: 24),
+        ],
         Text(text.workMidi, style: TT.label),
         const SizedBox(height: 8),
         if (midi.isEmpty) Text(text.workMidiEmpty, style: TT.small),
@@ -140,6 +160,7 @@ class WorkScreen extends StatelessWidget {
             icon: Ic.play,
             title: r.fileName,
             subtitle:
+                '${w.hidden && !r.hidden ? '${text.choirSees} · ' : ''}'
                 '${text.workMidiHint} · '
                 '${materials.formatMediumDate(r.uploadedAt.toLocal())}',
             onTap: () => push(
@@ -183,7 +204,7 @@ class WorkScreen extends StatelessWidget {
           ),
         Caption(text.workFiles),
         if (files.isEmpty) Text(text.workFilesEmpty, style: TT.small),
-        for (final r in files) ResourceItem(item: r),
+        for (final r in files) ResourceItem(item: r, inHidden: w.hidden),
         if (conductor) ...[
           Wrap(
             children: [
@@ -225,6 +246,14 @@ class WorkScreen extends StatelessWidget {
             title: text.editWork,
             onTap: () => push(WorkEditor(choir: choir, work: w)),
           ),
+          if (!w.hidden &&
+              store.workRepo.canHide(w.choirId) &&
+              store.workRepo.assignmentsWith(w).isEmpty)
+            TextLink(
+              text.hideWork,
+              key: const Key('work_hide'),
+              onTap: () => _hide(context, w),
+            ),
           if (store.workRepo.canRemove(w))
             TextLink(
               text.deleteWork,
@@ -234,6 +263,38 @@ class WorkScreen extends StatelessWidget {
         ],
       ],
     );
+  }
+
+  Future<void> _openToChoir(BuildContext context, Work w) async {
+    final text = CT.of(context);
+    final store = ChoirScope.read(context).store;
+    final ok = await runOnline(
+      context,
+      () => store.workRepo.setHidden(w, hidden: false),
+    );
+    if (!ok || !context.mounted) return;
+    toast(
+      context,
+      store.isOnline(w.choirId) ? text.workOpened : text.workOpenedDevice,
+    );
+  }
+
+  Future<void> _hide(BuildContext context, Work w) async {
+    final text = CT.of(context);
+    final store = ChoirScope.read(context).store;
+    if (!await confirmDialog(
+          context,
+          title: text.hideWork,
+          message: store.isOnline(w.choirId)
+              ? text.hideWorkBody
+              : text.hideWorkBodyDevice,
+          cancel: text.cancel,
+          confirm: text.hide,
+        ) ||
+        !context.mounted) {
+      return;
+    }
+    await runOnline(context, () => store.workRepo.setHidden(w, hidden: true));
   }
 
   Future<void> _delete(BuildContext context, Work w) async {
@@ -399,6 +460,7 @@ class _WorkEditorState extends State<WorkEditor> {
           title: title,
           composer: composer,
           voicing: _voicing,
+          hidden: true,
         );
       }
     });
@@ -430,6 +492,15 @@ class _WorkEditorState extends State<WorkEditor> {
           onTitle: () => setState(() {}),
           onVoicing: (v) => setState(() => _voicing = v),
         ),
+        if (work == null &&
+            ChoirScope.of(context).store.workRepo.canHide(widget.choir.id)) ...[
+          const SizedBox(height: 12),
+          Text(
+            text.newWorkHidden,
+            key: const Key('work_new_hidden'),
+            style: TT.small,
+          ),
+        ],
         if (work != null && online) ...[
           const SizedBox(height: 12),
           Text(text.workFolderNote(work.folder), style: TT.small),
@@ -519,6 +590,7 @@ Future<Work?> pickWork(BuildContext context, Choir choir) async {
                   icon: Ic.music2,
                   title: w.title,
                   subtitle: [
+                    if (w.hidden) text.onlyConductor,
                     if (w.composer.isNotEmpty) w.composer,
                     w.voicing,
                   ].join(' · '),
