@@ -24,10 +24,12 @@ void main() {
       store.markBreathDone();
       await tester.pumpWidget(app(store));
       await settle(tester);
-      expect(find.text('Bugünlük tamam'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('today_title'))).data,
+        'Bugünlük tamam',
+      );
       // No greyed "done" button once the day is done; the plan stays.
       expect(find.byKey(const Key('today_begin')), findsNothing);
-      expect(find.byKey(const Key('today_plan')), findsOneWidget);
       await tapKey(tester, 'today_details');
       expect(find.byKey(const Key('plan_tabs')), findsOneWidget);
       await tester.tap(find.byTooltip('Geri').first);
@@ -39,7 +41,7 @@ void main() {
         scrollable: find.byType(Scrollable).last,
       );
       expect(find.byKey(const Key('daily_challenge_card')), findsOneWidget);
-      await tapKey(tester, 'tab_1');
+      await tapKey(tester, 'tab_free');
       expect(find.byKey(const Key('lib_categories')), findsOneWidget);
       expect(find.byKey(const Key('lib_review')), findsNothing);
       expect(store.xp, 0);
@@ -114,8 +116,13 @@ void main() {
         await settle(tester);
 
         expect(find.byKey(const Key('today_begin')), findsOneWidget);
-        await tapKey(tester, 'tab_1');
-        await shot('exercises');
+        await tapKey(tester, 'tab_levels');
+        await shot('levels');
+        await scanPage();
+        expect(find.byKey(const Key('pkg_start_card')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tapKey(tester, 'tab_free');
+        await shot('free');
         await scanPage();
         expect(find.byKey(const Key('lib_categories')), findsOneWidget);
         expect(tester.takeException(), isNull);

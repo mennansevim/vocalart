@@ -256,10 +256,9 @@ void main() {
     await settle(tester);
 
     // The skill grid lives on the Exercises tab.
-    await tapKey(tester, 'tab_1');
-    await tapKey(tester, 'cat_ear');
+    await tapKey(tester, 'tab_free');
     await tapKey(tester, 'skill_interval');
-    expect(find.text('Basamak 1'), findsOneWidget);
+    expect(find.textContaining('Basamak 1, 0/'), findsOneWidget);
     expect(find.text('Başlarken'), findsWidgets);
     await tester.tap(find.byTooltip('Geri').first);
     await settle(tester);
@@ -278,8 +277,7 @@ void main() {
     await tester.pumpWidget(app(store));
     await settle(tester);
 
-    await tapKey(tester, 'tab_1');
-    await tapKey(tester, 'cat_ear');
+    await tapKey(tester, 'tab_free');
     await tapKey(tester, 'skill_pitch');
     await tapKey(tester, 'skill_free');
     await tapKey(tester, 'practice_now');
@@ -316,8 +314,7 @@ void main() {
     await store.load();
     await tester.pumpWidget(app(store));
     await settle(tester);
-    await tapKey(tester, 'tab_1');
-    await tapKey(tester, 'cat_ear');
+    await tapKey(tester, 'tab_free');
     await tapKey(tester, 'skill_pitch');
     await tapKey(tester, 'skill_free');
     await tapKey(tester, 'practice_now');
@@ -373,19 +370,13 @@ void main() {
     await store.load();
     await tester.pumpWidget(app(store));
     await settle(tester);
-    await tapKey(tester, 'tab_1');
-    expect(find.text('Egzersizler'), findsWidgets);
-    // SERBEST-01: areas are pages; the chord placeholder waits in the exam
-    // one as a muted "coming soon" line.
+    await tapKey(tester, 'tab_free');
+    // SERBEST-02: sections open in place; the chord placeholder waits under
+    // the voice as a muted "coming soon" line.
     expect(find.text('Ses aralığını ölç'), findsNothing);
     await tapKey(tester, 'cat_voice');
     expect(find.text('Ses aralığını ölç'), findsOneWidget);
-    await tester.tap(find.byTooltip('Geri').last);
-    await settle(tester);
-    await tapKey(tester, 'cat_exam');
     expect(find.text('Yakında'), findsOneWidget);
-    await tester.tap(find.byTooltip('Geri').last);
-    await settle(tester);
     await tapKey(tester, 'cat_ear');
     await tapKey(tester, 'koro_voices');
     expect(find.text('Kaç ses duyuyorsun?'), findsOneWidget);
@@ -399,23 +390,16 @@ void main() {
     await store.load();
     await tester.pumpWidget(app(store));
     await settle(tester);
-    await tapKey(tester, 'tab_1');
-    expect(find.byKey(const Key('free_hero')), findsOneWidget);
-    expect(find.byKey(const Key('lib_recent')), findsNothing);
-    await tapKey(tester, 'cat_ear');
+    await tapKey(tester, 'tab_free');
+    expect(find.byKey(const Key('free_resume')), findsOneWidget);
     expect(find.byKey(const Key('skill_pitch')), findsOneWidget);
-    // The lesson Today would open is named on its own path.
     expect(
-      find.textContaining(
-        '0 / ${trainerPaths[TrainerKind.pitch]!.lessonCount} ders · Sıradaki:',
-      ),
+      find.text('0/${trainerPaths[TrainerKind.pitch]!.lessonCount}'),
       findsOneWidget,
     );
     expect(find.byKey(const Key('koro_range')), findsNothing);
     expect(find.byKey(const Key('lib_mock_exam')), findsNothing);
     expect(find.byKey(const Key('lib_breath')), findsNothing);
-    await tester.tap(find.byTooltip('Geri').last);
-    await settle(tester);
 
     // The full list looks through every area by name.
     await tapKey(tester, 'lib_all');
@@ -426,7 +410,7 @@ void main() {
     expect(find.text('1 sonuç'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('lib_search')), 'zzz');
     await settle(tester);
-    expect(find.text('Egzersiz bulunamadı'), findsOneWidget);
+    expect(find.text('Çalışma bulunamadı'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('lib_search')), 'yanlış');
     await settle(tester);
     await tapKey(tester, 'koro_wrong_note');
@@ -435,8 +419,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.byTooltip('Geri').last);
     await settle(tester);
-    // What was opened last waits on the first page.
-    expect(find.byKey(const Key('recent_koro_wrong_note')), findsOneWidget);
+    expect(find.byKey(const Key('lib_categories')), findsOneWidget);
   });
 
   testWidgets('progress shows the range only as a draft and suggests '
@@ -448,7 +431,7 @@ void main() {
     }
     await tester.pumpWidget(app(store));
     await settle(tester);
-    await tapKey(tester, 'tab_2');
+    await tapKey(tester, 'tab_progress');
     await tester.scrollUntilVisible(
       find.byKey(const Key('stats_range')),
       200,
@@ -472,7 +455,7 @@ void main() {
     }
     await tester.pumpWidget(app(store));
     await settle(tester);
-    await tapKey(tester, 'tab_2');
+    await tapKey(tester, 'tab_progress');
     await tester.scrollUntilVisible(
       find.byKey(const Key('stats_suggest')),
       200,
@@ -493,13 +476,13 @@ void main() {
     await store.load();
     await tester.pumpWidget(app(store));
     await settle(tester);
-    await tapKey(tester, 'tab_2');
+    await tapKey(tester, 'tab_progress');
     // A learner with no practice yet sees one invitation instead.
     expect(find.byKey(const Key('stats_empty')), findsOneWidget);
     expect(find.text('Pt'), findsNothing);
     store.recordAnswer(TrainerKind.chord, 'maj', true);
-    await tapKey(tester, 'tab_0');
-    await tapKey(tester, 'tab_2');
+    await tapKey(tester, 'tab_today');
+    await tapKey(tester, 'tab_progress');
     expect(find.textContaining('Çırak için 490 XP'), findsOneWidget);
     // Two-letter day names, as on the Bugün week bar.
     for (final day in ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz']) {

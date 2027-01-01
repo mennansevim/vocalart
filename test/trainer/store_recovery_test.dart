@@ -136,7 +136,7 @@ void main() {
       disk.healed = true;
       await tapKey(tester, 'store_recovery_retry');
       expect(find.byKey(const Key('store_recovery')), findsNothing);
-      expect(find.byKey(const Key('tab_0')), findsWidgets);
+      expect(find.byKey(const Key('tab_today')), findsWidgets);
       expect(store.xp, 480);
     });
 

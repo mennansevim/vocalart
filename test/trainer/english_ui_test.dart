@@ -124,13 +124,13 @@ void main() {
     store.notation = NoteNotation.solfege;
     expectEnglish(await wordingWithScroll(tester), 'Today');
     expect(find.text('Today'), findsWidgets);
-    for (final tab in ['tab_1', 'tab_2']) {
+    for (final tab in ['tab_levels', 'tab_free', 'tab_progress']) {
       await tapKey(tester, tab);
       expectEnglish(await wordingWithScroll(tester), tab);
     }
     // The choir mode (STRAT-03): its own page, in English too.
     expect(find.byKey(const Key('mode_choir')), findsNothing);
-    await tapKey(tester, 'tab_0');
+    await tapKey(tester, 'tab_today');
     // The switch lives in Settings (behind the profile button, at the top).
     // HOME-DECK-01: Today also holds a horizontal deck; scroll the page.
     tester

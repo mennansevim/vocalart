@@ -116,6 +116,8 @@
   "echoDay": "2026-12-17",
   "voiceDay": "2026-12-16",
   "warmUpDay": "2026-12-17",
+  "deferDay": "2026-12-17",
+  "deferred": ["breath"],
   "language": "en",
   "darkMode": true,
   "memoryModel": "hlr-lite-2",

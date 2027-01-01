@@ -101,7 +101,7 @@ void main() {
     expect(find.byType(LiveMascot), findsNothing);
   });
 
-  testWidgets('Settings switch is stored and the Today hero follows it', (
+  testWidgets('Settings switch is stored and the bird on Today follows it', (
     tester,
   ) async {
     final view = TestWidgetsFlutterBinding.ensureInitialized()
@@ -112,10 +112,22 @@ void main() {
     view.devicePixelRatio = 3;
     addTearDown(view.resetPhysicalSize);
     addTearDown(view.resetDevicePixelRatio);
-    final store = memoryStore({'onboardingDone': true, 'setupDone': true});
+    // The bird stands on the card of a finished day (BUGUN-SATIR-01).
+    final store = memoryStore({
+      'onboardingDone': true,
+      'setupDone': true,
+      'dailyMinutes': 3,
+      'answers': {
+        'goals': ['stage'],
+        'goal': 'stage',
+        'goalsDay': '2026-10-29',
+      },
+    });
     await store.load();
+    store.markBreathDone();
     await tester.pumpWidget(app(store));
     await settle(tester);
+    expect(find.text('Bugünlük tamam'), findsWidgets);
     expect(find.byType(LiveMascot), findsWidgets);
 
     await tester.tap(find.byKey(const Key('open_settings')));

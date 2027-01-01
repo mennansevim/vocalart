@@ -45,6 +45,101 @@
 - Kontrol: `dart tool/quality_check.dart` geçti: biçim ve analiz temiz, 3969 test geçti, 17 atlandı. Kâğıdın yeri dört ekran ve yazı boyunda test ediliyor.
 - Sınır: ekranlar test ortamında, örnek notalarla çizildi; telefon ve gerçek ses denenmedi.
 
+## 2027-01-01 — SERBEST-02 Serbest ve konu sayfası
+
+- Kullanıcı "Serbest'e başla" dedi: "Açılan satırlar" tasarımının üçüncü ve son dilimi. Onaylı çizim: `design-exports/kullanim-mimarisi-2026-12-31/`
+  (`Acilan-4-Serbest`, `Acilan-5-Nota`, ana klasörde, depoya eklenmedi).
+- Serbest (`koro_hub.dart`): önce kalınan ders, sonra dört bölüm (Dinle, Ritim, Ses, Sınav); tek seferde biri açık, açılışta Dinle. Oynat işareti çalışmayı
+  başlatır, ok bir sayfa açar. Arama sağ üstteki düğmede (`lib_all`).
+- "Kaldığın yer" yalnız en az bir dersi bitmiş konuda yazılır; son çalışılan konunun sıradaki dersidir. Hiç ders bitmemişse "Buradan başla", konu bitmişse başka
+  konudan "Yeni konu", hepsi bitmişse kart yok. Kurulumda seçilen konu tek başına "kaldığın yer" sayılmaz.
+- Konu sayfası (`skill_screen.dart`, beş konu): basamaklar açılan bölüm, adları getirdikleri seslerden ("Do, Mi ve Sol"). Sıradaki ders açık kart. Biten ders ve ara
+  durak dokununca yerinde açılır; ara durak kartı, geçilince önceki derslerin de tamamlandığını söyler (kural zaten böyleydi, ekranda yazmıyordu). Sırası gelmeyen
+  ders açılmaz. Yıldızlar, "tekrar önerilir" ve iki günde doğrulandı işareti satırın sağında duruyor. Premium yalnız kilit açıkken yazılır (bugün kapalı).
+- Serbest'ten kalkanlar: üstteki oyun kartı (oyun Dinle'de), "Derse hemen başla" düğmeleri, "Son açtıkların", dört alan sayfası ve "Sınavda sorulanlar" sırası
+  (Ezgi tekrarı Ses'te, Alkışla ritim Ritim'de). Son ölçülen ses aralığı satırda görünmüyor, arama listesinde yazıyor. Konu sayfasından kalkanlar: üst özet kartı ve kıvrılan yol. `free_recent` artık yazılmıyor.
+- Çizimden farklar: Sınav'da "Sınav tarihin" satırı (tarih seçimi kaybolmasın diye); konu sayfasında "İstatistik" satırı ve ders yıldızları; konu sayfasında profil
+  düğmesi yok (açılan öbür sayfalardaki gibi); ileriki basamaklarda kilit yerine numara, çünkü ara durakları denenebilir; tekrar kartları yalnız kart varsa,
+  Dinle'nin sonunda görünür; Ritim diktesi kil rengi değil mavi, çünkü uygulamada ritim ailesinden.
+- Karışık tekrar dersinin açıklaması artık ne yapılacağını söylüyor ("Do ve Mi yan yana; hangisi, onu bul."); ders içindeki ilk sayfada da bu yazı çıkar.
+- Ortak parçalar: bölüm başlığı ve rozet `opening_rows.dart`'a taşındı, Seviyeler de onu kullanıyor. `ExamCard`, `AreaTile` ve kıvrılan yolun kodu silindi.
+- Testler: yeni `topic_page_test.dart`; `free_practice_test.dart` yeniden yazıldı; 320 genişlik, 2,0 metin, koyu ve İngilizcede bütün bölümler ve bütün
+  basamaklar taşmadan açılıyor. Eski düzeni bekleyen testler uyarlandı.
+- Kontrol: `dart tool/quality_check.dart` temiz (biçim, analiz; 4021 test geçti, 17 atlandı).
+- Sınır: gerçek telefon, VoiceOver, Android ve kullanıcı denemesi yapılmadı. Simülatörde Serbest ve Nota, ortada kalınmış bir ilerlemeyle, açık ve koyu
+  görünümde görüldü; ilk gün, İngilizce ve büyük yazı test ortamında çizilen ekranlardan. `integration_test` uyarlandı ama çalıştırılmadı.
+
+## 2027-01-01 — TEST-HIZ-01 testler paket hâlinde
+
+- Kullanıcı testlerin neden uzun sürdüğünü sorup hızlandırılmasını istedi. Ölçülen sebep: 393 test dosyasının her biri ayrı derlenip ayrı süreçte
+  açılıyordu. 16 küçük dosyada testler 7 sn, açılışları toplam 36 sn sürdü. Makine doluyken (üç simülatör, başka oturumun testleri) ağır dosyalar üç dört
+  kat uzuyordu: jüri sınavı ekranı tek başına 31 sn, dolu makinede 117 sn.
+- `tool/test_bundles.dart`: `quality_check` dosyaları `.dart_tool/test_bundles` altında üretilen 7 pakette çalıştırır (4 ekranlı, 3 ekransız). Aynı pakette
+  dosyalar sırayla koşar; her dosyadan önce `test/support/fresh_app_state.dart` ortak durumu (dil, nota adı, tema, resim önbelleği, test kancaları) sıfırlar.
+  Gerçek yazı tipi yükleyen dosyalar paketin sonundadır, çünkü yüklenen yazı tipi süreç bitene kadar kalır.
+- Yalnız çalışanlar: `jury_exam_screen`, `jury_crowd`, `answer_layout` (uzun), `mascot_clip` (önceki dosyanın bitmeyen resmini bekliyor), `welcome_sign_in`
+  (bir testi gerçek yazı tipi yükler), süreç veya ağ kullanan dosyalar.
+- Hiçbir test çıkarılmadı, kısaltılmadı; yeniden deneme yok. Her dosyanın tam bir kez çalıştığını `test/tool/test_bundles_test.dart` denetler (8 yeni test).
+- `--isolated` eski yöntemdir. Sınır: pakette unutulmuş bir ortak durum bir testi düşürebilir ya da yanlışlıkla geçirebilir; kuşkuda `--isolated` çalıştırılır.
+- `choir_lab.dart`: geçici klasörü silerken uygulamanın aynı anda sildiği bir dosya testi düşürebiliyordu; silme artık yeniden deniyor.
+- Denenip bırakılan: Flutter'ın `--experimental-faster-testing` modu. Her şeyi tek çekirdekte iç içe çalıştırıyor, gerçek saatle ölçen bir testi düşürdü.
+- Açık: `sing_note_station_screen_test` ("the dots follow the round") deneme koşularından birinde düştü (noktaların yeri 48 piksel kaydı), sonra 80 kez
+  üst üste ve iki tam koşuda geçti. Sebebi bulunamadı.
+- Sonuç: aynı makinede art arda, biçim ve analiz dahil: eski yöntem 5 dk 4 sn, yeni yöntem 2 dk 17 sn; ikisinde de 4014 test geçti, 17 atlandı.
+
+## 2027-01-01 — SEKME-DORT-01 dört sekme ve Seviyeler
+
+- Kullanıcı "Dört sekmeye geç" dedi: "Açılan satırlar" tasarımının ikinci dilimi. Onaylı çizim: `design-exports/kullanim-mimarisi-2026-12-31/`
+  (`Acilan-3-Seviyeler`, ana klasörde, depoya eklenmedi). Serbest'in yeni sayfası onaylanmadı, içeriği aynı kaldı; Gelişim'in içeriği de.
+- Alt çubuk: Bugün, Seviyeler, Serbest, Gelişim (`tab_today`, `tab_levels`, `tab_free`, `tab_progress`). Ortadaki oynat düğmesi, Egzersizler sekmesi ve içindeki
+  Program/Serbest düğmesi kalktı. Profil sekmesi yok; yuvarlak profil düğmesi dört sekmede aynı yerde. Korodan dönünce açılmış olan sekme gelir.
+- Seviyeler (`levels_screen.dart`, `level_facts.dart`): tek seferde bir bölüm açık. Geçilen seviyeler tek satırda, açılınca yıldızlarıyla; bir seviyeye dokununca
+  çalışmaları kendi sayfasında yinelenebilir. Bulunulan seviyede çalışmalar satır satır, sıradaki açık. Kilitli seviye yalnız adını ve hedefini gösterir.
+- İki imleç ayrı tutulur: merdiven (`programmeCursor`, tarihsiz) hangi seviyede olunduğunu, günün imleci (`packageCursor`) bugün sırada ne olduğunu söyler. Tekrar,
+  pekiştirme ve aralıklı tekrar günlerinde günün çalışması önceki seviyedendir; ayrı kartta, seviyenin üstünde durur. Kontrol kilidi yalnız `levelCheckOpen`'dan
+  okunur (K9 değişmedi). "Bu konuyu biliyorum" bağlantısı yerine açık Kontrol satırı var.
+- Söz: çalışma "bitti" yalnız iki ayrı günde temiz, seviye "geçildi" yalnız kontrolüyle. Atlanmış seviye geçilmiş sayılmaz ("Önceki 3 seviye, 1 tanesini geçtin").
+- Ortak parçalar: Bugün'ün açılan satırları `opening_rows.dart`'a, sayfa çerçevesi `soft_page.dart`'a, dört sekmenin başlığı `TabHeader`'a alındı. Eski
+  seviye haritası, kart destesi ve onlara ait kod silindi.
+- Bakarken düzeltilen: kaydırınca yazılar artık saatin altına girmiyor (dört sekmede ve açılan sayfalarda); ekran okuyucuda sayfa başlığı profil düğmesiyle, gün
+  çubuğu bütün sayfayla, kilitli Kontrol çevresiyle birleşiyordu; büyük yazıda başlıklar bölünüyordu; koyu görünümde dolu yıldız sönüktü.
+- Geçilmiş kontrol yeniden yapılabildiği için: sonuç, bir üst seviyeyi yeniden "açıldı" diye duyurmuyor; bu kez geçilmezse "daha önce geçtin, bu sonuç onu
+  değiştirmez" yazıyor. Kayıt zaten böyleydi: ilk geçiş günü, yıldızlar ve pekiştirme günü değişmiyor (testi eklendi).
+- Kurulumda "Koro sekmesi" diyen iki söz "bölüm" oldu; koro ayrı bir sekme değil.
+- Çizimden farklar: "İlk 6 seviye bitti" yerine "İlk 6 seviyeyi geçtin"; tekrar kartı, programı bırakmış öğrencinin kartı ve program sonu çizimde yoktu.
+- Testler: `levels_screen_test.dart` (11 durum × 5 ekran: 402 ve 320 genişlik, metin 1,0/1,3/2,0, açık ve koyu, Türkçe ve İngilizce; iki imleç, kilit, atlanan
+  seviye, sekme açıkken geçilen seviye, programsız ve bitmiş program, ekran okuyucu metni, dört sekmede başlığın yeri). Eski sekme adlarını kullanan testler
+  uyarlandı; İngilizce, erişilebilirlik ve ekran sığma testlerine Seviyeler eklendi.
+- Kontrol: `dart tool/quality_check.dart` temiz (biçim, analiz; 4006 test geçti, 17 atlandı).
+- Sınır: gerçek telefon, VoiceOver, Android ve kullanıcı denemesi yapılmadı. Simülatörde yalnız ilk gün durumu, koyu görünümde görüldü; öbür durumlar test
+  ortamında çizilen ekranlardan. `integration_test` ve `SITE_SHOTS` isteyen site resimleri uyarlandı ama çalıştırılmadı.
+
+## 2027-01-01 — BUGUN-SATIR-01 Bugün'de açılan satırlar
+
+- Kullanıcı üç Sıra tasarımından "Açılan satırlar"ı seçti ve "Bugün'den başla" dedi. Yalnız Bugün ekranı değişti; sekmeler ve ortadaki oynat düğmesi aynı.
+  Onaylı çizim: `design-exports/kullanim-mimarisi-2026-12-31/` (ana klasörde, depoya eklenmedi).
+- Ekran: `today_rows.dart`. Bir satır açık; dokunmak açar, dersi "Başla" başlatır. Yapılanlar yeşil satırda toplanır, gün bitince listesi açık gelir. Son satır
+  plana götürür: yarın biliniyorsa plan Yarın sekmesinde, bilinmiyorsa Bugün sekmesinde (günün süresi orada) açılır. Üstteki takvim düğmesi kalktı.
+- "Neden bugün" ve yapılanların durumu `today_facts.dart`'ta, yalnız öğrencinin kaydından okunur; neden bilinmiyorsa satır yok. "Dün temiz yaptın" yalnız gerçekten
+  dünse yazılır. "Yeni:" öneki ilk turdan sonra addan düşer.
+- Söz kuralı: "yapıldı" o gün çalınan tur, "bitti" yalnız iki ayrı günde temiz. Temiz olmayan tur "Yapıldı, temiz olmadı" diye görünür. Kupalı kuş yalnız o gün
+  temiz bir tur ya da geçilen kontrol varsa çıkar.
+- "Sona bırak": `TrainerStore.deferStep`; o gün sürer, uygulama kapansa da kalır, ertesi gün silinir. Yalnız sırayı değiştirir, hiçbir şeyi yapılmış saymaz.
+  Arkasında yapılacak zorunlu çalışma yoksa ve isteğe bağlı çalışmada görünmez. Yürüyüş ve ortadaki düğme yeni sırayı izler. Kayda iki alan eklendi
+  (`deferDay`, `deferred`); eski kayıtlar onlarsız açılır.
+- Satır açılınca üstteki kart kapandığı için satır yukarı kayıyor, büyük yazıda adı ekranın 493 pt üstünde kalıyordu. Artık sayfa açılan kartı gösterecek kadar
+  kayar; ekrandan uzun kartta önce adı görünür. Hareketi azalt açıkken de geçerli.
+- Kuş, onaylı çizimdeki gibi açık kartta değil gün bitince görünür (resmi olmayan çalışmalarda açık kartta da).
+- Çizimden farklar: yeşil satır "bitti" yerine "yapıldı" der; yarının çalışması bugünkü tur çalınmadan yazılmaz; aralıklı tekrar günü tekrar ve yeni çalışma tek
+  satırdadır; "Serbest çalış" bugünkü Egzersizler sekmesini açar.
+- Testler: eski deste testleri yeni ekrana uyarlandı, `today_rows_test.dart` eklendi (sona bırakma, neden, yapıldı/bitti, tek açık satır, 320×640'ta metin
+  1,0/1,35/2,0, açık ve koyu, açılan satırın ekranda kalması). Ekran gezintisi testi geçti. iPhone 17 Pro simülatöründe satır açma, sona bırakma, plan ve derse
+  giriş denendi; ondan sonraki kaydırma düzeltmesi ve birkaç söz değişikliği simülatörde görülmedi (diskte yeni derlemeye yer yoktu), yalnız testte.
+- Kontrol: biçim ve analiz temiz. Son hâliyle tam test: 3989 geçti, 17 atlandı, 1 düştü (`works_screens_test` "a MIDI uploaded with an assignment stays with
+  the work"; koro, bu değişikliğin dışında, yük altında zaman aşımı daha önce de yazıldı). Bir önceki tam koşumda geçmişti; tek başına 5 koşuda 5 kez geçti.
+- Sınır: gerçek telefon, VoiceOver, Android ve kullanıcı denemesi yapılmadı. `integration_test` ve `SITE_SHOTS` isteyen site resimleri çalıştırılmadı.
+  Sayfa kaydırılınca satırlar saatin altından geçiyor; bu eskiden de böyleydi (SEKME-DORT-01'de düzeltildi).
+
 ## 2026-12-31 · 1.0.80 (80) TestFlight'a yüklendi
 
 - Kullanıcı sınav geçmişinin 1.0.80 olarak yüklenmesini istedi. Kaynak: `deneme-bugun-ustte` `5731973` (`sinav-gecmis` `6a715aa` birleştirildi) + yalnız sürüm

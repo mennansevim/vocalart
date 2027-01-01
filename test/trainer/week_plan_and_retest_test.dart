@@ -66,7 +66,7 @@ void main() {
     await store.load();
     await tester.pumpWidget(app(store));
     await settle(tester);
-    // ENVATO-ADAPT-01: one way into the plan, the calendar button.
+    // One way into the plan: the row under today's exercises.
     expect(find.byKey(const Key('week_plan_link')), findsNothing);
     await tapKey(tester, 'today_details');
     await tester.scrollUntilVisible(

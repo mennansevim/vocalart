@@ -13,6 +13,7 @@ import 'package:resonia/trainer/audio/trainer_audio.dart';
 import 'package:resonia/trainer/home/home_shell.dart';
 import 'package:resonia/trainer/home/mode_fade.dart';
 import 'package:resonia/trainer/home/shell_nav_bar.dart';
+import 'package:resonia/trainer/learn/levels_screen.dart';
 import 'package:resonia/trainer/state/trainer_store.dart';
 import 'package:resonia/trainer/ui/kit.dart';
 
@@ -106,10 +107,10 @@ void main() {
     t.openMode('choir');
     await tester.pumpAndSettle();
     expect(key('choir_tab_home'), findsOneWidget);
-    expect(key('tab_0'), findsNothing);
+    expect(key('tab_today'), findsNothing);
     await tester.tap(key('mode_voice'));
     await tester.pumpAndSettle();
-    expect(key('tab_0'), findsOneWidget);
+    expect(key('tab_today'), findsOneWidget);
     expect(identical(today(tester), before), isTrue);
     expect(today(tester).pixels, 160);
   });
@@ -120,13 +121,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
     // Leaving: still voice training, half faded, deaf to taps.
-    expect(key('tab_0'), findsOneWidget);
+    expect(key('tab_today'), findsOneWidget);
     expect(key('choir_tab_home'), findsNothing);
     expect(shown(tester), inExclusiveRange(0, 1));
-    await tester.tap(key('tab_1'), warnIfMissed: false);
+    await tester.tap(key('tab_levels'), warnIfMissed: false);
     await tester.pump(const Duration(milliseconds: 70));
     await tester.pump(const Duration(milliseconds: 16));
-    expect(key('tab_0'), findsNothing);
+    expect(key('tab_today'), findsNothing);
     expect(key('choir_tab_home'), findsOneWidget);
     expect(shown(tester), lessThan(.6));
     // The whole change is short.
@@ -154,7 +155,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 60));
     t.openMode('voice');
     await tester.pumpAndSettle();
-    expect(key('tab_0'), findsOneWidget);
+    expect(key('tab_today'), findsOneWidget);
     expect(key('choir_tab_home'), findsNothing);
     expect(shown(tester), 1);
   });
@@ -173,12 +174,16 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(t.appMode, 'voice');
-    expect(key('tab_0'), findsOneWidget);
+    expect(key('tab_today'), findsOneWidget);
   });
 
-  testWidgets('from Profile and back lands on Today', (tester) async {
+  testWidgets('from Profile and back lands on the tab it was opened from', (
+    tester,
+  ) async {
     final t = await open(tester);
-    await tester.tap(key('tab_3'));
+    await tester.tap(key('tab_levels'));
+    await tester.pumpAndSettle();
+    await tester.tap(key('open_settings').hitTestable());
     await tester.pumpAndSettle();
     await tester.ensureVisible(key('mode_choir'));
     await tester.tap(key('mode_choir'));
@@ -186,7 +191,7 @@ void main() {
     expect(t.appMode, 'choir');
     await tester.tap(key('mode_voice'));
     await tester.pumpAndSettle();
-    expect(find.byType(PlayTab).hitTestable(), findsOneWidget);
+    expect(find.byType(LevelsScreen).hitTestable(), findsOneWidget);
   });
 
   testWidgets('without a choir Today is silent and the door has a way out', (
@@ -202,7 +207,7 @@ void main() {
     await tester.tap(key('mode_voice'));
     await tester.pumpAndSettle();
     expect(t.appMode, 'voice');
-    expect(key('tab_0'), findsOneWidget);
+    expect(key('tab_today'), findsOneWidget);
   });
 
   testWidgets('every choir tab can go back, and none is cut above the bar', (

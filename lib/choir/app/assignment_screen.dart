@@ -673,7 +673,7 @@ class FeedbackView extends StatelessWidget {
       MaterialPageRoute<void>(
         builder: (_) => area == 'breath'
             ? const BreathScreen(totalSeconds: 120, stepLabel: '')
-            : const KoroHub(freePractice: true),
+            : const KoroHub(),
       ),
     );
   }

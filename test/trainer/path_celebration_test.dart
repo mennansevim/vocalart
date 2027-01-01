@@ -294,16 +294,6 @@ void main() {
     });
   });
 
-  test('the path winds and repeats every eight nodes', () {
-    expect(pathX(0), 0);
-    expect(pathX(2), greaterThan(0));
-    expect(pathX(6), lessThan(0));
-    expect(pathX(9), pathX(1));
-    for (var i = 0; i < 16; i++) {
-      expect(pathX(i).abs(), lessThanOrEqualTo(0.62));
-    }
-  });
-
   testWidgets('skill path: every node is reachable by its title and state', (
     tester,
   ) async {
@@ -327,24 +317,16 @@ void main() {
       ),
       findsOneWidget,
     );
+    // The next lesson is a card with its own button.
     expect(
-      find.bySemanticsLabel('${_path.nodes[1].title}, sıradaki ders'),
+      find.bySemanticsLabel('Devam et: ${_path.nodes[1].name}'),
       findsOneWidget,
     );
-    // Figma 11: the current lesson says so on its row.
-    expect(find.text('Şimdi başla'), findsOneWidget);
     // A locked lesson does not open.
     final locked = _path.nodes.indexed
         .where((e) => !e.$2.isGate && e.$1 > 2)
         .first
         .$2;
-    await tester.scrollUntilVisible(
-      find.byKey(ValueKey(locked.id)),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    // Fully into view: the pinned free-practice button sits under the
-    // list's bottom edge.
     await tester.ensureVisible(find.byKey(ValueKey(locked.id)));
     await settle(tester);
     await tester.tap(find.byKey(ValueKey(locked.id)), warnIfMissed: false);

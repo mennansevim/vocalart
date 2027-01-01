@@ -171,7 +171,7 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
     final store = await pumpHome(tester);
-    await tester.tap(find.byKey(const Key('tab_2')));
+    await tester.tap(find.byKey(const Key('tab_progress')));
     await settle(tester);
     expect(find.textContaining('0 XP'), findsWidgets);
 

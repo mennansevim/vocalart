@@ -135,6 +135,7 @@ abstract final class Ic {
   static const IconData square = TablerIcons.player_stop;
   static const IconData squareCheck = TablerIcons.square_check;
   static const IconData stairs = TablerIcons.stairs;
+  static const IconData stairsUp = TablerIcons.stairs_up;
   static const IconData star = TablerIcons.star;
   static const IconData starFilled = TablerIcons.star_filled;
   static const IconData sun = TablerIcons.sun;

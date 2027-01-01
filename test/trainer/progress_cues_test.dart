@@ -155,20 +155,15 @@ void main() {
         ),
       );
       await settle(tester, 1200);
-      expect(find.byKey(const Key('path_here')), findsOneWidget);
+      final stageSize = trainerPaths[TrainerKind.pitch]!.stageNodes(1).length;
       expect(
-        find.text(started ? 'Buradasın' : 'Hadi başlayalım'),
+        find.text('Basamak 1, ${started ? 1 : 0}/$stageSize bitti'),
         findsOneWidget,
       );
-      expect(
-        find.text(started ? 'Hadi başlayalım' : 'Buradasın'),
-        findsNothing,
-      );
-      final line = tester.widget<Text>(
-        find.byKey(const Key('skill_stage_line')),
-      );
-      final stageSize = trainerPaths[TrainerKind.pitch]!.stageNodes(1).length;
-      expect(line.data, 'Basamak 1 · ${started ? 1 : 0} / $stageSize ders');
+      // The next lesson is the one open card.
+      expect(find.byKey(const Key('skill_next')), findsOneWidget);
+      expect(find.text('Devam et'), started ? findsOneWidget : findsNothing);
+      expect(find.text('Başla'), started ? findsNothing : findsOneWidget);
     });
   }
 }

@@ -41,7 +41,17 @@ class ChoirLab {
     return ChoirLab._(tmp, server, work, id);
   }
 
-  Future<void> close() => tmp.delete(recursive: true);
+  /// The code under test may still be removing a file of its own in here; the
+  /// recursive delete then fails on the name that is gone.
+  Future<void> close() async {
+    for (var left = 5; await tmp.exists(); left--) {
+      try {
+        await tmp.delete(recursive: true);
+      } on PathNotFoundException {
+        if (left == 0) rethrow;
+      }
+    }
+  }
 
   Future<ChoirStore> phone(
     String user, {

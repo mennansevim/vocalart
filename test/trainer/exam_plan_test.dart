@@ -174,9 +174,9 @@ void main() {
       return store;
     }
 
-    /// "Sınava hazırlan", where the exam's date is set.
+    /// The exam section of free practice, where the exam's date is set.
     Future<void> openExamArea(WidgetTester tester) async {
-      await tapKey(tester, 'tab_1');
+      await tapKey(tester, 'tab_free');
       await tapKey(tester, 'cat_exam');
     }
 
@@ -238,7 +238,7 @@ void main() {
       expect(find.byKey(const Key('exam_plan_edit')), findsNothing);
       expect(find.byKey(const Key('today_begin')), findsOneWidget);
       await openExamArea(tester);
-      expect(find.text('Sınav tarihini seç'), findsOneWidget);
+      expect(find.text('Sınav tarihin'), findsOneWidget);
       expect(find.byKey(const Key('exam_days_left')), findsNothing);
       await tapKey(tester, 'exam_plan_edit');
       expect(find.byKey(const Key('exam_date_pick')), findsOneWidget);
@@ -310,7 +310,7 @@ void main() {
         tester.element(find.byKey(const Key('area_exam'))),
       ).popUntil((r) => r.isFirst);
       await settle(tester);
-      await tapKey(tester, 'tab_0');
+      await tapKey(tester, 'tab_today');
       await reveal(tester, find.byKey(const Key('exam_focus_title')));
       expect(
         tester.widget<Text>(find.byKey(const Key('exam_focus_title'))).data,

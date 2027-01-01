@@ -62,25 +62,22 @@ void main() {
     await tester.pumpWidget(app(store));
     await settle(tester);
 
-    expect(find.textContaining('3 adım, yaklaşık'), findsOneWidget);
+    expect(find.textContaining('3 çalışma, yaklaşık'), findsOneWidget);
     final path = trainerPaths[TrainerKind.pitch]!;
     final lesson = store.nextNode(TrainerKind.pitch)!;
     expect(lesson.kind, NodeKind.intro);
     // The lesson is named by its path and title, not just "Ders".
-    final deck = find.byKey(const Key('daily_plan'));
-    final order = find.byKey(const Key('today_order'));
+    final rows = find.byKey(const Key('daily_plan'));
     final name = '${TrainerKind.pitch.shortTitle}: ${lesson.title}';
-    for (final place in [deck, order]) {
-      expect(
-        find.descendant(of: place, matching: find.text(name)),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: place, matching: find.text('Ses aralığı testi')),
-        findsOneWidget,
-      );
-    }
-    // The open step is the deck's front card, with the start button.
+    expect(
+      find.descendant(of: rows, matching: find.text(name)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: rows, matching: find.text('Ses aralığı testi')),
+      findsOneWidget,
+    );
+    // The next step is the open card, with the only start button.
     expect(
       find.descendant(
         of: find.byKey(const Key('route_breath')),
@@ -88,12 +85,8 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(
-      find.byWidgetPredicate(
-        (w) => w is Semantics && w.properties.label == '3 adımdan 0 tamamlandı',
-      ),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('today_begin')), findsOneWidget);
+    expect(find.byKey(const Key('today_done')), findsNothing);
     expect(path.introSlides, isNotEmpty);
   });
 
@@ -127,16 +120,23 @@ void main() {
     expect(store.sessionToday, isFalse);
     expect(store.voicedToday, isFalse);
     expect(store.xp, 0);
-    expect(find.text('Çalışmaya başla'), findsOneWidget);
+    expect(find.text('3 çalışma, yaklaşık 10 dk'), findsOneWidget);
   });
 
-  testWidgets('tapping a step starts the walk there', (tester) async {
+  testWidgets('tapping a row opens it; its button starts the walk there', (
+    tester,
+  ) async {
     final store = memoryStore(_home());
     await store.load();
     await tester.pumpWidget(app(store));
     await settle(tester);
 
-    await tapKey(tester, 'route_lesson');
+    await tapKey(tester, 'today_row_lesson');
+    // Opened in place: nothing started, and the first row closed.
+    expect(find.byType(LessonFlow), findsNothing);
+    expect(find.byKey(const Key('today_row_breath')), findsOneWidget);
+    expect(find.byKey(const Key('today_begin')), findsOneWidget);
+    await tapKey(tester, 'today_begin');
     expect(find.byType(LessonFlow), findsOneWidget);
     expect(find.textContaining('Adım 2/3'), findsOneWidget);
 
@@ -146,7 +146,7 @@ void main() {
     expect(find.byKey(const Key('daily_plan')), findsOneWidget);
   });
 
-  testWidgets('a finished breath ticks its row and the button continues', (
+  testWidgets('a finished breath folds away and the lesson opens', (
     tester,
   ) async {
     final store = memoryStore(_home());
@@ -155,13 +155,9 @@ void main() {
     await tester.pumpWidget(app(store));
     await settle(tester);
 
-    expect(
-      find.byWidgetPredicate(
-        (w) => w is Semantics && w.properties.label == '3 adımdan 1 tamamlandı',
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Derse başla'), findsOneWidget);
+    expect(find.text('3 çalışmadan 1 tanesi yapıldı'), findsOneWidget);
+    expect(find.text('1 çalışma yapıldı'), findsOneWidget);
+    expect(find.byKey(const Key('route_breath')), findsNothing);
     await tapKey(tester, 'today_begin');
     expect(find.byType(LessonFlow), findsOneWidget);
     expect(find.textContaining('Adım 2/3'), findsOneWidget);

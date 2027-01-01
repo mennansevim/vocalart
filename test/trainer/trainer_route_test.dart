@@ -74,8 +74,10 @@ void main() {
     expect(find.byKey(const Key('route_lesson')), findsOneWidget);
     expect(find.byKey(const Key('route_breath')), findsNothing);
     expect(find.byKey(const Key('route_voice')), findsNothing);
-    expect(find.text('Derse başla'), findsOneWidget);
-    expect(find.text('1 adım, yaklaşık 3 dk'), findsOneWidget);
+    expect(find.text('Başla'), findsOneWidget);
+    // One exercise: nothing to leave for last.
+    expect(find.byKey(const Key('today_defer')), findsNothing);
+    expect(find.text('1 çalışma, yaklaşık 3 dk'), findsOneWidget);
   });
 
   testWidgets('a longer day is Nefes → lesson → Ses', (tester) async {
@@ -86,7 +88,8 @@ void main() {
     expect(find.byKey(const Key('route_breath')), findsOneWidget);
     expect(find.byKey(const Key('route_lesson')), findsOneWidget);
     expect(find.byKey(const Key('route_voice')), findsOneWidget);
-    expect(find.text('Çalışmaya başla'), findsOneWidget);
+    expect(find.text('Başla'), findsOneWidget);
+    expect(find.byKey(const Key('today_defer')), findsOneWidget);
   });
 
   testWidgets('finishing a skipped warm-up continues today without credit', (

@@ -260,10 +260,11 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    // On its card and in the day's order.
-    expect(find.text('Tekrar kartları'), findsNWidgets(2));
+    expect(find.text('Tekrar kartları'), findsOneWidget);
     expect(find.text('2 kart · ~1 dk · karışık'), findsOneWidget);
-    await tapKey(tester, 'route_review');
+    await tapKey(tester, 'today_row_review');
+    expect(find.text('Bu kartların tekrar günü geldi.'), findsOneWidget);
+    await tapKey(tester, 'today_begin');
     expect(find.text('Tekrar kartları'), findsOneWidget);
     expect(find.text('1/2'), findsOneWidget);
   });

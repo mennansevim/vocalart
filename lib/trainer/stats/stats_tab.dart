@@ -13,7 +13,6 @@ import '../koro/range_test.dart';
 import '../learn/skill_screen.dart';
 import '../state/trainer_store.dart';
 import '../settings/premium_sheet.dart';
-import '../settings/settings_tab.dart';
 import '../ranking/ranking_screen.dart';
 import '../koro/kept_takes_view.dart';
 import '../ui/kit.dart';
@@ -22,13 +21,15 @@ import 'skill_radar.dart';
 import '../ui/range_dial.dart';
 import '../../domain/lang.dart';
 import '../ui/mascot_catalog.dart';
+import '../ui/soft_page.dart';
 
 /// Progress tab: a choir-themed level from local XP, then the learner's own
 /// evidence (no unlock gate, no leaderboard: there is no account server).
 class StatsTab extends StatelessWidget {
   const StatsTab({super.key, this.onStart});
 
-  /// Empty state button: sends the learner to the Exercises tab.
+  /// Empty state button: sends the learner to Today, where the first lesson
+  /// waits.
   final VoidCallback? onStart;
 
   /// Nothing practised or measured yet: one invitation instead of a screen
@@ -43,121 +44,101 @@ class StatsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = TrainerScope.of(context).store;
     final empty = _isEmpty(store);
-    return SafeArea(
-      bottom: false,
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          _Header(tr('Gelişim', 'Progress'), '', const ProfileButton()),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (empty) ...[
-                  _EmptyProgress(onStart: onStart),
-                  const SizedBox(height: 24),
-                ] else ...[
-                  // 0. PROGRESS-RADAR: the vocal muscles, weakest named.
-                  SkillRadarCard(
-                    axes: store.skillAxisSummary,
-                    onAxisTap: (axis) => switch (axis) {
-                      SkillAxis.ear => () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const EarTrendScreen(),
-                        ),
-                      ),
-                      SkillAxis.voice => () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const RangeTestScreen(),
-                        ),
-                      ),
-                      _ => null,
-                    },
-                  ),
-                  // The same axes as a list: value, source and status.
-                  _AxisSources(store: store),
-                  const SizedBox(height: 16),
-                  // 1. What to do next, and why.
-                  if (_suggestion(store) case final k?) ...[
-                    SectionHead(
-                      title: tr('Sana önerilen', 'Suggested for you'),
-                    ),
-                    _SuggestionCard(store: store, kind: k),
-                    const SizedBox(height: 24),
-                  ],
-                  // Nothing to compare yet: the ring card above already says
-                  // how many answers are missing.
-                  if (store.progressInsight.hasEvidence) ...[
-                    ProgressCoachCard(store: store),
-                    const SizedBox(height: 24),
-                  ],
-                  // 2. The week, once: bars, then the days behind them.
-                  _WeekCard(store: store),
-                  const SizedBox(height: 24),
-                  // 3. The lesson paths and the range.
-                  _SkillMap(store: store),
-                  const SizedBox(height: 24),
-                ],
-                // P3: two kept takes, by ear. Shown once a take is kept.
-                const TwoTakesCard(),
-                // 4. Effort: level and badges.
-                SectionHead(title: tr('Seviye', 'Level')),
-                _LevelCard(store: store),
-                const SizedBox(height: 16),
-                BadgeShelf(store: store),
-                const SizedBox(height: 24),
-                // 5. Others: rankings, the weekly league and friends.
-                AppCard(
-                  key: const Key('stats_rankings'),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const RankingScreen(),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Ic.trophy, color: TC.primary, size: 26),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              tr(
-                                'Sıralama ve arkadaşlar',
-                                'Rankings and friends',
-                              ),
-                              style: TT.title,
-                            ),
-                            Text(
-                              tr(
-                                'Haftalık lig, en iyi sonuçların, '
-                                    'arkadaş kodu',
-                                'Weekly league, your bests, friend code',
-                              ),
-                              style: TT.small,
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(Ic.chevronRight, size: 18, color: TC.muted),
-                    ],
-                  ),
+    return SoftPage(
+      title: tr('Gelişim', 'Progress'),
+      asTab: true,
+      children: [
+        if (empty) ...[
+          _EmptyProgress(onStart: onStart),
+          const SizedBox(height: 24),
+        ] else ...[
+          // 0. PROGRESS-RADAR: the vocal muscles, weakest named.
+          SkillRadarCard(
+            axes: store.skillAxisSummary,
+            onAxisTap: (axis) => switch (axis) {
+              SkillAxis.ear => () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const EarTrendScreen()),
+              ),
+              SkillAxis.voice => () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const RangeTestScreen(),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  tr(
-                    'Çalışmaların bu cihazda saklanır.',
-                    'Your practice is saved on this device.',
-                  ),
-                  style: TT.small,
-                ),
-              ],
-            ),
+              ),
+              _ => null,
+            },
           ),
+          // The same axes as a list: value, source and status.
+          _AxisSources(store: store),
+          const SizedBox(height: 16),
+          // 1. What to do next, and why.
+          if (_suggestion(store) case final k?) ...[
+            SectionHead(title: tr('Sana önerilen', 'Suggested for you')),
+            _SuggestionCard(store: store, kind: k),
+            const SizedBox(height: 24),
+          ],
+          // Nothing to compare yet: the ring card above already says
+          // how many answers are missing.
+          if (store.progressInsight.hasEvidence) ...[
+            ProgressCoachCard(store: store),
+            const SizedBox(height: 24),
+          ],
+          // 2. The week, once: bars, then the days behind them.
+          _WeekCard(store: store),
+          const SizedBox(height: 24),
+          // 3. The lesson paths and the range.
+          _SkillMap(store: store),
+          const SizedBox(height: 24),
         ],
-      ),
+        // P3: two kept takes, by ear. Shown once a take is kept.
+        const TwoTakesCard(),
+        // 4. Effort: level and badges.
+        SectionHead(title: tr('Seviye', 'Level')),
+        _LevelCard(store: store),
+        const SizedBox(height: 16),
+        BadgeShelf(store: store),
+        const SizedBox(height: 24),
+        // 5. Others: rankings, the weekly league and friends.
+        AppCard(
+          key: const Key('stats_rankings'),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const RankingScreen()),
+          ),
+          child: Row(
+            children: [
+              Icon(Ic.trophy, color: TC.primary, size: 26),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr('Sıralama ve arkadaşlar', 'Rankings and friends'),
+                      style: TT.title,
+                    ),
+                    Text(
+                      tr(
+                        'Haftalık lig, en iyi sonuçların, '
+                            'arkadaş kodu',
+                        'Weekly league, your bests, friend code',
+                      ),
+                      style: TT.small,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Ic.chevronRight, size: 18, color: TC.muted),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          tr(
+            'Çalışmaların bu cihazda saklanır.',
+            'Your practice is saved on this device.',
+          ),
+          style: TT.small,
+        ),
+      ],
     );
   }
 }
@@ -237,7 +218,9 @@ class _EmptyProgress extends StatelessWidget {
             key: const Key('stats_empty_start'),
             onPressed: onStart,
             style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-            child: Text(tr('Egzersizlere git', 'Go to exercises')),
+            child: Text(
+              tr('Bugünün çalışmasına git', 'Go to today’s exercise'),
+            ),
           ),
         ],
       ],
@@ -666,48 +649,37 @@ class _SuggestionCard extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header(this.title, this.subtitle, this.trailing);
+  const _Header(this.title, this.subtitle);
   final String title;
   final String subtitle;
-  final Widget? trailing;
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // One line, shrunk to fit: at large text sizes a long title
-              // ("Egzersizler") must not break inside the word.
-              Semantics(
-                header: true,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(title, maxLines: 1, style: TT.h1),
-                ),
-              ),
-              if (subtitle.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(subtitle, style: TT.small),
-              ],
-            ],
+        // One line, shrunk to fit: at large text sizes a long title
+        // ("Egzersiz ayarları") must not break inside the word.
+        Semantics(
+          header: true,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(title, maxLines: 1, style: TT.h1),
           ),
         ),
-        if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+        if (subtitle.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(subtitle, style: TT.small),
+        ],
       ],
     ),
   );
 }
 
-/// Shared tab header: the tab's title, one muted line and an optional widget
-/// top right (the profile button on tabs).
-Widget tabHeader(String title, String subtitle, {Widget? trailing}) =>
-    _Header(title, subtitle, trailing);
+/// The head of a settings page: its title and one muted line.
+Widget tabHeader(String title, String subtitle) => _Header(title, subtitle);
 
 /// The last seven days: questions answered on each, today in blue, then the
 /// active days, the streak and what changed. Questions, not minutes:

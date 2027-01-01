@@ -238,7 +238,7 @@ void main() {
     await store.load();
     await tester.pumpWidget(app(store));
     await settle(tester);
-    await tapKey(tester, 'tab_2');
+    await tapKey(tester, 'tab_progress');
     expect(find.textContaining('Pratik seviyesi 4'), findsOneWidget);
     expect(find.byKey(const Key('level_scope')), findsOneWidget);
     expect(find.text('Beceriler'), findsNothing);

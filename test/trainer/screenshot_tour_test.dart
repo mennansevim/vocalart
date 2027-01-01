@@ -160,40 +160,36 @@ Future<void> _firstLesson(_Tour t) async {
   await t.popToRoot();
 }
 
-/// Today after the first lesson: the deck, the plan behind "details", the
+/// Today after the first lesson: the rows, the plan behind "details", the
 /// streak calendar.
 Future<void> _today(_Tour t) async {
-  await t.tap('tab_0');
+  await t.tap('tab_today');
   await t.toTop();
   await t.shot('today');
+  // Once tomorrow can be named, its row opens the plan on tomorrow.
   await t.tap('today_details');
-  await t.shot('today_plan');
-  // The plan's second tab: tomorrow's draft.
+  await t.shot('today_plan_tomorrow');
   await t.tapFinder(
     find.descendant(of: t.key('plan_tabs'), matching: find.byType(InkWell)),
-    'plan tab 2',
-    index: 1,
+    'plan tab 1',
+    index: 0,
   );
-  await t.shotOnce('today_plan_tomorrow');
+  await t.shotOnce('today_plan');
   await t.popToRoot();
   t.push(const StreakScreen());
   await t.shot('streak');
   await t.popToRoot();
 }
 
-/// Exercises: the programme, the programme map, a level's check.
+/// The levels, free practice, a level's check.
 Future<void> _exercises(_Tour t) async {
-  await t.tap('tab_1');
+  await t.tap('tab_levels');
   await t.toTop();
-  await t.shot('exercises');
-  await t.tap('side_free');
+  await t.shot('levels');
+  await t.tap('tab_free');
+  await t.toTop();
   await t.shot('exercises_free');
-  await t.toTop();
-  await t.tap('side_programme');
-  await t.tap('pkg_path');
-  await t.shot('exercises_programme');
-  await t.popToRoot();
-  // The level check's own page (locked on the path until two steps are
+  // The level check's own page (locked in the list until two steps are
   // clean on a second day).
   final first = programmeLevels.first;
   t.push(packageStepPage(packageOfLevel(first), first.check));
@@ -360,7 +356,7 @@ Future<void> _voiceAndRhythm(_Tour t) async {
 
 /// Progress before and after some answers, a skill's statistics.
 Future<void> _progress(_Tour t) async {
-  await t.tap('tab_2');
+  await t.tap('tab_progress');
   await t.toTop();
   await t.shot('progress_first_day');
   for (final (k, item, ok) in [
@@ -383,7 +379,7 @@ Future<void> _progress(_Tour t) async {
 
 /// Profile: the settings list, its pickers and membership.
 Future<void> _profile(_Tour t) async {
-  await t.tap('tab_3');
+  await t.tap('open_settings');
   await t.toTop();
   await t.shot('profile');
   for (final k in [
@@ -413,7 +409,7 @@ Future<void> _catalogue(_Tour t) async {
       'package': TrainerStore.noPackage,
     }),
   );
-  await t.tap('tab_1');
+  await t.tap('tab_free');
   await t.toTop();
   await t.shot('catalogue');
   for (final area in ['ear', 'rhythm', 'voice', 'exam']) {

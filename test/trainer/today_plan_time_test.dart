@@ -24,11 +24,11 @@ void main() {
     await settle(tester);
 
     final total = _text(tester, 'today_plan_total');
-    final next = _text(tester, 'today_next_step');
-    expect(total, '3 adım, yaklaşık 10 dk');
-    expect(next, 'Nefesle başla · 2 dk');
+    final tag = _text(tester, 'today_tag');
+    expect(total, '3 çalışma, yaklaşık 10 dk');
+    expect(_text(tester, 'today_title'), 'Nefes');
     // Neither borrows the other's number.
-    expect(next, isNot(contains('10')));
+    expect(tag, '2 dk');
     expect(total, isNot(contains('2 dk')));
 
     // The button opens the step the line names.
@@ -44,10 +44,8 @@ void main() {
     await tester.pumpWidget(app(store));
     await settle(tester);
 
-    expect(_text(tester, 'today_plan_total'), '1/3 adım tamam');
-    final next = _text(tester, 'today_next_step');
-    expect(next, 'Sırada: Ders · 2 adım kaldı');
-    expect(next, isNot(contains('dk')));
+    expect(_text(tester, 'today_plan_total'), '3 çalışmadan 1 tanesi yapıldı');
+    expect(_text(tester, 'today_tag'), 'Ders');
     await tapKey(tester, 'today_begin');
     expect(find.byType(LessonFlow), findsOneWidget);
   });
@@ -59,8 +57,8 @@ void main() {
     await store.load();
     await tester.pumpWidget(app(store));
     await settle(tester);
-    expect(_text(tester, 'today_plan_total'), '1 adım, yaklaşık 3 dk');
-    expect(_text(tester, 'today_next_step'), 'Dersle başla');
+    expect(_text(tester, 'today_plan_total'), '1 çalışma, yaklaşık 3 dk');
+    expect(_text(tester, 'today_tag'), 'Ders');
   });
 
   testWidgets('a finished day says so and offers no step', (tester) async {
@@ -74,12 +72,10 @@ void main() {
     await settle(tester);
 
     expect(_text(tester, 'today_title'), 'Bugünlük tamam');
-    expect(_text(tester, 'today_plan_total'), '3/3 adım tamam');
-    final next = _text(tester, 'today_next_step');
-    expect(next, '3 adımın hepsi bitti');
-    expect(next, isNot(contains('dk')));
+    expect(_text(tester, 'today_plan_total'), 'Bugünlük tamam');
+    expect(_text(tester, 'today_done_line'), '3 çalışmanın hepsini yaptın.');
     expect(find.byKey(const Key('today_begin')), findsNothing);
-    expect(find.byKey(const Key('today_plan')), findsOneWidget);
+    expect(find.byKey(const Key('today_details')), findsOneWidget);
   });
 
   testWidgets('large text keeps both times whole', (tester) async {
@@ -93,9 +89,9 @@ void main() {
     await tester.pumpWidget(app(store));
     await settle(tester);
 
-    expect(_text(tester, 'today_plan_total'), '3 adım, yaklaşık 10 dk');
-    expect(_text(tester, 'today_next_step'), 'Nefesle başla · 2 dk');
-    final line = tester.widget<Text>(find.byKey(const Key('today_next_step')));
+    expect(_text(tester, 'today_plan_total'), '3 çalışma, yaklaşık 10 dk');
+    expect(_text(tester, 'today_tag'), '2 dk');
+    final line = tester.widget<Text>(find.byKey(const Key('today_tag')));
     // Wraps, never cut with an ellipsis.
     expect(line.maxLines, isNull);
     expect(line.overflow, isNot(TextOverflow.ellipsis));
@@ -108,13 +104,15 @@ void main() {
     await store.load();
     await tester.pumpWidget(app(store));
     await settle(tester);
-    expect(_text(tester, 'today_plan_total'), '3 steps, about 10 min');
-    expect(_text(tester, 'today_next_step'), 'Start with breath · 2 min');
+    expect(_text(tester, 'today_plan_total'), '3 exercises, about 10 min');
+    expect(_text(tester, 'today_tag'), '2 min');
+    expect(find.text('Leave for last'), findsOneWidget);
 
     store.markBreathDone();
     await tester.pumpWidget(app(store));
     await settle(tester);
-    expect(_text(tester, 'today_plan_total'), '1 of 3 steps done');
-    expect(_text(tester, 'today_next_step'), 'Up next: Lesson · 2 steps left');
+    expect(_text(tester, 'today_plan_total'), '1 of 3 exercises done');
+    expect(_text(tester, 'today_tag'), 'Lesson');
+    expect(find.text('1 exercise done'), findsOneWidget);
   });
 }

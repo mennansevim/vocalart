@@ -102,16 +102,15 @@ void main() {
     await settle(tester, 1000);
 
     expect(find.byKey(const Key('daily_plan')), findsOneWidget);
-    await tapKey(tester, 'tab_1');
-    await tapKey(tester, 'side_free');
+    await tapKey(tester, 'tab_free');
     expect(find.byKey(const Key('lib_categories')), findsOneWidget);
-    await tapKey(tester, 'tab_2');
+    await tapKey(tester, 'tab_progress');
     // Settings sits behind the profile button on each tab (DESIGN-09).
     await tapKey(tester, 'open_settings');
     expect(find.byKey(const Key('settings_part')), findsOneWidget);
     await tester.tap(find.byTooltip('Geri').last);
     await settle(tester);
-    await tapKey(tester, 'tab_0');
+    await tapKey(tester, 'tab_today');
 
     final doc = await storedDoc();
     expect(doc?['onboardingDone'], isTrue);
@@ -166,8 +165,7 @@ void main() {
     await seedStore(_returning);
     await launch(tester);
     // The skills live on the Exercises tab since DESIGN-09.
-    await tapKey(tester, 'tab_1');
-    await tapKey(tester, 'cat_ear');
+    await tapKey(tester, 'tab_free');
     await tapKey(tester, 'skill_pitch');
     await tapKey(tester, 'skill_free');
     await tapKey(tester, 'practice_now', settleMs: 1500);
@@ -199,13 +197,11 @@ void main() {
   ) async {
     await seedStore(_returning);
     await launch(tester);
-    await tapKey(tester, 'tab_1');
+    await tapKey(tester, 'tab_free');
     await tapKey(tester, 'cat_voice');
     await tapKey(tester, 'koro_range');
     // Intro only: starting would ask for the microphone.
     expect(find.byKey(const Key('range_title')), findsOneWidget);
-    await tester.tap(find.byTooltip('Geri').last);
-    await settle(tester);
     await tester.tap(find.byTooltip('Geri').last);
     await settle(tester);
     await tapKey(tester, 'cat_ear');

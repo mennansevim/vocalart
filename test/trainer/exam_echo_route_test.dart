@@ -321,7 +321,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('taslak ölçüm · mikrofon isteğe bağlı'), findsOneWidget);
+      expect(find.text('Taslak ölçüm · mikrofon isteğe bağlı'), findsOneWidget);
       expect(find.byKey(const Key('route_voice')), findsNothing);
       // The note about missing content moved to the profile.
       expect(find.byKey(const Key('route_pending')), findsNothing);
@@ -357,15 +357,22 @@ void main() {
       tester,
     ) async {
       await pump(tester);
-      await tapKey(tester, 'route_echo');
+      await tapKey(tester, 'today_row_echo');
+      await tapKey(tester, 'today_begin');
       expect(find.text('Bu çalışma yalnız cihazda açılır.'), findsOneWidget);
     });
 
-    testWidgets('done today reads "Bugün yapıldı", not "ölçüldü"', (
-      tester,
-    ) async {
+    testWidgets('done today reads "yapıldı", not "ölçüldü"', (tester) async {
       await pump(tester, extra: {'echoLast': 'clap', 'echoDay': '2026-10-29'});
-      expect(find.text('Bugün yapıldı'), findsOneWidget);
+      expect(find.text('1 çalışma yapıldı'), findsOneWidget);
+      await tapKey(tester, 'today_done');
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('today_done_list')),
+          matching: find.text('Tekrar alıştırması · alkışla ritim'),
+        ),
+        findsOneWidget,
+      );
       expect(find.textContaining('ölçüldü'), findsNothing);
     });
 
@@ -384,7 +391,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.text('draft measurement · microphone optional'),
+        find.text('Draft measurement · microphone optional'),
         findsOneWidget,
       );
     });

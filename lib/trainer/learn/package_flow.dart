@@ -24,7 +24,6 @@ import '../domain/learning_package.dart';
 import '../domain/step_review.dart';
 import '../domain/music.dart' show Scales;
 import '../domain/trainers.dart' show degreeLabel;
-import '../koro/exercise_tab_parts.dart' show ExerciseRow;
 import '../koro/koro_hub.dart';
 import '../koro/melody_echo.dart';
 import '../koro/range_test.dart';
@@ -36,9 +35,8 @@ import '../ui/kit.dart';
 import '../ui/maestro_hat.dart';
 import '../ui/mascot_catalog.dart';
 import '../ui/result_stage.dart';
-import '../ranking/daily_challenge_view.dart';
 import 'dictation_pages.dart';
-import 'level_path.dart';
+import 'levels_screen.dart';
 import 'listen_choice_screen.dart';
 import 'listen_stage.dart';
 import 'listen_result.dart';
@@ -647,7 +645,8 @@ StageTone taskTone(PackageTask t) => switch (t.kind) {
 /// thirds on the question is a distance (lanterns).
 bool _wholeOrHalf(StepSizeLevel level) => level.steps.length == 2;
 
-IconData _skillIcon(PackageSkill s) => switch (s) {
+/// The icon of a skill the programme trains.
+IconData skillIcon(PackageSkill s) => switch (s) {
   PackageSkill.beat => Ic.hand,
   PackageSkill.interval => Ic.arrowUpDown,
   PackageSkill.direction => Ic.trendingUp,
@@ -775,11 +774,31 @@ class PackageCheckFlow extends StatefulWidget {
   State<PackageCheckFlow> createState() => _PackageCheckFlowState();
 }
 
+/// What a passed check says comes next. "Opened" only when this pass moved
+/// the ladder: the level right below the current one, passed for the first
+/// time. Passing a level [again] opens nothing.
+String afterCheckLine(
+  PackageLevel passed,
+  PackageLevel current, {
+  required bool again,
+}) => !again && current.number == passed.number + 1
+    ? tr(
+        'Seviye ${current.number} açıldı: ${current.title}.',
+        'Level ${current.number} is open: ${current.title}.',
+      )
+    : tr(
+        'Sıradaki: Seviye ${current.number} · ${current.title}.',
+        'Next: Level ${current.number} · ${current.title}.',
+      );
+
 enum _CheckStage { intro, running, aborted, verdict }
 
 class _PackageCheckFlowState extends State<PackageCheckFlow> {
   _CheckStage _stage = _CheckStage.intro;
   CheckMark? _mark;
+
+  /// This check had been passed before the round just finished.
+  bool _again = false;
 
   Future<void> _run() async {
     final store = TrainerScope.read(context).store;
@@ -816,11 +835,15 @@ class _PackageCheckFlowState extends State<PackageCheckFlow> {
         return;
       }
     }
+    final again = store
+        .ledgerOf(widget.package.id)
+        .checkPassed(widget.check.id);
     final mark = store.recordPackageCheck(widget.package, widget.check, [
       for (final e in entries) e!,
     ]);
     setState(() {
       _mark = mark;
+      _again = again;
       _stage = mark == null ? _CheckStage.aborted : _CheckStage.verdict;
     });
   }
@@ -877,10 +900,7 @@ class _PackageCheckFlowState extends State<PackageCheckFlow> {
           AppCard(
             child: Row(
               children: [
-                TintIcon(
-                  _skillIcon(part.task.skill),
-                  tone: taskTone(part.task),
-                ),
+                TintIcon(skillIcon(part.task.skill), tone: taskTone(part.task)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -980,10 +1000,18 @@ class _PackageCheckFlowState extends State<PackageCheckFlow> {
       today: firm ? dayKey(store.now) : null,
     );
     final parts = widget.check.parts;
-    final review = cursor.review;
+    // A passed level's own cursor stands further on: its review is another
+    // level's.
+    final review = _again ? null : cursor.review;
     final (next, nextKey) = !mark.passed
         ? (
-            review == null
+            _again
+                ? tr(
+                    'Bu seviyeyi daha önce geçtin, bu sonuç onu değiştirmez.',
+                    'You passed this level before; this result does not '
+                        'change that.',
+                  )
+                : review == null
                 ? null
                 : tr(
                     'Önerilen tekrar: ${review.title}. Sonra kontrolü '
@@ -1004,17 +1032,7 @@ class _PackageCheckFlowState extends State<PackageCheckFlow> {
         : ladder.finished
         ? (comingLevelParagraph, const Key('check_coming'))
         : (
-            // "Opened" only when this pass moved the ladder: the level right
-            // below the current one. Re-passing an older level opens nothing.
-            ladder.level.number == level.number + 1
-                ? tr(
-                    'Seviye ${ladder.level.number} açıldı: ${ladder.level.title}.',
-                    'Level ${ladder.level.number} is open: ${ladder.level.title}.',
-                  )
-                : tr(
-                    'Sıradaki: Seviye ${ladder.level.number} · ${ladder.level.title}.',
-                    'Next: Level ${ladder.level.number} · ${ladder.level.title}.',
-                  ),
+            afterCheckLine(level, ladder.level, again: _again),
             const Key('check_unlocked'),
           );
     return (
@@ -1106,294 +1124,6 @@ class _PackageCheckFlowState extends State<PackageCheckFlow> {
   }
 }
 
-/// The whole ladder: every step of the open levels (done ones ticked, the
-/// next one marked), each locked level in one line, the level still being
-/// made, "I know this" and a way back to earlier levels for review.
-class PackageLevelsScreen extends StatelessWidget {
-  const PackageLevelsScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final store = TrainerScope.of(context).store;
-    final cursor = programmeCursor(store.ledgerOf);
-    bool closed(PackageLevel l) =>
-        levelStateOf(cursor, l, store.ledgerOf) == LevelState.locked;
-    final open = [
-      for (final l in programmeLevels)
-        if (!closed(l)) l,
-    ];
-    final locked = programmeLevels.where(closed).toList();
-    return Scaffold(
-      backgroundColor: TC.canvas,
-      body: SafeArea(
-        child: Column(
-          children: [
-            TopBar(title: tr('Seviyeler', 'Levels')),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-                children: [
-                  for (final level in open)
-                    ..._level(context, level, store, cursor),
-                  // The rule once, then the names: it was repeated on
-                  // every locked line.
-                  if (locked.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    SectionHead(
-                      title: tr('Sıradaki seviyeler', 'Levels ahead'),
-                      count: '${locked.length}',
-                    ),
-                    Text(lockedLevelsRule, style: TT.small),
-                    const SizedBox(height: 6),
-                    for (final level in locked)
-                      _lockedLine(
-                        tr(
-                          'Seviye ${level.number} · ${level.title}',
-                          'Level ${level.number} · ${level.title}',
-                        ),
-                        Key('pkg_locked_${level.number}'),
-                      ),
-                  ],
-                  _lockedLine(comingLevelLine, const Key('pkg_coming')),
-                  const SizedBox(height: 24),
-                  if (store.packageChoice != null ||
-                      store.activePackage != null)
-                    Center(
-                      child: TextLink(
-                        tr('Programı bırak', 'Leave the programme'),
-                        onTap: () => _leave(context, store),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _lockedLine(String text, Key key) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: Row(
-      children: [
-        Icon(Ic.lock, size: 16, color: TC.muted),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(text, key: key, style: TT.small),
-        ),
-      ],
-    ),
-  );
-
-  Future<void> _leave(BuildContext context, TrainerStore store) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (d) => AlertDialog(
-        title: Text(tr('Programı bırak?', 'Leave the programme?')),
-        content: Text(
-          tr(
-            'İlerlemen silinmez; Egzersizler\'den yeniden başlatabilirsin.',
-            'Your progress is kept; you can restart it from Exercises.',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(d, false),
-            child: Text(tr('Vazgeç', 'Cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(d, true),
-            child: Text(tr('Bırak', 'Leave')),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !context.mounted) return;
-    store.choosePackage(null);
-    Navigator.of(context).pop();
-  }
-
-  List<Widget> _level(
-    BuildContext context,
-    PackageLevel level,
-    TrainerStore store,
-    PackageCursor cursor,
-  ) {
-    final package = packageOfLevel(level);
-    final ledger = store.ledgerOf(package.id);
-    final state = levelStateOf(cursor, level, store.ledgerOf);
-    final current = state == LevelState.current;
-    final passed = ledger.checkPassed(level.check.id);
-    final checkOpen = levelCheckOpen(level, ledger);
-    return [
-      const SizedBox(height: 8),
-      Row(
-        children: [
-          Tag(
-            levelStateWord(state),
-            color: state == LevelState.passed ? TC.green : TC.primary,
-          ),
-          if (passed) ...[
-            const SizedBox(width: 10),
-            LevelStars(
-              key: Key('pkg_stars_${level.number}'),
-              stars: levelStars(level, ledger, store.stepReviews),
-            ),
-          ],
-        ],
-      ),
-      const SizedBox(height: 6),
-      Semantics(
-        header: true,
-        child: Text(
-          tr(
-            'Seviye ${level.number} · ${level.title}',
-            'Level ${level.number} · ${level.title}',
-          ),
-          style: TT.h2,
-        ),
-      ),
-      const SizedBox(height: 4),
-      Text(level.goal, style: TT.small),
-      const SizedBox(height: 10),
-      RowGroup(
-        children: [
-          for (final s in level.steps)
-            GroupRow(
-              key: Key('pkg_step_${s.id}'),
-              title: s.title,
-              subtitle: s.isCheck
-                  ? (ledger.checkPassed(s.id)
-                        ? tr('Geçildi', 'Passed')
-                        : !checkOpen
-                        ? checkClosedLine()
-                        : s.subtitle)
-                  : !ledger.passed(s.id) && ledger.practiced(s.id)
-                  ? tr(
-                      'Denendi · geçmek için ölçütü bir turda karşıla',
-                      'Tried · meet the criterion in one round to pass',
-                    )
-                  // Two-day rule: learned on one day, finished on a second.
-                  : ledger.mastered(s.id)
-                  ? tr(
-                      'Bitti · iki ayrı günde temiz',
-                      'Done · clean on two days',
-                    )
-                  : ledger.passed(s.id)
-                  ? tr(
-                      'Öğrenildi · başka bir gün tekrar yap, bitsin',
-                      'Learned · do it again another day to finish',
-                    )
-                  : s.subtitle,
-              dim: s.isCheck ? ledger.checkPassed(s.id) : ledger.mastered(s.id),
-              leading: Icon(
-                (s.isCheck ? ledger.checkPassed(s.id) : ledger.passed(s.id))
-                    ? Ic.circleCheck
-                    : s.isCheck
-                    ? Ic.flag
-                    // The unscored singing step is never "passed": a mic,
-                    // not an empty circle waiting for a tick.
-                    : s.task?.kind == PackageTaskKind.sing
-                    ? Ic.micVocal
-                    : Ic.circle,
-                color: cursor.step == s ? TC.primary : TC.muted,
-                semanticLabel:
-                    (s.isCheck ? ledger.checkPassed(s.id) : ledger.passed(s.id))
-                    ? tr('Geçildi', 'Passed')
-                    : cursor.step == s
-                    ? tr('Sıradaki', 'Next')
-                    : null,
-              ),
-              trailing: s.isCheck && !checkOpen
-                  ? Icon(Ic.lock, color: TC.muted)
-                  : Icon(Ic.chevronRight, size: 18, color: TC.muted),
-              onTap: s.isCheck && !checkOpen
-                  ? null
-                  : () => openPackageStep(context, package, s),
-            ),
-        ],
-      ),
-      if (current && !passed && checkOpen && cursor.step?.isCheck != true) ...[
-        const SizedBox(height: 6),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextLink(
-            tr(
-              'Bu konuyu biliyorum · kontrole geç',
-              'I know this · go to the check',
-            ),
-            key: Key('pkg_know_${level.number}'),
-            onTap: () => openPackageStep(context, package, level.check),
-          ),
-        ),
-      ],
-      const SizedBox(height: 12),
-    ];
-  }
-}
-
-/// A closed level check (K9), in the levels list.
-String checkClosedLine() => tr(
-  'En az iki çalışma ikinci bir günde de temiz olunca açılır.',
-  'Opens once at least two steps are clean on a second day too.',
-);
-
-/// The hero line while every step is learned but the check waits (K9).
-String checkWaitingLine() => tr(
-  'Kontrol, en az iki çalışma başka bir günde de temiz olunca açılır. '
-      'Bugün istersen bunu yeniden yap; yarın tekrarla.',
-  'The check opens once at least two steps are clean on another day too. '
-      'Repeat this today if you like; come back tomorrow.',
-);
-
-/// How every locked level opens, said once over their list.
-String get lockedLevelsRule => tr(
-  'Her seviye, bir öncekinin kontrolünü geçince açılır.',
-  'Each level opens once you pass the check of the one before it.',
-);
-
-/// The hero line for a spaced review ([PackageCursor.spaced]).
-String spacedLine(PackageCursor cursor, TrainerStore store) {
-  final step = cursor.step!;
-  final st = store.stepReviews.states[step.id];
-  final box = st == null
-      ? 1
-      : st.relearn
-      ? st.box
-      : (st.box + 1).clamp(0, spacedIntervals.length - 1);
-  final next = spacedIntervals[box];
-  final round = store.stepReviews.doneOn(dayKey(store.now)) + 1;
-  final head = cursor.programmeDone
-      ? tr(
-          'Günün tekrarı $round/$spacedPerDayAfterProgramme · ',
-          "Today's review $round/$spacedPerDayAfterProgramme · ",
-        )
-      : '';
-  return head +
-      (cursor.spaced == SpacedKind.weakest
-          ? tr(
-              'Bugün sırası gelen tekrar yok; en çok zorlandığın '
-                  'adımlardan biri.',
-              'No review is due today; one of the steps you found '
-                  'hardest.',
-            )
-          : cursor.programmeDone
-          ? tr(
-              'Bu adımı önce bitirdin. Temiz yaparsan bir sonraki '
-                  'tekrarı $next gün sonra.',
-              'You finished this step before. Clean, and its next '
-                  'review is in $next days.',
-            )
-          : tr(
-              'Aralıklı tekrar: bu adımı önce bitirdin. Temiz yaparsan '
-                  'bir sonraki tekrarı $next gün sonra; ardından yeni '
-                  'çalışma.',
-              'Spaced review: you finished this step before. Clean, and '
-                  'its next review is in $next days; then new work.',
-            ));
-}
-
 /// "Yıldızlar 23/51 · ..." with what each star means.
 String starsLine(({int earned, int total}) s) => tr(
   'Yıldızlar ${s.earned}/${s.total} · geçtin, pekiştirdin, '
@@ -1419,7 +1149,7 @@ class LevelStars extends StatelessWidget {
           Icon(
             i < stars ? Ic.starFilled : Ic.star,
             size: 16,
-            color: i < stars ? TC.sun : TC.muted,
+            color: i < stars ? TC.primary : TC.muted,
           ),
       ],
     ),
@@ -1499,644 +1229,18 @@ class PackageCompleteScreen extends StatelessWidget {
             key: const Key('pkg_complete_review'),
             label: tr('Önceki çalışmalara dön', 'Back to earlier steps'),
             onPressed: () => Navigator.of(context).pushReplacement(
-              MaterialPageRoute<void>(
-                builder: (_) => const PackageLevelsScreen(),
-              ),
+              MaterialPageRoute<void>(builder: (_) => const LevelsScreen()),
             ),
           ),
           const SizedBox(height: 4),
           TextLink(
             freePracticeTitle,
             onTap: () => Navigator.of(context).pushReplacement(
-              MaterialPageRoute<void>(
-                builder: (_) => const KoroHub(freePractice: true),
-              ),
+              MaterialPageRoute<void>(builder: (_) => const KoroHub()),
             ),
           ),
         ]),
       ],
     );
   }
-}
-
-/// The ladder on top of Exercises: where the learner is, the one next step
-/// and "Devam et"; under it the level's steps and free practice, and the
-/// next level in one line.
-class PackageHero extends StatelessWidget {
-  const PackageHero({super.key, required this.cursor});
-  final PackageCursor cursor;
-
-  @override
-  Widget build(BuildContext context) {
-    final package = cursor.package;
-    final step = cursor.step;
-    final level = cursor.level;
-    final store = TrainerScope.of(context).store;
-    final ledger = store.ledgerOf(package.id);
-    final started = ledger.practice.isNotEmpty || ledger.checks.isNotEmpty;
-    void openLevels() => Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => const PackageLevelsScreen()),
-    );
-    // Every level passed: today's review rounds, then the challenge.
-    final over = cursor.finished || cursor.programmeDone;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        HeroCard(
-          key: const Key('pkg_hero'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                cursor.finished
-                    ? tr(
-                        'Seviye ${level.number} geçildi',
-                        'Level ${level.number} passed',
-                      )
-                    : cursor.spaced != null
-                    ? tr(
-                        'Seviye ${level.number} · tekrar',
-                        'Level ${level.number} · review',
-                      )
-                    : tr(
-                        'Seviye ${level.number} · ${level.title}',
-                        'Level ${level.number} · ${level.title}',
-                      ),
-                style: TT.heroLabel,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                cursor.finished ? comingLevelTitle : step!.title,
-                key: const Key('pkg_hero_step'),
-                style: TT.title.copyWith(
-                  color: TC.onHero,
-                  fontSize: 20,
-                  height: 1.25,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                cursor.finished
-                    ? (programmeComplete
-                          ? tr(
-                              'Programı bitirdin; bugünkü tekrarların tamam. '
-                                  'Yarın yeni tekrarlar gelir; günün meydan '
-                                  'okuması her gün yeni.',
-                              'You finished the programme; today\'s reviews '
-                                  'are done. New ones come tomorrow, and a new '
-                                  'challenge every day.',
-                            )
-                          : tr(
-                              'Açık seviyelerin hepsini geçtin. O gelene '
-                                  'kadar istediğin çalışmayı tekrar et.',
-                              'You passed every open level. Until it '
-                                  'arrives, review any step you like.',
-                            ))
-                    : cursor.spaced != null
-                    ? spacedLine(cursor, store)
-                    : cursor.consolidation
-                    ? tr(
-                        'Bu seviyeyi geçeli $consolidationDays gün oldu. '
-                            'Kontrolün iki bölümünü yeniden yap; geçersen '
-                            'seviye pekişir.',
-                        'You passed this level $consolidationDays days ago. '
-                            'Do the two check parts again; a pass '
-                            'consolidates the level.',
-                      )
-                    : cursor.dueReview
-                    ? tr(
-                        'Bugünün tekrarı: bunu önceki bir gün öğrendin. '
-                            'Bugün de temiz yaparsan bitmiş sayılır.',
-                        "Today's review: you learned this on an earlier day. "
-                            'Do it cleanly today too and it counts as finished.',
-                      )
-                    : cursor.review != null
-                    ? tr(
-                        'Kontrolde zorlandığın konu için kısa bir tekrar; '
-                            'sonra kontrolü yeniden dene.',
-                        'A short review of what the check found hard; '
-                            'then try the check again.',
-                      )
-                    : cursor.checkWaiting
-                    ? checkWaitingLine()
-                    : step!.subtitle,
-                style: TextStyle(
-                  color: TC.heroMuted,
-                  fontSize: 13,
-                  height: 1.4,
-                ),
-              ),
-              if (over) ...[
-                const SizedBox(height: 6),
-                Text(
-                  starsLine(programmeStars(store.ledgerOf, store.stepReviews)),
-                  key: const Key('pkg_hero_stars'),
-                  style: TextStyle(color: TC.heroMuted, fontSize: 13),
-                ),
-              ],
-              const SizedBox(height: 14),
-              BigButton(
-                key: const Key('pkg_continue'),
-                label: cursor.finished
-                    ? tr('Seviyeleri gör', 'See the levels')
-                    // Nothing to continue yet; Today says the same.
-                    : started
-                    ? tr('Devam et', 'Continue')
-                    : tr('Başla', 'Start'),
-                icon: Ic.play,
-                onPressed: () => cursor.finished
-                    ? openLevels()
-                    : openPackageStep(context, package, step!),
-              ),
-              // After the last level something new still comes every day.
-              if (over) ...[
-                const SizedBox(height: 10),
-                BigButton(
-                  key: const Key('pkg_daily_challenge'),
-                  label: tr('Günün meydan okuması', "Today's challenge"),
-                  icon: Ic.zap,
-                  color: TC.sun,
-                  foreground: TC.onSun,
-                  onPressed: () => openDailyChallenge(context),
-                ),
-              ],
-              // K9: no way round the gate while the check is closed.
-              if (!cursor.finished &&
-                  cursor.checkOpen &&
-                  step?.isCheck != true &&
-                  !cursor.dueReview &&
-                  cursor.spaced == null)
-                Align(
-                  alignment: Alignment.center,
-                  child: TextButton(
-                    key: const Key('pkg_know'),
-                    style: TextButton.styleFrom(foregroundColor: TC.onHero),
-                    onPressed: () =>
-                        openPackageStep(context, package, level.check),
-                    child: Text(
-                      tr(
-                        'Bu konuyu biliyorum · kontrole geç',
-                        'I know this · go to the check',
-                      ),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14.5,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 22),
-        _LevelBrowser(cursor: cursor, onOpenLevels: openLevels),
-      ],
-    );
-  }
-}
-
-/// One confirmation before a tap rearranges Today and Exercises.
-Future<void> _confirmStart(
-  BuildContext context,
-  TrainerStore store,
-  LearningPackage p,
-) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (d) => AlertDialog(
-      title: Text(tr('${p.title} başlasın mı?', 'Start ${p.title}?')),
-      content: Text(
-        tr(
-          'Günlük dersin bu paketten gelir ve Egzersizler önce paketi '
-              'gösterir. Diğer derslerin Serbest çalışma\'da açık kalır; '
-              'paketi istediğin zaman bırakabilirsin.',
-          'Your daily lesson comes from this package and Exercises shows it '
-              'first. Your other lessons stay open in Free practice; you can '
-              'leave the package any time.',
-        ),
-      ),
-      actions: [
-        TextButton(
-          key: const Key('pkg_start_cancel'),
-          onPressed: () => Navigator.pop(d, false),
-          child: Text(tr('Vazgeç', 'Cancel')),
-        ),
-        TextButton(
-          key: const Key('pkg_start_confirm'),
-          onPressed: () => Navigator.pop(d, true),
-          child: Text(tr('Başlat', 'Start')),
-        ),
-      ],
-    ),
-  );
-  if (ok == true) store.choosePackage(p.id, everyDay: true);
-}
-
-/// For learners without a package (free practice): start Müziğe Başlangıç.
-class PackageStartCard extends StatelessWidget {
-  const PackageStartCard({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final store = TrainerScope.of(context).store;
-    final p = musicIntro;
-    final levels = programmeLevels;
-    final steps = levels.fold(0, (n, l) => n + l.steps.length);
-    return AppCard(
-      key: const Key('pkg_start_card'),
-      child: Row(
-        children: [
-          const TintIcon(Ic.flag),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(p.title, style: TT.title),
-                const SizedBox(height: 2),
-                Text(
-                  tr(
-                    '${levels.length} seviye · $steps kısa çalışma · ücretsiz',
-                    '${levels.length} levels · $steps short steps · free',
-                  ),
-                  style: TT.small,
-                ),
-              ],
-            ),
-          ),
-          TextLink(
-            tr('Başlat', 'Start'),
-            key: const Key('pkg_start'),
-            onTap: () => _confirmStart(context, store, p),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Every level side by side: swipe to see any of them, the current one
-/// first. Under the cards, the shown level's steps with how far each is.
-/// A locked level shows its steps, unplayable, so the road ahead is seen.
-class _LevelBrowser extends StatefulWidget {
-  const _LevelBrowser({required this.cursor, required this.onOpenLevels});
-  final PackageCursor cursor;
-  final VoidCallback onOpenLevels;
-
-  @override
-  State<_LevelBrowser> createState() => _LevelBrowserState();
-}
-
-class _LevelBrowserState extends State<_LevelBrowser> {
-  late int _page = max(
-    0,
-    programmeLevels.indexWhere((l) => l.id == widget.cursor.level.id),
-  );
-  late final _controller = PageController(
-    initialPage: _page,
-    viewportFraction: 0.9,
-  );
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  /// Screen-reader adjust: the pager follows and `onPageChanged` keeps
-  /// [_page] in step.
-  void _goTo(int page) => _controller.animateToPage(
-    page,
-    duration: const Duration(milliseconds: 250),
-    curve: Curves.easeOut,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final store = TrainerScope.of(context).store;
-    final levels = programmeLevels;
-    final ladder = programmeCursor(store.ledgerOf);
-    final states = [
-      for (final l in levels) levelStateOf(ladder, l, store.ledgerOf),
-    ];
-    final level = levels[_page];
-    final state = states[_page];
-    final package = packageOfLevel(level);
-    final ledger = store.ledgerOf(package.id);
-    final checkOpen = levelCheckOpen(level, ledger);
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
-    String levelValue(int i) => tr(
-      'Seviye ${levels[i].number}/${levels.length}: '
-          '${levelStateWord(states[i])}',
-      'Level ${levels[i].number}/${levels.length}: '
-          '${levelStateWord(states[i])}',
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(tr('Seviyeler', 'Levels'), style: TT.section),
-        const SizedBox(height: 10),
-        // One adjustable control, not all levels read as one long label
-        // (dogfood 2026-12-07): swipe up/down to move between levels; the
-        // shown card is its own button.
-        Semantics(
-          container: true,
-          label: tr('Seviyeler', 'Levels'),
-          value: levelValue(_page),
-          increasedValue: _page + 1 < levels.length
-              ? levelValue(_page + 1)
-              : null,
-          decreasedValue: _page > 0 ? levelValue(_page - 1) : null,
-          onIncrease: _page + 1 < levels.length ? () => _goTo(_page + 1) : null,
-          onDecrease: _page > 0 ? () => _goTo(_page - 1) : null,
-          child: SizedBox(
-            key: const Key('pkg_path'),
-            height: 174 * scale,
-            // The next card peeks in at the edge: there is more to swipe.
-            child: PageView.builder(
-              key: const Key('pkg_levels_pager'),
-              controller: _controller,
-              // The shown card keeps the page's left edge; the next one runs
-              // on to the edge of the screen.
-              padEnds: false,
-              clipBehavior: Clip.none,
-              itemCount: levels.length,
-              onPageChanged: (i) => setState(() => _page = i),
-              // Only the shown card is a target: the peeking neighbour is
-              // a swipe hint, too thin to tap (a11y audit, 48 pt).
-              itemBuilder: (context, i) => ExcludeSemantics(
-                excluding: i != _page,
-                child: IgnorePointer(
-                  ignoring: i != _page,
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 10),
-                    child: _LevelCard(
-                      level: levels[i],
-                      state: states[i],
-                      ledger: store.ledgerOf(packageOfLevel(levels[i]).id),
-                      stars: levelStars(
-                        levels[i],
-                        store.ledgerOf(packageOfLevel(levels[i]).id),
-                        store.stepReviews,
-                      ),
-                      onTap: widget.onOpenLevels,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        _Dots(count: levels.length, index: _page, states: states),
-        const SizedBox(height: 18),
-        Text(
-          tr(
-            'Seviye ${level.number} çalışmaları',
-            'Level ${level.number} steps',
-          ),
-          key: const Key('pkg_level_steps'),
-          style: TT.section,
-        ),
-        const SizedBox(height: 10),
-        for (final (i, s) in level.steps.indexed)
-          _stepRow(context, s, i, package, ledger, state, checkOpen),
-      ],
-    );
-  }
-
-  Widget _stepRow(
-    BuildContext context,
-    PackageStep s,
-    int i,
-    LearningPackage package,
-    PackageLedger ledger,
-    LevelState state,
-    bool checkOpen,
-  ) {
-    final locked = state == LevelState.locked || (s.isCheck && !checkOpen);
-    final pct = stepPercent(s, ledger);
-    final next = widget.cursor.step == s;
-    final (fill, ink) = pct == 100
-        ? (TC.greenSoft, TC.green)
-        : locked
-        ? (TC.line, TC.muted)
-        : familyTint(s.task == null ? StageTone.distance : taskTone(s.task!));
-    final sing = s.task?.kind == PackageTaskKind.sing;
-    final status = sing && state != LevelState.locked
-        ? tr('Söyleme · puansız, isteğe bağlı', 'Singing · unscored, optional')
-        : s.isCheck
-        ? (ledger.checkPassed(s.id)
-              ? tr('Geçildi', 'Passed')
-              : state == LevelState.locked
-              ? tr('Kilitli', 'Locked')
-              : !checkOpen
-              ? tr(
-                  'İki çalışma bitince açılır',
-                  'Opens once two steps are done',
-                )
-              : tr('Seviye kontrolü', 'Level check'))
-        : state == LevelState.locked
-        ? tr('Kilitli', 'Locked')
-        : pct == 100
-        ? tr('Bitti', 'Done')
-        : pct == 50
-        ? tr('Bir gün daha temiz yap', 'One more clean day')
-        : ledger.practiced(s.id)
-        ? tr('Denendi', 'Tried')
-        : next
-        ? tr('Sıradaki', 'Next')
-        // Not started: what the step asks, instead of "0%" on every row.
-        : s.subtitle;
-    return ExerciseRow(
-      key: Key('pkg_ex_${s.id}'),
-      icon: pct == 100
-          ? Ic.circleCheck
-          : locked
-          ? Ic.lock
-          : s.isCheck
-          ? Ic.flag
-          : sing
-          ? Ic.micVocal
-          : next
-          ? Ic.play
-          : s.task == null
-          ? Ic.music2
-          : _skillIcon(s.task!.skill),
-      fill: fill,
-      ink: ink,
-      title: s.title,
-      subtitle: pct == 0 || sing ? status : '$status · ${percent(pct / 100)}',
-      progress: pct == 0 || sing ? null : pct / 100,
-      face: next ? TC.primarySoft : null,
-      onTap: locked ? null : () => openPackageStep(context, package, s),
-      trailing: locked ? const SizedBox.shrink() : null,
-    );
-  }
-}
-
-/// One level as a card in the swipe row.
-class _LevelCard extends StatelessWidget {
-  const _LevelCard({
-    required this.level,
-    required this.state,
-    required this.ledger,
-    required this.stars,
-    required this.onTap,
-  });
-  final PackageLevel level;
-  final LevelState state;
-  final PackageLedger ledger;
-  final int stars;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final pct = state == LevelState.locked ? 0 : levelPercent(level, ledger);
-    final locked = state == LevelState.locked;
-    final current = state == LevelState.current;
-    final done = [...level.required].where((s) => ledger.mastered(s.id)).length;
-    // One button per card for screen readers (dogfood 2026-12-07).
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        child: _card(
-          context,
-          pct: pct,
-          locked: locked,
-          current: current,
-          done: done,
-        ),
-      ),
-    );
-  }
-
-  Widget _card(
-    BuildContext context, {
-    required int pct,
-    required bool locked,
-    required bool current,
-    required int done,
-  }) {
-    return Material(
-      key: Key('pkg_level_${level.number}'),
-      // Pale with an outline: the button above it is the screen's one blue
-      // block.
-      color: current ? TC.primarySoft : TC.card,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: current
-            ? BorderSide(color: TC.primary, width: 1.5)
-            : BorderSide.none,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      tr(
-                        'Seviye ${level.number} · ${levelStateWord(state)}',
-                        'Level ${level.number} · ${levelStateWord(state)}',
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TT.label.copyWith(
-                        color: current ? TC.primaryDeep : TC.muted,
-                      ),
-                    ),
-                  ),
-                  if (locked)
-                    Icon(Ic.lock, size: 18, color: TC.muted)
-                  else if (state == LevelState.passed)
-                    LevelStars(stars: stars),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                level.title,
-                style: TT.h2.copyWith(color: TC.ink),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                level.goal,
-                style: TT.small.copyWith(color: current ? TC.body : TC.muted),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const Spacer(),
-              Row(
-                children: [
-                  Expanded(
-                    child: ProgressBar(
-                      value: pct / 100,
-                      color: TC.primary,
-                      track: current
-                          ? TC.primary.withValues(alpha: 0.22)
-                          : TC.line,
-                      height: 6,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    percent(pct / 100),
-                    key: Key('pkg_level_pct_${level.number}'),
-                    style: TT.title.copyWith(color: TC.ink),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                tr(
-                  '$done/${level.required.length} çalışma bitti',
-                  '$done/${level.required.length} steps done',
-                ),
-                style: TT.small.copyWith(color: current ? TC.body : TC.muted),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Page dots under the level cards; the shown one is a pill.
-class _Dots extends StatelessWidget {
-  const _Dots({required this.count, required this.index, required this.states});
-  final int count;
-  final int index;
-  final List<LevelState> states;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var i = 0; i < count; i++)
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            margin: const EdgeInsets.symmetric(horizontal: 3),
-            width: i == index ? 18 : 6,
-            height: 6,
-            decoration: BoxDecoration(
-              color: i == index
-                  ? TC.primary
-                  : states[i] == LevelState.passed
-                  ? TC.green
-                  : TC.line,
-              borderRadius: BorderRadius.circular(3),
-            ),
-          ),
-      ],
-    ),
-  );
 }

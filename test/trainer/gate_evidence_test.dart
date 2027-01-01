@@ -12,7 +12,7 @@ import 'package:resonia/trainer/learn/skill_screen.dart';
 import 'package:resonia/trainer/quiz/quiz.dart';
 import 'package:resonia/trainer/state/trainer_store.dart';
 
-import 'trainer_app_test.dart' show app, memoryStore, settle;
+import 'trainer_app_test.dart' show app, memoryStore, settle, tapKey;
 
 Future<void> _toNextStep(WidgetTester tester) => tester.scrollUntilVisible(
   find.byKey(const Key('session_next')),
@@ -322,16 +322,12 @@ void main() {
       });
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      await tester.scrollUntilVisible(
-        find.byKey(Key('gate_consolidated_${gate.id}')),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
+      // The stage is finished, so it waits closed above the next one.
+      final stage = trainerPaths[gate.trainer]!.stageOf(gate.id);
+      await tapKey(tester, 'skill_stage_$stage');
+      expect(find.byKey(Key('gate_consolidated_${gate.id}')), findsOneWidget);
       expect(find.byTooltip('iki ayrı günde doğrulandı'), findsOneWidget);
-      // A 1.3 px overflow on this 320 px screen exists without the badge
-      // (checked with no attempts logged); the badge adds none (FittedBox).
-      final e = tester.takeException();
-      expect(e == null || '$e'.contains('1.3 pixels on the right'), isTrue);
+      expect(tester.takeException(), isNull);
     });
   });
 }

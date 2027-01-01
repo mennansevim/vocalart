@@ -13,53 +13,54 @@ void main() {
     await store.load();
     await tester.pumpWidget(app(store));
     await settle(tester);
-    await tapKey(tester, 'tab_1');
+    await tapKey(tester, 'tab_free');
     // No folded lab any more: every exercise is in its own area.
     expect(find.byKey(const Key('lib_lab_toggle')), findsNothing);
 
-    // SERBEST-01: four things to do, each on its own page; unfinished work
-    // sits under "Deneme aşamasında" with its tag.
+    // SERBEST-02: four sections that open in place, the first one open;
+    // unfinished work stands among the rest with its tag.
     for (final (area, items) in [
       ('ear', ['koro_wrong_note', 'koro_voices', 'koro_melodic_dictation']),
-      ('voice', ['lib_breath', 'koro_melody_echo', 'lib_warmup']),
+      (
+        'voice',
+        [
+          'lib_breath',
+          'koro_melody_echo',
+          'lib_warmup',
+          'koro_range',
+          'lib_soon_chords',
+        ],
+      ),
       (
         'exam',
         [
           'lib_mock_exam',
           'exam_plan_edit',
-          // What the exam asks, wherever the exercise lives.
+          'lib_phrase_lessons',
           'lib_exam_single',
-          'koro_melody_echo',
-          'koro_clap',
           'lib_exam_piece',
-          'lib_soon_chords',
         ],
       ),
       ('rhythm', ['koro_rhythm_echo', 'koro_clap', 'koro_rhythm_dictation']),
     ]) {
-      await tapKey(tester, 'cat_$area');
+      if (area != 'ear') await tapKey(tester, 'cat_$area');
       expect(find.byKey(Key('area_$area')), findsOneWidget);
       for (final item in items) {
         expect(find.byKey(Key(item)), findsOneWidget, reason: item);
       }
-      if (area == 'exam') {
+      if (area == 'voice') {
         // The chord placeholder is named, never opened (AGENTS.md).
         expect(find.text('Yakında'), findsOneWidget);
         await tester.ensureVisible(find.byKey(const Key('lib_soon_chords')));
         await tester.pump();
         await tester.tap(find.byKey(const Key('lib_soon_chords')));
         await settle(tester);
-        expect(find.byKey(const Key('area_exam')), findsOneWidget);
-      }
-      if (area != 'rhythm') {
-        // A long page may have scrolled its back button away.
-        Navigator.of(tester.element(find.byKey(Key('area_$area')))).pop();
-        await settle(tester);
+        expect(find.byKey(const Key('area_voice')), findsOneWidget);
       }
     }
-    // The rhythm page shows the rhythm work only, with an honest note.
+    // One section is open at a time; the honest note stands under them all.
     expect(find.byKey(const Key('koro_melody_echo')), findsNothing);
-    expect(find.text('Deneme aşamasında'), findsOneWidget);
+    expect(find.text('Taslak'), findsNWidgets(3));
     expect(find.byKey(const Key('lib_draft_note')), findsOneWidget);
     expect(find.textContaining('puan ya da sınav notu değildir'), findsOne);
   });
