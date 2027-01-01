@@ -14,6 +14,19 @@ paylaşamayan dosyalar yalnız çalışır (`aloneTestFiles`, `tool/test_bundles
 `--isolated` her dosyayı eskisi gibi kendi sürecinde çalıştırır: paketteki bir test
 düşüp tek başına geçiyorsa sebep paylaşılan durumdur.
 
+**2027-01-01 TEST-HIZ-02:** Girdileri son geçişinden beri değişmemiş test dosyası yeniden
+çalışmaz (`tool/test_cache.dart`). Girdi: dosyanın doğrudan ve dolaylı import ettiği kod, o
+kodda adı geçen asset ve repo dosyaları (adı çalışırken belli olanlarda bütün klasör),
+`pubspec.yaml` (sürüm satırı hariç), `pubspec.lock` ve Flutter sürümü. Hepsi içerikten
+hesaplanır, git geçmişinden değil; bu yüzden bir çalışma ağacında geçen, ötekinde ve
+birleşmeden sonra da geçerlidir. Geçenler `.git/vocalart-passed-checks` altında tutulur,
+commit'lenmez. Bir test düşse veya koşu durdurulsa da tamamı geçen dosyalar
+hatırlanır; düzeltmeden sonra yalnız kalanlar koşar. Biçim ve analiz de Dart kodu
+değişmediyse atlanır. Süreç başlatan veya ortam değişkeni okuyan testler her zaman koşar.
+Hesabın göremediği iki şey var: saat ve ara sıra düşen testler. Bu yüzden bir geçiş en çok
+7 gün sayılır ve `--all` (sürümden önce) hepsini koşar. Her şeyi baştan başlatmak için o
+klasörü silmek yeter.
+
 `--plan` yalnız komutları gösterir. Varsayılan bağımlılık fetch yapmaz; hazır
 SDK ve `.dart_tool/package_config.json` gerekir. Temiz checkout için açık
 `--fetch` seçeneği önce `flutter pub get --enforce-lockfile` çalıştırır; network

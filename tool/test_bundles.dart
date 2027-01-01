@@ -27,6 +27,9 @@ class TestPlan {
 const screenBundleCount = 4;
 const plainBundleCount = 3;
 
+/// A bundle is worth a process of its own from about this many files on.
+const filesPerBundle = 12;
+
 /// Generated and never committed; `.dart_tool` is ignored.
 const testBundleDir = '.dart_tool/test_bundles';
 
@@ -89,8 +92,9 @@ TestPlan planTests(Map<String, String> sources) {
 List<List<String>> _spread(
   List<String> files,
   Map<String, String> sources,
-  int count,
+  int most,
 ) {
+  final count = (files.length / filesPerBundle).ceil().clamp(1, most);
   files.sort((a, b) {
     final bySize = sources[b]!.length.compareTo(sources[a]!.length);
     return bySize != 0 ? bySize : a.compareTo(b);
@@ -148,10 +152,10 @@ Map<String, String> readTestFiles(Directory root) => {
       file.path.substring(root.path.length + 1): file.readAsStringSync(),
 };
 
-/// Writes the bundles under [root] and returns what `flutter test` should run.
-/// The longest come first, so that none is left running at the end.
-List<String> writeTestBundles(Directory root) {
-  final plan = planTests(readTestFiles(root));
+/// Writes the bundles of [sources] under [root] and returns what `flutter test`
+/// should run. The longest come first, so that none is left running at the end.
+List<String> writeTestBundles(Directory root, Map<String, String> sources) {
+  final plan = planTests(sources);
   final dir = Directory('${root.path}/$testBundleDir')
     ..createSync(recursive: true);
   for (final old in dir.listSync().whereType<File>()) {

@@ -1,5 +1,17 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-01 — TEST-HIZ-02 değişmeyen testler yeniden koşmaz
+
+- Kullanıcı isteği: testler çok uzun sürüyor, aynı testler sürekli baştan çalışmasın.
+- `dart tool/quality_check.dart` girdileri değişmemiş ve son 7 günde geçmiş test dosyalarını atlar (`tool/test_cache.dart`); biçim ve analiz de Dart
+  kodu değişmediyse atlanır. Hafıza bütün çalışma ağaçlarında ortak, `.git` içinde. Bir test düşse de geçenler hatırlanır. `--all` hepsini koşar.
+- Hiçbir test çıkarılmadı. Ayrıntı ve sınırlar: `docs/ci/README.md`. `AGENTS.md`'deki yolsuz `flutter test` talimatı kaldırıldı.
+- Ölçüm (dolu makine, süreler kaba): hepsi 5 dk 49 sn (409 dosya; 4191 geçti, 18 atlandı); değişiklik yokken 11 sn (6 dosya); koro kayıt ekranı
+  değişip bir test bozulunca 2 dk 58 sn (131 dosya), test düzeltilince 1 dk 21 sn (17 dosya; 10'u gereksizdi, sebebi giderildi).
+- Son kodda kontrol temiz: 16 dosya koştu, 393 dosya değişmediği için atlandı.
+- Sınır: ortak dosyalar (dil, tema, `pubspec.lock`) değişince testlerin yarısı ya da hepsi yine koşar. Saate bağlı veya ara sıra düşen bir test en çok
+  7 gün gizli kalabilir. Elle durdurulan koşunun geçenleri kaydetmesi denenmedi.
+
 ## 2027-01-01 — KORO-ORNEK-01 örnek koroya nota ve parti kayıtları
 
 - Kullanıcı isteği: örnek paket notaları, MIDI'leri ve partilerin ses kayıtlarını da kapsasın. Üç eserin her birinde artık dört sesli basılı

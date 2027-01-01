@@ -82,4 +82,13 @@ void main() {
     expect(steps.last.arguments.last, 'x_test.dart');
     expect(steps.first.arguments, isNot(contains('x_test.dart')));
   });
+
+  test('a few files share one bundle', () {
+    final few = planTests({
+      for (var i = 0; i < 5; i++)
+        'test/f${i}_test.dart': 'void main() {\n  testWidgets("a", (t) {});\n}',
+    });
+    expect(few.screens.single, hasLength(5));
+    expect(few.plain, isEmpty);
+  });
 }

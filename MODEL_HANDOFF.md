@@ -749,9 +749,7 @@ Son suite: **422 test**, analyze temiz, format **122 Dart dosyası/0 değişikli
 
 ```sh
 flutter pub get
-dart format --output=none --set-exit-if-changed lib test
-flutter test --no-pub --reporter expanded
-flutter analyze --no-pub
+dart tool/quality_check.dart   # biçim, analiz, değişen testler; --all hepsi
 ```
 
 `flutter run` istenen simulator/cihaz seçilerek kullanılabilir. Donanım kaydı

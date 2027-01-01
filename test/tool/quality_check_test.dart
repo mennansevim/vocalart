@@ -11,6 +11,7 @@ void main() {
       path,
       '--plan',
       '--fetch',
+      '--all',
     ], workingDirectory: Directory.systemTemp.path);
     expect(result.exitCode, 0);
     expect(result.stdout, contains('flutter pub get --enforce-lockfile'));
@@ -47,6 +48,15 @@ void main() {
       '--reporter',
       'expanded',
     ]);
+  });
+  test('nothing due drops the step instead of running every test', () {
+    expect(qualityPlan(testPaths: const []).map((s) => s.arguments.first), [
+      'format',
+      'analyze',
+    ]);
+    expect(qualityPlan(codeDue: false, testPaths: const []), isEmpty);
+    final due = qualityPlan(codeDue: false, testPaths: ['a_test.dart']);
+    expect(due.single.arguments.last, 'a_test.dart');
   });
   test('dependency fetch explicit and lock enforced', () {
     final plan = qualityPlan(fetchDependencies: true);
