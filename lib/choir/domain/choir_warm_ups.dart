@@ -162,7 +162,7 @@ final singerWarmUps = [
 
 /// The conductor's order in rehearsal. Breathing is led by the conductor;
 /// the short five notes are a choice on the five-note step.
-final rehearsalWarmUp = ChoirWarmUp('rehearsal', 12, [
+final rehearsalWarmUp = ChoirWarmUp('rehearsal', 14, [
   const TalkStep(bodyBlock),
   SungStep(lipTrill),
   const SungStep(ngToAh),
@@ -172,19 +172,35 @@ final rehearsalWarmUp = ChoirWarmUp('rehearsal', 12, [
   const TalkStep(textRhythmBlock),
 ]);
 
-/// Pause for a breath after the choir has sung a key back.
+/// Pause for a breath after the singer has sung a key back.
 const breathBetweenKeys = 1.2;
 
 /// Between the piano's last note and the singer's first on the singer's own
 /// screens: time to see that the jellies are hollow now, and to breathe in.
-const turnSeconds = 0.6;
+const turnSeconds = 1.2;
+
+/// A whole choir needs longer than one singer: the conductor counts it in
+/// over [choirCountIn] beats of [choirBeat] after the piano, and lets it
+/// breathe for [choirBreath] before the next key (user, 2027-01-01: "it
+/// wants the note at once, give it a rest").
+const choirCountIn = 2, choirBeat = 1.0, choirBreath = 2.0;
+
+/// No note of the rehearsal's patterns is shorter than this. At home a
+/// singer may take the same pattern faster.
+const choirNoteSeconds = 0.55;
 
 /// How long "next: ..." stands between two steps.
 const stepChangeSeconds = 2.5;
 
-/// One key: the piano, the singers, a breath.
+/// One key at home: the piano, a breath in, the singer, a breath.
 double keyRoundSeconds(SungPattern p) =>
-    2 * sungKeySeconds(p) + breathBetweenKeys;
+    2 * sungKeySeconds(p) + turnSeconds + breathBetweenKeys;
+
+/// One key in rehearsal, when the key moves by itself.
+double choirRoundSeconds(SungPattern p) =>
+    2 * sungKeySeconds(p.notFasterThan(choirNoteSeconds)) +
+    choirCountIn * choirBeat +
+    choirBreath;
 
 /// Where the rehearsal patterns start: C4 to G4 for women, an octave lower
 /// for men. Up to five notes above, this fits every part's range in the

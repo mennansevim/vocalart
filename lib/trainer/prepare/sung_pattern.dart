@@ -59,7 +59,13 @@ class SungPattern {
 
   bool isSilent(int index) => steps[index] == silentStep;
 
-  SungPattern withSilentStep(int step) => SungPattern(
+  SungPattern withSilentStep(int step) => _with(silentStep: step);
+
+  /// The same pattern with no note shorter than [seconds].
+  SungPattern notFasterThan(double seconds) =>
+      noteSeconds >= seconds ? this : _with(noteSeconds: seconds);
+
+  SungPattern _with({int? silentStep, double? noteSeconds}) => SungPattern(
     id: id,
     titleTr: titleTr,
     titleEn: titleEn,
@@ -67,11 +73,11 @@ class SungPattern {
     howEn: howEn,
     syllable: syllable,
     steps: steps,
-    noteSeconds: noteSeconds,
+    noteSeconds: noteSeconds ?? this.noteSeconds,
     repeats: repeats,
     syllables: syllables,
     soundSeconds: soundSeconds,
-    silentStep: step,
+    silentStep: silentStep ?? this.silentStep,
     easierTr: easierTr,
     easierEn: easierEn,
     focus: focus,

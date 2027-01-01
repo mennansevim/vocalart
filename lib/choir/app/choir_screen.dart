@@ -68,10 +68,7 @@ class ChoirScreen extends StatelessWidget {
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => screen));
 
-    final upcoming = [
-      for (final e in store.eventsOf(choirId))
-        if (e.isUpcoming(store.now)) e,
-    ];
+    final upcoming = store.upcomingOf(choirId);
     final nextEvent = upcoming.firstOrNull;
     final asTab = ChoirTabFrame.of(context);
     void openWork(Assignment a) => push(AssignmentScreen(assignmentId: a.id));

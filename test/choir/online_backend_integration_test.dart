@@ -19,6 +19,7 @@ import 'package:resonia/choir/domain/assignment.dart';
 import 'package:resonia/choir/domain/choir.dart';
 import 'package:resonia/choir/domain/submission.dart';
 import 'package:resonia/choir/online/choir_backend.dart';
+import 'package:resonia/choir/online/drive_consent.dart';
 import 'package:resonia/choir/online/invite_code.dart';
 import 'package:resonia/choir/online/supabase_choir_backend.dart';
 import 'package:resonia/choir/online/supabase_choir_remote.dart';
@@ -249,12 +250,14 @@ void main() {
       );
       final consent = await sef.startDriveConnect(choirId);
       final http = HttpClient();
-      final page = await (await http.getUrl(consent)).close();
-      expect(page.statusCode, 200);
-      expect(
-        await page.transform(utf8.decoder).join(),
-        contains('Drive bağlandı'),
-      );
+      final request = await http.getUrl(consent)
+        ..followRedirects = false;
+      final page = await request.close();
+      await page.drain<void>();
+      // The app's own link, and no page.
+      final link = page.headers.value(HttpHeaders.locationHeader);
+      expect(Uri.parse(link!).scheme, driveReturnScheme);
+      expect(DriveOutcome.of(link), DriveOutcome.ok);
       http.close();
       final status = await sef.driveStatus(choirId);
       expect([status.connected, status.email], [true, 'yerel-drive@dev.local']);

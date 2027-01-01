@@ -1,7 +1,7 @@
 // Connecting the choir's Google account to Drive (ADR-041), in the browser:
 //
-//   POST /drive-oauth/start {choirId}  (conductor, signed in)
-//        → {url}  Google's consent page; the app opens it in the browser
+//   POST /drive-oauth/start {choirId, app?}  (conductor, signed in)
+//        → {url}  Google's consent page; the app opens it over itself
 //   GET  /drive-oauth/callback?code&state
 //        → exchanges the code, keeps the refresh token in Vault, makes the
 //          choir's folders, and shows "connected, return to the app".
@@ -9,6 +9,11 @@
 // Hosted Supabase serves a function's text/html as text/plain (the browser
 // shows the source and offers callback.txt), so with resultUrl set the
 // callback redirects to that static page with ?durum=<outcome> instead.
+//
+// An app that sent app: true shows the page in a sheet that closes by itself
+// on appLink (ASWebAuthenticationSession), so its callback goes there and no
+// page is shown at all. The link is fixed here; a caller cannot choose where
+// the browser is sent. Older apps do not send it and keep the static page.
 //
 // state is signed (HMAC-SHA256) and lasts 10 minutes, so a callback can only
 // finish a start made by that choir's conductor.
@@ -24,7 +29,11 @@ export interface OAuthDeps {
   clientId: string;
   clientSecret: string;
   stateSecret: string;
-  /** Public URL of /drive-oauth/callback, as registered in Google Cloud. */
+  /**
+   * Where Google returns to, as registered in Google Cloud: the public URL of
+   * /drive-oauth/callback, or an address of ours that forwards to it. Google
+   * shows this address's domain on its consent page.
+   */
   redirectUri: string;
   /** Code → tokens; replaced in tests. */
   exchange(code: string): Promise<{ refresh: string; access: string; email: string }>;
@@ -36,8 +45,22 @@ export interface OAuthDeps {
   resultUrl?: string;
 }
 
-/** Callback outcomes, as site/drive.html reads them from ?durum=. */
-export type DriveOutcome = "ok" | "sure" | "yetki" | "izin" | "hata";
+/**
+ * Callback outcomes, as site/drive.html and the app (lib/choir/online/
+ * drive_consent.dart) read them from ?durum=.
+ */
+export type DriveOutcome = "ok" | "sure" | "yetki" | "izin" | "iptal" | "hata";
+
+/** The app's own link; the outcome is all it carries. */
+export const appLink = "com.mennansevim.vocalart://drive";
+
+interface StateBody {
+  c: string;
+  u: string;
+  exp: number;
+  /** 1: started from an app that takes appLink. */
+  a?: 1;
+}
 
 const enc = new TextEncoder();
 const b64url = (bytes: Uint8Array) =>
@@ -57,24 +80,30 @@ async function hmac(secret: string, text: string): Promise<string> {
 
 export async function signState(
   secret: string,
-  body: { c: string; u: string; exp: number },
+  body: StateBody,
 ): Promise<string> {
   const payload = b64url(enc.encode(JSON.stringify(body)));
   return `${payload}.${await hmac(secret, payload)}`;
 }
 
+/** The state if it is ours, also when it is [expired]; null when it is not. */
 export async function readState(
   secret: string,
   state: string,
   now: number,
-): Promise<{ c: string; u: string } | null> {
+): Promise<{ c: string; u: string; app: boolean; expired: boolean } | null> {
   const [payload, sig] = state.split(".");
   if (!payload || !sig || (await hmac(secret, payload)) !== sig) return null;
   try {
     const body = JSON.parse(
       atob(payload.replace(/-/g, "+").replace(/_/g, "/")),
     );
-    return typeof body.exp === "number" && body.exp > now ? body : null;
+    return {
+      c: body.c,
+      u: body.u,
+      app: body.a === 1,
+      expired: !(typeof body.exp === "number" && body.exp > now),
+    };
   } catch {
     return null;
   }
@@ -88,13 +117,21 @@ const page = (title: string, body: string, status = 200) =>
 
 export function createOAuthHandler(deps: OAuthDeps) {
   // No choir name or email in the redirect: the result page is public.
-  const done = (outcome: DriveOutcome, title: string, body: string, status = 200) =>
-    deps.resultUrl
+  const done = (
+    toApp: boolean,
+    outcome: DriveOutcome,
+    title: string,
+    body: string,
+    status = 200,
+  ) => {
+    const to = toApp ? appLink : deps.resultUrl;
+    return to
       ? new Response(null, {
         status: 303,
-        headers: { location: `${deps.resultUrl}?durum=${outcome}` },
+        headers: { location: `${to}?durum=${outcome}`, "cache-control": "no-store" },
       })
       : page(title, body, status);
+  };
 
   async function start(req: Request) {
     const auth = req.headers.get("authorization") ?? "";
@@ -116,6 +153,7 @@ export function createOAuthHandler(deps: OAuthDeps) {
       c: b.choirId,
       u: data.user.id,
       exp: deps.now() + 10 * 60 * 1000,
+      ...(b.app === true ? { a: 1 as const } : {}),
     });
     if (deps.devConsent) {
       return Response.json({
@@ -135,26 +173,26 @@ export function createOAuthHandler(deps: OAuthDeps) {
     return Response.json({ url });
   }
 
-  async function callback(url: URL) {
-    const state = await readState(
-      deps.stateSecret,
-      url.searchParams.get("state") ?? "",
-      deps.now(),
-    );
+  async function callback(url: URL, state: Awaited<ReturnType<typeof readState>>) {
+    const app = state?.app ?? false;
     const code = url.searchParams.get("code");
-    if (!state || !code) {
-      return done("sure", "Bağlantı kurulamadı", "Bağlantının süresi dolmuş. Uygulamadan yeniden deneyin.", 400);
+    // "Cancel" on Google's page comes back as an error with the state.
+    if (state && url.searchParams.get("error") === "access_denied") {
+      return done(app, "iptal", "Drive bağlanmadı", "İzin verilmedi. Uygulamadan yeniden deneyebilirsiniz.", 400);
+    }
+    if (!state || state.expired || !code) {
+      return done(app, "sure", "Bağlantı kurulamadı", "Bağlantının süresi dolmuş. Uygulamadan yeniden deneyin.", 400);
     }
     const { data: m } = await deps.admin.from("members").select("role")
       .eq("choir_id", state.c).eq("user_id", state.u).maybeSingle();
     const { data: choir } = await deps.admin.from("choirs").select("name")
       .eq("id", state.c).maybeSingle();
     if (m?.role !== "conductor" || !choir) {
-      return done("yetki", "Bağlantı kurulamadı", "Bu koroya Drive bağlama yetkiniz yok.", 403);
+      return done(app, "yetki", "Bağlantı kurulamadı", "Bu koroya Drive bağlama yetkiniz yok.", 403);
     }
     const tokens = await deps.exchange(code);
     if (!tokens.refresh) {
-      return done("izin", "Bağlantı kurulamadı", "Google uzun süreli izin vermedi. Yeniden deneyin.", 400);
+      return done(app, "izin", "Bağlantı kurulamadı", "Google uzun süreli izin vermedi. Yeniden deneyin.", 400);
     }
     const drive = deps.driveWith(tokens.access);
     // Vocalart/<Choir>; subfolders are made on first use (layout.ts).
@@ -170,6 +208,7 @@ export function createOAuthHandler(deps: OAuthDeps) {
     });
     if (error) throw error;
     return done(
+      app,
       "ok",
       "Drive bağlandı",
       `${choir.name} korosunun dosyaları ${tokens.email} hesabının Drive'ında “Vocalart / ${choir.name}” klasöründe tutulacak: eserler, partilere göre kayıtlar ve kaynaklar. Uygulamaya dönebilirsiniz.`,
@@ -179,16 +218,25 @@ export function createOAuthHandler(deps: OAuthDeps) {
   return async (req: Request): Promise<Response> => {
     const url = new URL(req.url);
     const path = url.pathname.replace(/^.*\/drive-oauth/, "");
+    let toApp = false;
     try {
       if (req.method === "POST" && path === "/start") return await start(req);
-      if (req.method === "GET" && path === "/callback") return await callback(url);
+      if (req.method === "GET" && path === "/callback") {
+        const state = await readState(
+          deps.stateSecret,
+          url.searchParams.get("state") ?? "",
+          deps.now(),
+        );
+        toApp = state?.app ?? false;
+        return await callback(url, state);
+      }
       return Response.json({ error: "not found" }, { status: 404 });
     } catch (e) {
       console.error(e);
       if (path !== "/callback") {
         return Response.json({ error: "failed" }, { status: 502 });
       }
-      return done("hata", "Bağlantı kurulamadı", "Google'a ulaşılamadı. Yeniden deneyin.", 502);
+      return done(toApp, "hata", "Bağlantı kurulamadı", "Google'a ulaşılamadı. Yeniden deneyin.", 502);
     }
   };
 }

@@ -12,6 +12,7 @@ abstract final class Ic {
   static const IconData arrowLeft = TablerIcons.arrow_left;
   static const IconData arrowLeftRight = TablerIcons.arrows_left_right;
   static const IconData arrowRight = TablerIcons.arrow_right;
+  static const IconData arrowUp = TablerIcons.arrow_up;
   static const IconData arrowUpDown = TablerIcons.arrows_up_down;
   static const IconData arrowUpRight = TablerIcons.arrow_up_right;
   static const IconData arrowDownRight = TablerIcons.arrow_down_right;
@@ -26,6 +27,8 @@ abstract final class Ic {
   static const IconData calendar = TablerIcons.calendar_event;
   static const IconData cards = TablerIcons.cards;
   static const IconData calendarCheck = TablerIcons.calendar_check;
+  static const IconData calendarPlus = TablerIcons.calendar_plus;
+  static const IconData calendarRepeat = TablerIcons.calendar_repeat;
   static const IconData calendarDays = TablerIcons.calendar;
   static const IconData chartLine = TablerIcons.chart_line;
   static const IconData chartNoAxesColumn = TablerIcons.chart_bar;
@@ -52,6 +55,7 @@ abstract final class Ic {
   static const IconData copy = TablerIcons.copy;
   static const IconData crosshair = TablerIcons.crosshair;
   static const IconData crown = TablerIcons.crown;
+  static const IconData dots = TablerIcons.dots;
   static const IconData ear = TablerIcons.ear;
   static const IconData fastForward = TablerIcons.player_track_next;
   static const IconData fileInput = TablerIcons.file_import;
@@ -89,6 +93,7 @@ abstract final class Ic {
   static const IconData logOut = TablerIcons.logout;
   static const IconData mail = TablerIcons.mail;
   static const IconData medal = TablerIcons.medal;
+  static const IconData man = TablerIcons.man;
   static const IconData mic = TablerIcons.microphone;
   static const IconData micVocal = TablerIcons.microphone_2;
   static const IconData micOff = TablerIcons.microphone_off;
@@ -157,6 +162,7 @@ abstract final class Ic {
   static const IconData volume1 = TablerIcons.volume_2;
   static const IconData volume2 = TablerIcons.volume;
   static const IconData wind = TablerIcons.wind;
+  static const IconData woman = TablerIcons.woman;
   static const IconData x = TablerIcons.x;
   static const IconData zap = TablerIcons.bolt;
 }

@@ -1,5 +1,10 @@
 # Resonia — Current Roadmap
 
+**2027-01-01 — KORO-PROVA-01 haftalık prova, ısınmada es, Drive bağlama (kodda, 2027-01-01'de yerel main'e birleştirildi):** Şef haftanın
+gününü seçer, 12 hafta planlanır; ek prova ayrı eklenir. Prova ısınmasında simgeli seçimler, renkli Pes/Tiz, otomatikte sayılan nefes. Drive izni
+uygulamanın üstünde açılıp kendi kapanır. **Açık (sırayla):** `drive-oauth` dağıtımı; okunur adres için site, Google yönlendirme adresi, sonra
+`DRIVE_REDIRECT_URI`; yeni TestFlight; gerçek Google hesabı, telefon, Android, kulak ve eğitimci denemeleri.
+
 **2027-01-01 — 1.0.84 (84) TestFlight'a yüklendi:** Sınav sonucunu resim olarak paylaşma ve koro mikrofon düzeltmesi. Koro sonuç listesi kapalı. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 
 **2027-01-01 — 1.0.83 (83) TestFlight'a yüklendi:** Yeni ana ekran: açılan satırlar, dört sekme, Serbest. Yerel main'de, push edilmedi. Telefon denemesi açık; App Store incelemesine gönderilmedi.

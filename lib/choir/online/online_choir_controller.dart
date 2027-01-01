@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/choir_store.dart';
 import 'choir_backend.dart';
+import 'drive_consent.dart';
 
 /// Server address from the build: `--dart-define=SUPABASE_URL=…` and
 /// `--dart-define=SUPABASE_KEY=…` (the publishable key). Without both, the
@@ -39,9 +40,13 @@ class OnlineChoirController extends ChangeNotifier {
   /// answer and not just the empty start.
   bool settled = false;
 
-  /// Opens a web page (the Drive consent). Replaced in tests.
+  /// Opens a web page in the browser. Replaced in tests.
   Future<bool> Function(Uri url) openUrl = (url) =>
       launchUrl(url, mode: LaunchMode.externalApplication);
+
+  /// Shows Google's consent for the choir's Drive. Replaced in tests.
+  late Future<DriveOutcome?> Function(Uri url) openConsent = (url) =>
+      openDriveConsent(url, openUrl);
 
   bool get signedIn => backend.userId != null;
 
