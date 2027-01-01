@@ -1,5 +1,7 @@
 # Resonia — Current Roadmap
 
+**2027-01-01 — 1.0.86 (86) TestFlight'a yüklendi:** Koro panosu ve örnek koro. Koristin kendi bilgisi kapalı. Telefon denemesi açık; App Store incelemesine gönderilmedi.
+
 **2027-01-01 — KORO-ORNEK-01 örnek koro (main'de):** "Örnek koro yükle" düğmesi yapay zekâyla üretilmiş 18
 koristle dolu bir koro açar; üç eserin her birinde basılı partisyon (PDF), MIDI, bütün koronun ve dört partinin kaydı (yapay ses) var; gerçek verilere karışmaz, kapatınca silinir. Açık: telefonda bakış, Canva görsellerinin kullanım koşulları.
 
