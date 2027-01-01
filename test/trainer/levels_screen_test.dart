@@ -560,7 +560,7 @@ void main() {
     for (final (tab, name) in const [
       ('today', 'Bugün'),
       ('levels', 'Seviyeler'),
-      ('free', 'Serbest çalışma'),
+      ('free', 'Serbest'),
       ('progress', 'Gelişim'),
     ]) {
       await tapKey(tester, 'tab_$tab');

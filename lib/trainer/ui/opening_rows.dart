@@ -9,8 +9,9 @@ import '../../domain/lang.dart';
 import 'kit.dart';
 
 /// The parts of a list whose rows open in place ("Açılan satırlar"): Today
-/// (BUGUN-SATIR-01) and the levels (SEKME-DORT-01) are both built from them,
-/// so a row opens, scrolls into view and reads the same way on either.
+/// (BUGUN-SATIR-01), the levels (SEKME-DORT-01), free practice and its topics
+/// (SERBEST-02) are all built from them, so a row opens, scrolls into view
+/// and reads the same way on each.
 
 /// Text sizes from which the cards drop their picture and put what stood
 /// side by side one under the other.
@@ -118,6 +119,155 @@ class _OpeningBoxState extends State<OpeningBox> {
               // known where the row ended up.
               onEnd: _show,
               child: widget.child,
+            ),
+    );
+  }
+}
+
+/// Where an opened section's text starts: under the title, or at the edge
+/// when large text needs the whole width.
+double sectionIndent(BuildContext context) => bigText(context) ? 12 : 60;
+
+/// One section of the page: a header that opens and closes it, then [body].
+class OpeningSection extends StatelessWidget {
+  const OpeningSection({
+    super.key,
+    required this.leading,
+    required this.title,
+    required this.line,
+    this.semantics,
+    required this.open,
+    required this.onToggle,
+    required this.body,
+    this.outline,
+    this.headerKey,
+  });
+  final Widget leading;
+  final String title, line;
+
+  /// The title for a screen reader, with what the badge shows.
+  final String? semantics;
+  final bool open;
+  final VoidCallback onToggle;
+  final Widget body;
+
+  /// The section being worked on: its outline in this colour.
+  final Color? outline;
+
+  /// On the part that opens and closes the section.
+  final Key? headerKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TT.h3.copyWith(height: 1.25, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 2),
+        Text(line, style: rowLine),
+      ],
+    );
+    final arrow = Icon(
+      open ? Ic.chevronUp : Ic.chevronDown,
+      size: 21,
+      color: TC.muted,
+    );
+    return OpeningBox(
+      open: open,
+      color: TC.card,
+      border: outline ?? TC.line,
+      borderWidth: outline == null ? 1 : 2,
+      radius: 24,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            button: true,
+            expanded: open,
+            label: '${semantics ?? title}. $line',
+            excludeSemantics: true,
+            onTap: onToggle,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                key: headerKey,
+                onTap: () {
+                  tapHaptic(context);
+                  onToggle();
+                },
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 66),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
+                    // Large text needs the whole width, or a long word breaks.
+                    child: bigText(context)
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(children: [leading, const Spacer(), arrow]),
+                              const SizedBox(height: 8),
+                              text,
+                            ],
+                          )
+                        : Row(
+                            children: [
+                              leading,
+                              const SizedBox(width: 12),
+                              Expanded(child: text),
+                              const SizedBox(width: 8),
+                              arrow,
+                            ],
+                          ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (open) body,
+        ],
+      ),
+    );
+  }
+}
+
+/// The round mark in front of a section: a tick, its number, or
+/// [icon] (a lock).
+class SectionBadge extends StatelessWidget {
+  const SectionBadge({
+    super.key,
+    this.number,
+    this.passed = false,
+    this.current = false,
+    this.icon = Ic.lock,
+  });
+  final int? number;
+  final bool passed, current;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = passed
+        ? TC.green
+        : current
+        ? TC.primary
+        : TC.primarySoft;
+    final ink = passed || current ? TC.contrastOn(fill) : TC.muted;
+    return Container(
+      width: 36,
+      height: 36,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
+      child: passed
+          ? Icon(Ic.check, size: 22, color: ink)
+          : number == null
+          ? Icon(icon, size: 19, color: ink)
+          : Text(
+              '$number',
+              textScaler: TextScaler.noScaling,
+              style: TT.h3.copyWith(height: 1, color: ink),
             ),
     );
   }
@@ -280,5 +430,32 @@ class CardButton extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+/// The rounded picture of a row or a section, in the colours of the family
+/// it leads to.
+class FamilyIcon extends StatelessWidget {
+  const FamilyIcon({
+    super.key,
+    required this.icon,
+    required this.colors,
+    this.size = 34,
+  });
+  final IconData icon;
+
+  /// Fill and ink, as [familyTint] gives them.
+  final (Color, Color) colors;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: colors.$1,
+      borderRadius: BorderRadius.circular(size / 3),
+    ),
+    child: Icon(icon, size: size * .55, color: colors.$2),
   );
 }

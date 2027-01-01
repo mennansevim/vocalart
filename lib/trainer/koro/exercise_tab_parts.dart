@@ -378,7 +378,7 @@ class ExerciseRow extends StatelessWidget {
         ? familyTint(e.tone!)
         : e.skill != null
         ? skillTone(e.skill!)
-        : _areaTone(e.category);
+        : areaTone(e.category);
     return ExerciseRow(
       key: e.key,
       icon: e.icon,
@@ -465,72 +465,8 @@ class ExerciseRow extends StatelessWidget {
   );
 }
 
-/// SERBEST-01: one thing to do in free practice, as a card with its name and
-/// a few words on what is inside; keys stay `cat_<area>`.
-class AreaTile extends StatelessWidget {
-  const AreaTile({
-    super.key,
-    required this.area,
-    required this.title,
-    required this.detail,
-    required this.onTap,
-  });
-  final ExerciseArea area;
-  final String title, detail;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final (fill, ink) = _areaTone(area);
-    return Semantics(
-      button: true,
-      label: '$title, $detail',
-      excludeSemantics: true,
-      // A screen reader activates the node itself: excludeSemantics drops
-      // the inner tap (dogfood 2026-12-07).
-      onTap: onTap,
-      child: Material(
-        color: TC.card,
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: Key('cat_${area.name}'),
-          onTap: () {
-            tapHaptic(context);
-            onTap();
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: fill,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    CategorySquare.iconOf(area),
-                    color: ink,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(title, style: TT.section),
-                const SizedBox(height: 2),
-                Text(detail, style: TT.small),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-(Color, Color) _areaTone(ExerciseArea area) => switch (area) {
+/// The family colours of an area.
+(Color, Color) areaTone(ExerciseArea area) => switch (area) {
   ExerciseArea.rhythm => familyTint(StageTone.rhythm),
   ExerciseArea.voice => familyTint(StageTone.voice),
   ExerciseArea.exam => familyTint(StageTone.exam),

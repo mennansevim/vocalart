@@ -128,6 +128,8 @@ List<ExerciseEntry> exerciseEntries(BuildContext context, {VoicePart? part}) {
     ExerciseEntry(
       key: const Key('lib_breath'),
       category: ExerciseArea.voice,
+      // As on Today.
+      tone: StageTone.direction,
       icon: Ic.lungs,
       title: tr('Nefes', 'Breath'),
       subtitle: tr('2 dk · mikrofonsuz', '2 min · no microphone'),

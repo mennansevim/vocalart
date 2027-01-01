@@ -33,7 +33,21 @@ class LessonNode {
   final IntervalDirection direction;
 
   bool get isGate => kind == NodeKind.checkpoint || kind == NodeKind.finalExam;
+
+  /// The title without its number: "Yeni: Do".
+  String get name => title.replaceFirst(RegExp(r'^\d+\. '), '');
+
+  /// The name once the lesson is done, when nothing in it is new: "Do".
+  String get learnedName => name.replaceFirst(RegExp('^(Yeni|New): '), '');
 }
+
+/// "Do, Mi ve Sol".
+String nameList(List<String> names) => names.length < 2
+    ? names.join()
+    : tr(
+        '${names.take(names.length - 1).join(', ')} ve ${names.last}',
+        '${names.take(names.length - 1).join(', ')} and ${names.last}',
+      );
 
 class TrainerPath {
   const TrainerPath(this.trainer, this.nodes, this.introSlides);
@@ -100,6 +114,11 @@ class _Drill {
 }
 
 const _anyReg = [Register.low, Register.medium, Register.high];
+
+/// The sounds a review compares: by name while they are few.
+String _sideBySide(TrainerKind kind, List<String> pool) => pool.length > 3
+    ? '${pool.length} ${kind.unitWord}'
+    : nameList([for (final id in pool) itemLabel(kind, id, long: true)]);
 
 /// Resonia's generated ladder: per stage a "Yeni" lesson, then (from the
 /// second stage) a mixed review; an "Ara durak" after every third stage;
@@ -182,8 +201,8 @@ TrainerPath _ladder(
       lesson(
         tr('Karışık tekrar', 'Mixed review'),
         tr(
-          '${pool.length} ${kind.unitWord} yan yana.',
-          '${pool.length} ${kind.unitWord} side by side.',
+          '${_sideBySide(kind, pool)} yan yana; hangisi, onu bul.',
+          '${_sideBySide(kind, pool)} side by side; find which one it is.',
         ),
         const [],
       );

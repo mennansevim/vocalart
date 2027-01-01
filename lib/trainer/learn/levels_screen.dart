@@ -101,9 +101,9 @@ class _LevelsScreenState extends State<LevelsScreen> {
           onToggle: () => toggle('now'),
         ),
       if (next != null)
-        _Section(
+        OpeningSection(
           key: Key('pkg_level_${next.number}'),
-          leading: _Badge(number: next.number),
+          leading: SectionBadge(number: next.number),
           title: next.title,
           line: tr(
             'Seviye ${current!.number} kontrolüyle açılır',
@@ -116,7 +116,7 @@ class _LevelsScreenState extends State<LevelsScreen> {
           open: open == 'next',
           onToggle: () => toggle('next'),
           body: Padding(
-            padding: EdgeInsets.fromLTRB(_indent(context), 0, 16, 14),
+            padding: EdgeInsets.fromLTRB(sectionIndent(context), 0, 16, 14),
             child: Text(
               next.goal,
               style: TT.body.copyWith(color: TC.body, height: 1.4),
@@ -126,15 +126,15 @@ class _LevelsScreenState extends State<LevelsScreen> {
       for (final (package, levels) in _chapters(
         next == null ? ahead : ahead.skip(1),
       ))
-        _Section(
+        OpeningSection(
           key: Key('pkg_chapter_${package.id}'),
-          leading: const _Badge(),
+          leading: const SectionBadge(),
           title: package.title,
           line: _levelRange(levels),
           open: open == package.id,
           onToggle: () => toggle(package.id),
           body: Padding(
-            padding: EdgeInsets.fromLTRB(_indent(context), 0, 16, 10),
+            padding: EdgeInsets.fromLTRB(sectionIndent(context), 0, 16, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -232,149 +232,6 @@ String _levelRange(List<PackageLevel> levels) {
       : tr('Seviye $a–$b', 'Levels $a–$b');
 }
 
-/// Where an opened section's text starts: under the title, or at the edge
-/// when large text needs the whole width.
-double _indent(BuildContext context) => bigText(context) ? 12 : 60;
-
-/// One section of the page: a header that opens and closes it, then [body].
-class _Section extends StatelessWidget {
-  const _Section({
-    super.key,
-    required this.leading,
-    required this.title,
-    required this.line,
-    this.semantics,
-    required this.open,
-    required this.onToggle,
-    required this.body,
-    this.current = false,
-  });
-  final Widget leading;
-  final String title, line;
-
-  /// The title for a screen reader, with what the badge shows.
-  final String? semantics;
-  final bool open;
-  final VoidCallback onToggle;
-  final Widget body;
-
-  /// The level being worked on: a blue outline, and nothing else in blue.
-  final bool current;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: TT.h3.copyWith(height: 1.25, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 2),
-        Text(line, style: rowLine),
-      ],
-    );
-    final arrow = Icon(
-      open ? Ic.chevronUp : Ic.chevronDown,
-      size: 21,
-      color: TC.muted,
-    );
-    return OpeningBox(
-      open: open,
-      color: TC.card,
-      border: current ? TC.primary : TC.line,
-      borderWidth: current ? 2 : 1,
-      radius: 24,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            button: true,
-            expanded: open,
-            label: '${semantics ?? title}. $line',
-            excludeSemantics: true,
-            onTap: onToggle,
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                onTap: () {
-                  tapHaptic(context);
-                  onToggle();
-                },
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 66),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
-                    // Large text needs the whole width, or a long word breaks.
-                    child: bigText(context)
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(children: [leading, const Spacer(), arrow]),
-                              const SizedBox(height: 8),
-                              text,
-                            ],
-                          )
-                        : Row(
-                            children: [
-                              leading,
-                              const SizedBox(width: 12),
-                              Expanded(child: text),
-                              const SizedBox(width: 8),
-                              arrow,
-                            ],
-                          ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          if (open) body,
-        ],
-      ),
-    );
-  }
-}
-
-/// The round mark in front of a section: a tick, the level's number, or
-/// [icon] (a lock).
-class _Badge extends StatelessWidget {
-  const _Badge({
-    this.number,
-    this.passed = false,
-    this.current = false,
-    this.icon = Ic.lock,
-  });
-  final int? number;
-  final bool passed, current;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final fill = passed
-        ? TC.green
-        : current
-        ? TC.primary
-        : TC.primarySoft;
-    final ink = passed || current ? TC.contrastOn(fill) : TC.muted;
-    return Container(
-      width: 36,
-      height: 36,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
-      child: passed
-          ? Icon(Ic.check, size: 22, color: ink)
-          : number == null
-          ? Icon(icon, size: 19, color: ink)
-          : Text(
-              '$number',
-              textScaler: TextScaler.noScaling,
-              style: TT.h3.copyWith(height: 1, color: ink),
-            ),
-    );
-  }
-}
-
 /// The levels before the current one, each with its stars and a way back
 /// into its exercises.
 class _BehindSection extends StatelessWidget {
@@ -413,11 +270,11 @@ class _BehindSection extends StatelessWidget {
         : n == 1
         ? tr('İlk seviyeyi geçtin', 'You passed the first level')
         : tr('İlk $n seviyeyi geçtin', 'You passed the first $n levels');
-    return _Section(
+    return OpeningSection(
       key: const Key('pkg_behind'),
       leading: done < n
-          ? const _Badge(icon: Ic.stairs)
-          : const _Badge(passed: true),
+          ? const SectionBadge(icon: Ic.stairs)
+          : const SectionBadge(passed: true),
       title: title,
       line: done < n
           ? tr('$done tanesini geçtin, $starLine', '$done passed, $starLine')
@@ -432,7 +289,7 @@ class _BehindSection extends StatelessWidget {
             for (final l in levels)
               _LevelRow(level: l, passed: passed(l), stars: stars(l)),
             Padding(
-              padding: EdgeInsets.fromLTRB(_indent(context), 6, 16, 0),
+              padding: EdgeInsets.fromLTRB(sectionIndent(context), 6, 16, 0),
               child: Text(starRule, style: rowLine),
             ),
           ],
@@ -491,7 +348,7 @@ class _LevelRow extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: Padding(
-              padding: EdgeInsets.fromLTRB(_indent(context), 6, 16, 6),
+              padding: EdgeInsets.fromLTRB(sectionIndent(context), 6, 16, 6),
               child: Row(
                 children: [
                   if (bigText(context))
@@ -537,10 +394,10 @@ class _CurrentSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final level = ladder.level;
     final ledger = TrainerScope.of(context).store.ledgerOf(ladder.package.id);
-    return _Section(
+    return OpeningSection(
       key: const Key('pkg_now'),
-      current: true,
-      leading: _Badge(number: level.number, current: true),
+      outline: TC.primary,
+      leading: SectionBadge(number: level.number, current: true),
       title: level.title,
       line: tr(
         'Her çalışma iki ayrı günde biter',

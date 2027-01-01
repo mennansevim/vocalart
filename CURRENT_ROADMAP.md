@@ -1,16 +1,21 @@
 # Resonia — Current Roadmap
 
+**2027-01-01 — SERBEST-02 Serbest ve konu sayfası (kodda, `bugun-acilan-satirlar` dalında; main'e alınmadı):** Serbest: üstte kalınan ders, altında Dinle,
+Ritim, Ses, Sınav bölümleri; biri açılınca öteki kapanır. Arama sağ üstte. Nota, Aralıklar gibi konuların sayfasında basamaklar yerinde açılır, sıradaki ders
+açık karttır. Ders sırası, kilitler ve Premium kuralı aynı. "Açılan satırlar" tasarımının üç dilimi böylece tamam. **Açık:** gerçek telefon, VoiceOver,
+Android, kullanıcı denemesi.
+
 **2027-01-01 — TEST-HIZ-01 tam kontrol hızlandı (`bugun-acilan-satirlar` dalında; main'e alınmadı):** `dart tool/quality_check.dart` test dosyalarını tek tek
 değil 7 pakette çalıştırır. Test sayısı aynı; `--isolated` eski yöntem. Ayrıntı: `IMPLEMENTATION_LOG.md`, `docs/ci/README.md`.
 
 **2027-01-01 — SEKME-DORT-01 dört sekme ve Seviyeler (kodda, `bugun-acilan-satirlar` dalında; main'e alınmadı):** Alt çubukta Bugün, Seviyeler, Serbest,
 Gelişim. Ortadaki oynat düğmesi kalktı; profil her sekmede sağ üstte. Seviyeler: geçilenler tek satır, bulunulan seviye çalışmalarıyla açık, sonrakiler kapalı.
 Tekrar günü başka seviyenin çalışması ayrı kartta durur, bulunulan seviye değişmez. Kontrol kuralı (iki çalışma iki ayrı gün) aynı. Serbest ve Gelişim'in
-içeriği değişmedi. Serbest'in yeni sayfası (üçüncü dilim) onay bekliyor. **Açık:** gerçek telefon, VoiceOver, Android, kullanıcı denemesi.
+içeriği değişmedi; Serbest'in yeni sayfası SERBEST-02. **Açık:** gerçek telefon, VoiceOver, Android, kullanıcı denemesi.
 
 **2027-01-01 — BUGUN-SATIR-01 Bugün'de açılan satırlar (kodda, `bugun-acilan-satirlar` dalında; main'e alınmadı):** Kart destesi ve "Bugünün sırası" listesi yerine
 tek liste: bir çalışma açık (ne, neden bugün, Başla, Sona bırak), ötekiler tek satır, yapılanlar tek yeşil satır, sonda Yarın. "Yapıldı" o gün çalınan tur,
-"bitti" yalnız iki gün kuralıyla. Kullanıcının seçtiği tasarımın ilk dilimi; ikincisi SEKME-DORT-01, Serbest sayfası onay bekliyor. **Açık:** gerçek telefon,
+"bitti" yalnız iki gün kuralıyla. Kullanıcının seçtiği tasarımın ilk dilimi; ikincisi SEKME-DORT-01, üçüncüsü SERBEST-02. **Açık:** gerçek telefon,
 VoiceOver, Android, kullanıcı denemesi.
 
 **2026-12-31 — 1.0.80 (80) TestFlight'a yüklendi:** Jüri sınavında son üç sonuç ve grafik, yalnız kesin ses tespitleri. Telefon denemesi açık; App Store incelemesine gönderilmedi.

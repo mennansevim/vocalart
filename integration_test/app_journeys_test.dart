@@ -166,7 +166,6 @@ void main() {
     await launch(tester);
     // The skills live on the Exercises tab since DESIGN-09.
     await tapKey(tester, 'tab_free');
-    await tapKey(tester, 'cat_ear');
     await tapKey(tester, 'skill_pitch');
     await tapKey(tester, 'skill_free');
     await tapKey(tester, 'practice_now', settleMs: 1500);
@@ -203,8 +202,6 @@ void main() {
     await tapKey(tester, 'koro_range');
     // Intro only: starting would ask for the microphone.
     expect(find.byKey(const Key('range_title')), findsOneWidget);
-    await tester.tap(find.byTooltip('Geri').last);
-    await settle(tester);
     await tester.tap(find.byTooltip('Geri').last);
     await settle(tester);
     await tapKey(tester, 'cat_ear');

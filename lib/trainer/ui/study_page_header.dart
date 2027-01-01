@@ -143,11 +143,13 @@ class SoftPageHeader extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.leading,
+    this.action,
   });
 
   final String title;
   final String subtitle;
   final Widget leading;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -189,13 +191,14 @@ class SoftPageHeader extends StatelessWidget {
               leading,
               const SizedBox(width: 10),
               Expanded(child: text),
+              ?action,
             ],
           );
         }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(children: [leading, const Spacer()]),
+            Row(children: [leading, const Spacer(), ?action]),
             text,
           ],
         );
@@ -262,7 +265,8 @@ class TabHeader extends StatelessWidget {
         // On a narrow screen or with large text the buttons take a row of
         // their own.
         final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-        if (box.maxWidth >= (actions.length > 1 ? 340 : 240) && scale <= 1.3) {
+        final wide = actions.length > 1 && line.isNotEmpty;
+        if (box.maxWidth >= (wide ? 340 : 240) && scale <= 1.3) {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -288,4 +292,48 @@ class TabHeader extends StatelessWidget {
       },
     );
   }
+}
+
+/// A round button of a page header, the size of the profile beside it.
+class HeaderButton extends StatelessWidget {
+  const HeaderButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: InkWell(
+      customBorder: const CircleBorder(),
+      onTap: () {
+        tapHaptic(context);
+        onTap();
+      },
+      child: SizedBox.square(
+        dimension: 48,
+        child: Center(
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: TC.card,
+              shape: BoxShape.circle,
+              border: Border.all(color: TC.line),
+            ),
+            child: Icon(icon, size: 21, color: TC.primary),
+          ),
+        ),
+      ),
+    ),
+  );
 }

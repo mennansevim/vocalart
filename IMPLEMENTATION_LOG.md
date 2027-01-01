@@ -1,5 +1,29 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-01 — SERBEST-02 Serbest ve konu sayfası
+
+- Kullanıcı "Serbest'e başla" dedi: "Açılan satırlar" tasarımının üçüncü ve son dilimi. Onaylı çizim: `design-exports/kullanim-mimarisi-2026-12-31/`
+  (`Acilan-4-Serbest`, `Acilan-5-Nota`, ana klasörde, depoya eklenmedi).
+- Serbest (`koro_hub.dart`): önce kalınan ders, sonra dört bölüm (Dinle, Ritim, Ses, Sınav); tek seferde biri açık, açılışta Dinle. Oynat işareti çalışmayı
+  başlatır, ok bir sayfa açar. Arama sağ üstteki düğmede (`lib_all`).
+- "Kaldığın yer" yalnız en az bir dersi bitmiş konuda yazılır; son çalışılan konunun sıradaki dersidir. Hiç ders bitmemişse "Buradan başla", konu bitmişse başka
+  konudan "Yeni konu", hepsi bitmişse kart yok. Kurulumda seçilen konu tek başına "kaldığın yer" sayılmaz.
+- Konu sayfası (`skill_screen.dart`, beş konu): basamaklar açılan bölüm, adları getirdikleri seslerden ("Do, Mi ve Sol"). Sıradaki ders açık kart. Biten ders ve ara
+  durak dokununca yerinde açılır; ara durak kartı, geçilince önceki derslerin de tamamlandığını söyler (kural zaten böyleydi, ekranda yazmıyordu). Sırası gelmeyen
+  ders açılmaz. Yıldızlar, "tekrar önerilir" ve iki günde doğrulandı işareti satırın sağında duruyor. Premium yalnız kilit açıkken yazılır (bugün kapalı).
+- Serbest'ten kalkanlar: üstteki oyun kartı (oyun Dinle'de), "Derse hemen başla" düğmeleri, "Son açtıkların", dört alan sayfası ve "Sınavda sorulanlar" sırası
+  (Ezgi tekrarı Ses'te, Alkışla ritim Ritim'de). Son ölçülen ses aralığı satırda görünmüyor, arama listesinde yazıyor. Konu sayfasından kalkanlar: üst özet kartı ve kıvrılan yol. `free_recent` artık yazılmıyor.
+- Çizimden farklar: Sınav'da "Sınav tarihin" satırı (tarih seçimi kaybolmasın diye); konu sayfasında "İstatistik" satırı ve ders yıldızları; konu sayfasında profil
+  düğmesi yok (açılan öbür sayfalardaki gibi); ileriki basamaklarda kilit yerine numara, çünkü ara durakları denenebilir; tekrar kartları yalnız kart varsa,
+  Dinle'nin sonunda görünür; Ritim diktesi kil rengi değil mavi, çünkü uygulamada ritim ailesinden.
+- Karışık tekrar dersinin açıklaması artık ne yapılacağını söylüyor ("Do ve Mi yan yana; hangisi, onu bul."); ders içindeki ilk sayfada da bu yazı çıkar.
+- Ortak parçalar: bölüm başlığı ve rozet `opening_rows.dart`'a taşındı, Seviyeler de onu kullanıyor. `ExamCard`, `AreaTile` ve kıvrılan yolun kodu silindi.
+- Testler: yeni `topic_page_test.dart`; `free_practice_test.dart` yeniden yazıldı; 320 genişlik, 2,0 metin, koyu ve İngilizcede bütün bölümler ve bütün
+  basamaklar taşmadan açılıyor. Eski düzeni bekleyen testler uyarlandı.
+- Kontrol: `dart tool/quality_check.dart` temiz (biçim, analiz; 4021 test geçti, 17 atlandı).
+- Sınır: gerçek telefon, VoiceOver, Android ve kullanıcı denemesi yapılmadı. Simülatörde Serbest ve Nota, ortada kalınmış bir ilerlemeyle, açık ve koyu
+  görünümde görüldü; ilk gün, İngilizce ve büyük yazı test ortamında çizilen ekranlardan. `integration_test` uyarlandı ama çalıştırılmadı.
+
 ## 2027-01-01 — TEST-HIZ-01 testler paket hâlinde
 
 - Kullanıcı testlerin neden uzun sürdüğünü sorup hızlandırılmasını istedi. Ölçülen sebep: 393 test dosyasının her biri ayrı derlenip ayrı süreçte

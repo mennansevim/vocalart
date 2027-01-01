@@ -10,7 +10,7 @@ import 'package:resonia/trainer/learn/skill_screen.dart';
 import 'package:resonia/trainer/settings/membership_screen.dart';
 import 'package:resonia/trainer/state/trainer_store.dart';
 
-import 'trainer_app_test.dart' show app, memoryStore, settle;
+import 'trainer_app_test.dart' show app, memoryStore, settle, tapKey;
 
 void main() {
   TrainerStore make() => TrainerStore(MemoryTrainerPersistence());
@@ -140,42 +140,40 @@ void main() {
       expect(find.byKey(const Key('pro_lock')), findsNothing);
     });
 
-    testWidgets('the lesson list marks paid lessons only when gated', (
-      tester,
-    ) async {
+    testWidgets('the topic marks paid stages only when gated', (tester) async {
       await open(
         tester,
         const SkillScreen(trainer: TrainerKind.interval),
         gate: false,
       );
-      await tester.scrollUntilVisible(
-        find.text(paid.title),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Premium ile açılır'), findsNothing);
+      expect(find.textContaining('Basamak 2, 0/'), findsOneWidget);
+      expect(find.textContaining('Premium'), findsNothing);
+      await tapKey(tester, 'skill_stage_2');
+      expect(find.byKey(const Key('stage_premium_2')), findsNothing);
+      // Closed by order only: a tap opens nothing.
+      await tester.tap(find.byKey(ValueKey(paid.id)));
+      await settle(tester);
+      expect(find.byType(SkillScreen), findsOneWidget);
+      expect(find.byKey(const Key('skill_begin')), findsNothing);
     });
 
-    testWidgets('after the free stage, tapping a later paid lesson in the '
-        'list opens the lock page', (tester) async {
+    testWidgets('with the gate on, a paid stage says so once and its lessons '
+        'open the lock page', (tester) async {
       final store = await open(
         tester,
         const SkillScreen(trainer: TrainerKind.interval),
         gate: true,
       );
+      expect(find.byKey(const Key('stage_premium_1')), findsNothing);
+      expect(find.byKey(const Key('stage_premium_2')), findsOneWidget);
+      expect(find.text('Basamak 2, Premium'), findsOneWidget);
+      await tapKey(tester, 'skill_stage_2');
       final later = nodes[nodes.indexOf(paid) + 1];
       expect(store.isUnlocked(later), isFalse);
-      await tester.scrollUntilVisible(
-        find.text(later.title),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      // Bring the row clear of the pinned header before tapping it.
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, 200));
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.tap(find.text(later.title));
+      await tester.ensureVisible(find.byKey(ValueKey(later.id)));
       await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.byKey(ValueKey(later.id)));
+      await settle(tester);
       expect(find.byKey(const Key('pro_lock')), findsOneWidget);
     });
 
@@ -199,55 +197,6 @@ void main() {
           findsOneWidget,
         );
       }
-    });
-
-    testWidgets('STRAT-04: no Premium stage tag while the gate is off', (
-      tester,
-    ) async {
-      await open(
-        tester,
-        const SkillScreen(trainer: TrainerKind.interval),
-        gate: false,
-      );
-      await tester.scrollUntilVisible(
-        find.text('Basamak 2'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.byKey(const Key('stage_premium_Basamak 2')), findsNothing);
-    });
-
-    testWidgets('STRAT-04: with the gate on, paid stages carry the tag', (
-      tester,
-    ) async {
-      await open(
-        tester,
-        const SkillScreen(trainer: TrainerKind.interval),
-        gate: true,
-      );
-      expect(find.byKey(const Key('stage_premium_Basamak 1')), findsNothing);
-      await tester.scrollUntilVisible(
-        find.text('Basamak 2'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.byKey(const Key('stage_premium_Basamak 2')), findsOneWidget);
-    });
-
-    testWidgets('the lesson list shows the Premium mark with the gate on', (
-      tester,
-    ) async {
-      await open(
-        tester,
-        const SkillScreen(trainer: TrainerKind.interval),
-        gate: true,
-      );
-      await tester.scrollUntilVisible(
-        find.text(paid.title),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Premium ile açılır'), findsWidgets);
     });
   });
 }

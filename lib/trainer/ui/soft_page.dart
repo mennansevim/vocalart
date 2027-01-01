@@ -14,9 +14,13 @@ class SoftPage extends StatelessWidget {
     this.subtitle = '',
     required this.children,
     this.asTab = false,
+    this.action,
   });
   final String title, subtitle;
   final List<Widget> children;
+
+  /// A button at the end of the header, before the profile.
+  final Widget? action;
 
   /// A home tab: no back button, a profile button.
   final bool asTab;
@@ -34,7 +38,7 @@ class SoftPage extends StatelessWidget {
               child: TabHeader(
                 title: title,
                 line: subtitle,
-                actions: const [ProfileButton()],
+                actions: [?action, const ProfileButton()],
               ),
             )
           else
@@ -44,6 +48,7 @@ class SoftPage extends StatelessWidget {
               leading: BackSquare(
                 onTap: () => Navigator.of(context).maybePop(),
               ),
+              action: action,
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),

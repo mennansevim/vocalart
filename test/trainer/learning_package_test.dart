@@ -1218,8 +1218,6 @@ void main() {
       expect(find.byKey(const Key('pkg_start_card')), findsNothing);
       await tapKey(tester, 'cat_exam');
       expect(find.byKey(const Key('lib_mock_exam')), findsOneWidget);
-      await tester.tap(find.byTooltip('Geri').last);
-      await settle(tester);
       await tapKey(tester, 'tab_levels');
       expect(find.byKey(const Key('pkg_hero')), findsOneWidget);
       expect(store.packageCursor!.step!.id, 'music-intro.l1.s2');
@@ -1280,7 +1278,7 @@ void main() {
         ).push(MaterialPageRoute<void>(builder: (_) => const KoroHub()));
         await settle(tester);
         expect(find.byKey(const Key('lib_categories')), findsOneWidget);
-        expect(find.text('Serbest çalışma'), findsWidgets);
+        expect(find.text('Serbest'), findsWidgets);
         expect(find.byKey(const Key('pkg_start_card')), findsNothing);
         expect(store.packageCursor!.step!.id, 'music-intro.l1.s1');
       },
