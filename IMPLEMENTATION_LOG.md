@@ -1,5 +1,32 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-01 — SEKME-DORT-01 dört sekme ve Seviyeler
+
+- Kullanıcı "Dört sekmeye geç" dedi: "Açılan satırlar" tasarımının ikinci dilimi. Onaylı çizim: `design-exports/kullanim-mimarisi-2026-12-31/`
+  (`Acilan-3-Seviyeler`, ana klasörde, depoya eklenmedi). Serbest'in yeni sayfası onaylanmadı, içeriği aynı kaldı; Gelişim'in içeriği de.
+- Alt çubuk: Bugün, Seviyeler, Serbest, Gelişim (`tab_today`, `tab_levels`, `tab_free`, `tab_progress`). Ortadaki oynat düğmesi, Egzersizler sekmesi ve içindeki
+  Program/Serbest düğmesi kalktı. Profil sekmesi yok; yuvarlak profil düğmesi dört sekmede aynı yerde. Korodan dönünce açılmış olan sekme gelir.
+- Seviyeler (`levels_screen.dart`, `level_facts.dart`): tek seferde bir bölüm açık. Geçilen seviyeler tek satırda, açılınca yıldızlarıyla; bir seviyeye dokununca
+  çalışmaları kendi sayfasında yinelenebilir. Bulunulan seviyede çalışmalar satır satır, sıradaki açık. Kilitli seviye yalnız adını ve hedefini gösterir.
+- İki imleç ayrı tutulur: merdiven (`programmeCursor`, tarihsiz) hangi seviyede olunduğunu, günün imleci (`packageCursor`) bugün sırada ne olduğunu söyler. Tekrar,
+  pekiştirme ve aralıklı tekrar günlerinde günün çalışması önceki seviyedendir; ayrı kartta, seviyenin üstünde durur. Kontrol kilidi yalnız `levelCheckOpen`'dan
+  okunur (K9 değişmedi). "Bu konuyu biliyorum" bağlantısı yerine açık Kontrol satırı var.
+- Söz: çalışma "bitti" yalnız iki ayrı günde temiz, seviye "geçildi" yalnız kontrolüyle. Atlanmış seviye geçilmiş sayılmaz ("Önceki 3 seviye, 1 tanesini geçtin").
+- Ortak parçalar: Bugün'ün açılan satırları `opening_rows.dart`'a, sayfa çerçevesi `soft_page.dart`'a, dört sekmenin başlığı `TabHeader`'a alındı. Eski
+  seviye haritası, kart destesi ve onlara ait kod silindi.
+- Bakarken düzeltilen: kaydırınca yazılar artık saatin altına girmiyor (dört sekmede ve açılan sayfalarda); ekran okuyucuda sayfa başlığı profil düğmesiyle, gün
+  çubuğu bütün sayfayla, kilitli Kontrol çevresiyle birleşiyordu; büyük yazıda başlıklar bölünüyordu; koyu görünümde dolu yıldız sönüktü.
+- Geçilmiş kontrol yeniden yapılabildiği için: sonuç, bir üst seviyeyi yeniden "açıldı" diye duyurmuyor; bu kez geçilmezse "daha önce geçtin, bu sonuç onu
+  değiştirmez" yazıyor. Kayıt zaten böyleydi: ilk geçiş günü, yıldızlar ve pekiştirme günü değişmiyor (testi eklendi).
+- Kurulumda "Koro sekmesi" diyen iki söz "bölüm" oldu; koro ayrı bir sekme değil.
+- Çizimden farklar: "İlk 6 seviye bitti" yerine "İlk 6 seviyeyi geçtin"; tekrar kartı, programı bırakmış öğrencinin kartı ve program sonu çizimde yoktu.
+- Testler: `levels_screen_test.dart` (11 durum × 5 ekran: 402 ve 320 genişlik, metin 1,0/1,3/2,0, açık ve koyu, Türkçe ve İngilizce; iki imleç, kilit, atlanan
+  seviye, sekme açıkken geçilen seviye, programsız ve bitmiş program, ekran okuyucu metni, dört sekmede başlığın yeri). Eski sekme adlarını kullanan testler
+  uyarlandı; İngilizce, erişilebilirlik ve ekran sığma testlerine Seviyeler eklendi.
+- Kontrol: `dart tool/quality_check.dart` temiz (biçim, analiz; 4006 test geçti, 17 atlandı).
+- Sınır: gerçek telefon, VoiceOver, Android ve kullanıcı denemesi yapılmadı. Simülatörde yalnız ilk gün durumu, koyu görünümde görüldü; öbür durumlar test
+  ortamında çizilen ekranlardan. `integration_test` ve `SITE_SHOTS` isteyen site resimleri uyarlandı ama çalıştırılmadı.
+
 ## 2027-01-01 — BUGUN-SATIR-01 Bugün'de açılan satırlar
 
 - Kullanıcı üç Sıra tasarımından "Açılan satırlar"ı seçti ve "Bugün'den başla" dedi. Yalnız Bugün ekranı değişti; sekmeler ve ortadaki oynat düğmesi aynı.
@@ -24,7 +51,7 @@
 - Kontrol: biçim ve analiz temiz. Son hâliyle tam test: 3989 geçti, 17 atlandı, 1 düştü (`works_screens_test` "a MIDI uploaded with an assignment stays with
   the work"; koro, bu değişikliğin dışında, yük altında zaman aşımı daha önce de yazıldı). Bir önceki tam koşumda geçmişti; tek başına 5 koşuda 5 kez geçti.
 - Sınır: gerçek telefon, VoiceOver, Android ve kullanıcı denemesi yapılmadı. `integration_test` ve `SITE_SHOTS` isteyen site resimleri çalıştırılmadı.
-  Sayfa kaydırılınca satırlar saatin altından geçiyor; bu eskiden de böyleydi.
+  Sayfa kaydırılınca satırlar saatin altından geçiyor; bu eskiden de böyleydi (SEKME-DORT-01'de düzeltildi).
 
 ## 2026-12-31 · 1.0.80 (80) TestFlight'a yüklendi
 

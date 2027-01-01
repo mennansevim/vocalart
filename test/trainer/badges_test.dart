@@ -82,7 +82,7 @@ void main() {
     addTearDown(() => debugCardSharer = null);
     await tester.pumpWidget(app(store));
     await settle(tester);
-    await tapKey(tester, 'tab_2');
+    await tapKey(tester, 'tab_progress');
     await tester.scrollUntilVisible(
       find.byKey(const Key('badge_shelf')),
       200,

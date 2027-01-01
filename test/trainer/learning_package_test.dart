@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:resonia/trainer/koro/koro_hub.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:resonia/application/listen_choice_controller.dart';
@@ -33,6 +32,7 @@ import 'package:resonia/trainer/home/today_facts.dart';
 import 'package:resonia/trainer/learn/lesson_flow.dart';
 import 'package:resonia/trainer/learn/listen_choice_screen.dart';
 import 'package:resonia/trainer/prepare/breath_screen.dart';
+import 'package:resonia/trainer/learn/levels_screen.dart';
 import 'package:resonia/trainer/learn/package_flow.dart';
 import 'package:resonia/trainer/state/trainer_store.dart';
 import 'package:resonia/trainer/ui/kit.dart' show BigButton;
@@ -1124,7 +1124,7 @@ void main() {
         musicIntro.levels.first.practice.first,
         _pitch('draft-perc-highlow-200'),
       );
-      await tapKey(tester, 'tab_2');
+      await tapKey(tester, 'tab_progress');
       final card = find.byKey(const Key('level_card'));
       await tester.scrollUntilVisible(
         card,
@@ -1193,7 +1193,7 @@ void main() {
         'draft-perc-highlow-200',
       );
 
-      await tapKey(tester, 'tab_1');
+      await tapKey(tester, 'tab_levels');
       expect(find.byKey(const Key('pkg_hero')), findsOneWidget);
       expect(
         find.descendant(
@@ -1202,40 +1202,25 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Devam et'), findsOneWidget);
-      // The level's steps are listed under the swipeable levels, each with
-      // how far it is: one clean day is half way (two-day rule).
-      expect(find.byKey(const Key('pkg_levels_pager')), findsOneWidget);
-      expect(find.text('Seviye 1 çalışmaları'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('pkg_ex_music-intro.l1.s2')),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Bir gün daha temiz yap · %50'), findsOneWidget);
-      // Nothing done yet: the row says it is next, without an empty "%0".
+      // The level's exercises are its rows, each with how far it is: one
+      // clean day of two (two-day rule), never "bitti" yet.
       expect(
         find.descendant(
-          of: find.byKey(const Key('pkg_ex_music-intro.l1.s2')),
-          matching: find.text('Sıradaki'),
+          of: find.byKey(const Key('pkg_ex_music-intro.l1.s1')),
+          matching: find.text('1/2 gün'),
         ),
         findsOneWidget,
       );
-      expect(
-        find.text('Bu seviyedeki 5 çalışmayı ve kontrolü gör'),
-        findsNothing,
-      );
-      expect(find.byKey(const Key('pkg_free_practice')), findsNothing);
-      expect(find.byKey(const Key('lib_categories')), findsNothing);
+      expect(find.text('bitti'), findsNothing);
       // SERBEST-01: free practice is one tap away, the programme waits.
-      await tapKey(tester, 'side_free');
+      await tapKey(tester, 'tab_free');
       expect(find.byKey(const Key('lib_categories')), findsOneWidget);
       expect(find.byKey(const Key('pkg_start_card')), findsNothing);
       await tapKey(tester, 'cat_exam');
       expect(find.byKey(const Key('lib_mock_exam')), findsOneWidget);
       await tester.tap(find.byTooltip('Geri').last);
       await settle(tester);
-      await tapKey(tester, 'side_programme');
+      await tapKey(tester, 'tab_levels');
       expect(find.byKey(const Key('pkg_hero')), findsOneWidget);
       expect(store.packageCursor!.step!.id, 'music-intro.l1.s2');
     });
@@ -1246,7 +1231,7 @@ void main() {
       await tester.pumpWidget(app(store));
       await settle(tester);
 
-      await tapKey(tester, 'tab_1');
+      await tapKey(tester, 'tab_levels');
       await tapKey(tester, 'pkg_continue');
       expect(find.byType(ListenChoiceScreen), findsOneWidget);
       await answerRound(tester);
@@ -1259,7 +1244,7 @@ void main() {
         findsOneWidget,
       );
 
-      await tapKey(tester, 'tab_0');
+      await tapKey(tester, 'tab_today');
       expect(store.packageDoneToday, isTrue);
       expect(
         tester.widget<Text>(find.byKey(const Key('today_title'))).data,
@@ -1289,12 +1274,10 @@ void main() {
         await tester.pumpWidget(app(store));
         await settle(tester);
 
-        await tapKey(tester, 'tab_1');
-        Navigator.of(tester.element(find.byKey(const Key('pkg_hero')))).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const KoroHub(freePractice: true),
-          ),
-        );
+        await tapKey(tester, 'tab_levels');
+        Navigator.of(
+          tester.element(find.byKey(const Key('pkg_hero'))),
+        ).push(MaterialPageRoute<void>(builder: (_) => const KoroHub()));
         await settle(tester);
         expect(find.byKey(const Key('lib_categories')), findsOneWidget);
         expect(find.text('Serbest çalışma'), findsWidgets);
@@ -1303,7 +1286,7 @@ void main() {
       },
     );
 
-    testWidgets('the level list offers "I know this" and the locked line', (
+    testWidgets('the check opens from its row, and only once it may', (
       tester,
     ) async {
       player = FakeClipPlayer();
@@ -1312,37 +1295,28 @@ void main() {
       await settle(tester);
 
       // K9: the check is closed and there is no way round it yet.
-      await tapKey(tester, 'tab_1');
-      await tapKey(tester, 'pkg_path');
-      expect(find.byKey(const Key('pkg_know_1')), findsNothing);
-      await tester.tap(
-        find.byKey(const Key('pkg_step_music-intro.l1.check')),
-        warnIfMissed: false,
-      );
-      await settle(tester);
+      await tapKey(tester, 'tab_levels');
+      final check = find.byKey(const Key('pkg_ex_music-intro.l1.check'));
+      Finder status(String text) =>
+          find.descendant(of: check, matching: find.text(text));
+      expect(status('2 çalışma bitince'), findsOneWidget);
+      await tapKey(tester, 'pkg_ex_music-intro.l1.check');
+      expect(find.byKey(const Key('pkg_begin')), findsNothing);
       expect(find.byKey(const Key('check_start')), findsNothing);
-      await tester.tap(find.byTooltip('Geri').first);
-      await settle(tester);
 
       _masterTwo(store, musicIntro.levels.first);
+      await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(app(store));
       await settle(tester);
-      await tapKey(tester, 'tab_1');
-      await tapKey(tester, 'pkg_path');
+      await tapKey(tester, 'tab_levels');
+      expect(status('açık'), findsOneWidget);
+      await tapKey(tester, 'pkg_ex_music-intro.l1.check');
+      expect(find.text('Seviye 1 kontrolü'), findsOneWidget);
       expect(
-        find.byKey(const Key('pkg_step_music-intro.l1.s1')),
+        find.text('Bu konuyu biliyorsan kontrole şimdi geçebilirsin.'),
         findsOneWidget,
       );
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('pkg_locked_2')),
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-      expect(find.byKey(const Key('pkg_locked_2')), findsOneWidget);
-      await tester.drag(find.byType(Scrollable).last, const Offset(0, 900));
-      await settle(tester);
-      expect(find.byKey(const Key('pkg_step_music-intro.l2.s1')), findsNothing);
-      await tapKey(tester, 'pkg_know_1');
+      await tapKey(tester, 'pkg_begin');
       expect(find.byKey(const Key('check_start')), findsOneWidget);
 
       // Leaving the first part without a round: nothing is recorded.
@@ -1417,37 +1391,19 @@ void main() {
       await tester.pumpWidget(app(store));
       await settle(tester);
 
-      await tapKey(tester, 'tab_1');
+      await tapKey(tester, 'tab_levels');
       // Every level is built: the end says so, nothing is "on the way".
       expect(find.text('Bütün seviyeleri geçtin'), findsOneWidget);
       expect(find.textContaining('hazırlanıyor'), findsNothing);
-      expect(find.textContaining('tamamlandı'), findsNothing);
-      await tapKey(tester, 'pkg_continue');
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('pkg_coming')),
-        300,
-        scrollable: find.byType(Scrollable).last,
-      );
-      expect(find.text('Programın sonu'), findsOneWidget);
-      // Fifteen levels: scroll back up to the first one.
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('pkg_step_music-intro.l1.s1')),
-        -400,
-        scrollable: find.byType(Scrollable).last,
-      );
-      expect(
-        find.byKey(const Key('pkg_step_music-intro.l1.s1')),
-        findsOneWidget,
-      );
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('pkg_step_music-intro.l2.s5')),
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-      expect(
-        find.byKey(const Key('pkg_step_music-intro.l2.s5')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('pkg_coming')), findsNothing);
+      expect(find.byKey(const Key('pkg_now')), findsNothing);
+      expect(find.byKey(const Key('pkg_continue')), findsNothing);
+      expect(find.byKey(const Key('pkg_daily_challenge')), findsOneWidget);
+      // Every level stays open for repeating.
+      await tapKey(tester, 'pkg_behind');
+      await tapKey(tester, 'pkg_level_2');
+      expect(find.byType(LevelPage), findsOneWidget);
+      expect(find.byKey(const Key('pkg_ex_music-intro.l2.s5')), findsOneWidget);
     });
 
     testWidgets('after the programme: today\'s review, the stars and the '
@@ -1459,19 +1415,20 @@ void main() {
       }
       await tester.pumpWidget(app(store));
       await settle(tester);
-      await tapKey(tester, 'tab_1');
-      expect(find.textContaining('Günün tekrarı 1/3'), findsOneWidget);
+      await tapKey(tester, 'tab_levels');
+      expect(find.textContaining('Bugünün tekrarı 1/3'), findsOneWidget);
       expect(find.text('Bütün seviyeleri geçtin'), findsNothing);
       // Passed, not consolidated yet: one star a level.
-      expect(find.textContaining('Yıldızlar 17/51'), findsOneWidget);
-      expect(find.byKey(const Key('pkg_daily_challenge')), findsOneWidget);
-      expect(find.byKey(const Key('pkg_know')), findsNothing);
+      expect(find.text('17 seviyenin hepsini geçtin'), findsOneWidget);
+      expect(find.text('51 yıldızdan 17 tanesi'), findsOneWidget);
+      // Today's reviews come before the challenge.
+      expect(find.byKey(const Key('pkg_daily_challenge')), findsNothing);
       // The last check was passed today: the day's lesson already counts.
       expect(store.packageDoneToday, isTrue);
     });
 
-    testWidgets('a due review leads the hero before new work, no shortcut '
-        'to the check', (tester) async {
+    testWidgets('a due review comes before new work, the check stays '
+        'closed', (tester) async {
       player = FakeClipPlayer();
       final store = await _store();
       final s1 = programmeLevels.first;
@@ -1499,84 +1456,18 @@ void main() {
       }
       await tester.pumpWidget(app(store));
       await settle(tester);
-      await tapKey(tester, 'tab_1');
-      expect(find.text('Seviye 1 · tekrar'), findsOneWidget);
-      expect(find.textContaining('Aralıklı tekrar'), findsOneWidget);
-      expect(find.byKey(const Key('pkg_know')), findsNothing);
+      await tapKey(tester, 'tab_levels');
+      expect(find.text('Önce bir tekrar, seviye 1'), findsOneWidget);
+      expect(find.textContaining('Tekrar: '), findsOneWidget);
+      expect(find.text('2 çalışma bitince'), findsOneWidget);
       expect(find.byKey(const Key('pkg_daily_challenge')), findsNothing);
       // Two stars: passed and consolidated.
-      await tapKey(tester, 'pkg_path');
+      await tapKey(tester, 'pkg_behind');
       expect(find.byKey(const Key('pkg_stars_1')), findsOneWidget);
       expect(
         tester.widget<LevelStars>(find.byKey(const Key('pkg_stars_1'))).stars,
         2,
       );
-    });
-
-    testWidgets('a re-check day keeps the path on the ladder level', (
-      tester,
-    ) async {
-      player = FakeClipPlayer();
-      final store = await _store();
-      _passEarly(store, programmeLevels.take(5));
-      expect(store.packageCursor!.consolidation, isTrue);
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(app(store));
-      await settle(tester);
-      await tapKey(tester, 'tab_1');
-      // The re-check opens on its own level; adjusting forward reaches
-      // level 6, which reads as the current one, not locked.
-      final total = programmeLevels.length;
-      final path = find.byKey(const Key('pkg_path'));
-      var guard = 0;
-      while (!tester
-              .getSemantics(path)
-              .getSemanticsData()
-              .value
-              .startsWith('Seviye 6/') &&
-          guard++ < total) {
-        final node = tester.getSemantics(path);
-        node.owner!.performAction(node.id, SemanticsAction.increase);
-        await settle(tester);
-      }
-      expect(
-        tester.getSemantics(path).getSemanticsData().value,
-        'Seviye 6/$total: Şu an',
-      );
-      handle.dispose();
-    });
-
-    testWidgets('dogfood 2026-12-07: the level browser is one adjustable '
-        'control, not every level in one label', (tester) async {
-      player = FakeClipPlayer();
-      final store = await _store();
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(app(store));
-      await settle(tester);
-      await tapKey(tester, 'tab_1');
-      final total = programmeLevels.length;
-      SemanticsData path() => tester
-          .getSemantics(find.byKey(const Key('pkg_path')))
-          .getSemanticsData();
-      expect(path().label, 'Seviyeler');
-      expect(path().value, startsWith('Seviye 1/$total: '));
-      expect(path().increasedValue, startsWith('Seviye 2/$total: '));
-      expect(path().hasAction(SemanticsAction.increase), isTrue);
-      expect(path().hasAction(SemanticsAction.decrease), isFalse);
-      // The shown card is a button of its own.
-      final card = tester
-          .getSemantics(find.byKey(const Key('pkg_level_1')))
-          .getSemanticsData();
-      expect(card.flagsCollection.isButton, isTrue);
-      expect(card.hasAction(SemanticsAction.tap), isTrue);
-      expect(card.label, contains('Seviye 1'));
-
-      final node = tester.getSemantics(find.byKey(const Key('pkg_path')));
-      node.owner!.performAction(node.id, SemanticsAction.increase);
-      await settle(tester);
-      expect(path().value, startsWith('Seviye 2/$total: '));
-      expect(path().hasAction(SemanticsAction.decrease), isTrue);
-      handle.dispose();
     });
 
     testWidgets('PKG-02: after Müziğe Başlangıç the hero starts whole and '
@@ -1590,9 +1481,15 @@ void main() {
       await tester.pumpWidget(app(store, history: history));
       await settle(tester);
 
-      await tapKey(tester, 'tab_1');
+      await tapKey(tester, 'tab_levels');
       // One ladder: no "start the next package" step, Seviye 3 is next.
-      expect(find.text('Seviye 3 · Tam ses, yarım ses'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('pkg_now')),
+          matching: find.text('Tam ses, yarım ses'),
+        ),
+        findsOneWidget,
+      );
       await tapKey(tester, 'pkg_continue');
       expect(store.activePackage!.id, stepsLeapsId);
       // The optional warm-up is skipped: the first step is the new one.
@@ -1640,7 +1537,7 @@ void main() {
       final history = InMemoryResultHistory();
       await tester.pumpWidget(app(store, history: history));
       await settle(tester);
-      await tapKey(tester, 'tab_1');
+      await tapKey(tester, 'tab_levels');
       expect(store.packageCursor!.level.number, 5);
       await tapKey(tester, 'pkg_continue');
       expect(find.text('İkinci ses ne kadar yukarıda?'), findsOneWidget);
@@ -1681,7 +1578,7 @@ void main() {
       expect(mark!.passed, isTrue);
       await tester.pumpWidget(app(store));
       await settle(tester);
-      await tapKey(tester, 'tab_1');
+      await tapKey(tester, 'tab_levels');
       expect(find.textContaining('tamamlandı'), findsNothing);
       expect(store.packageCursor!.level.number, 4);
       expect(
@@ -1728,25 +1625,6 @@ void main() {
       await settle(tester);
       expect(find.byType(ListenChoiceScreen), findsOneWidget);
       expect(find.byType(LessonFlow), findsNothing);
-    });
-
-    testWidgets('"I know this" on the Exercises card opens the check', (
-      tester,
-    ) async {
-      player = FakeClipPlayer();
-      final store = await _store();
-      await tester.pumpWidget(app(store));
-      await settle(tester);
-      await tapKey(tester, 'tab_1');
-      // K9: hidden until two steps are mastered.
-      expect(find.byKey(const Key('pkg_know')), findsNothing);
-      _masterTwo(store, musicIntro.levels.first);
-      await tester.pumpWidget(app(store));
-      await settle(tester);
-      await tapKey(tester, 'tab_1');
-      await tapKey(tester, 'pkg_know');
-      expect(find.byKey(const Key('check_start')), findsOneWidget);
-      expect(find.text('Seviye 1 kontrolü'), findsOneWidget);
     });
 
     testWidgets('a round below the criterion does not pass the step', (
@@ -1859,7 +1737,7 @@ void main() {
       });
       await tester.pumpWidget(app(store));
       await settle(tester);
-      await tapKey(tester, 'tab_1');
+      await tapKey(tester, 'tab_levels');
       await tapKey(tester, 'pkg_start');
       await tapKey(tester, 'pkg_start_cancel');
       expect(store.activePackage, isNull);
@@ -1892,7 +1770,7 @@ void main() {
       await settle(tester);
       expect(store.activePackage?.id, musicIntroId);
       expect(store.packageInToday, store.route.lesson);
-      await tapKey(tester, 'tab_1');
+      await tapKey(tester, 'tab_levels');
       expect(find.byKey(const Key('pkg_start_card')), findsNothing);
     });
 
@@ -1912,7 +1790,7 @@ void main() {
       );
       await tester.pumpWidget(app(store));
       await settle(tester);
-      await tapKey(tester, 'tab_1');
+      await tapKey(tester, 'tab_levels');
       expect(
         find.descendant(
           of: find.byKey(const Key('pkg_hero')),
@@ -1940,11 +1818,7 @@ void main() {
       final begin = tester.getCenter(find.byKey(const Key('today_begin')));
       final deck = tester.getRect(find.byKey(const Key('daily_plan')));
       expect(deck.contains(begin), isTrue);
-      // The Exercises title stays on one line (no "Egzersizle / r").
-      await tapKey(tester, 'tab_1');
-      final title = find.text('Egzersizler').first;
-      final box = tester.renderObject<RenderParagraph>(title);
-      expect(box.didExceedMaxLines, isFalse);
+      await tapKey(tester, 'tab_levels');
       expect(tester.takeException(), isNull);
     });
 
@@ -1970,7 +1844,7 @@ void main() {
       await tester.pumpWidget(app(store));
       await settle(tester);
 
-      await tapKey(tester, 'tab_1');
+      await tapKey(tester, 'tab_levels');
       expect(store.activePackage?.id, musicIntroId);
       expect(find.byKey(const Key('pkg_start_card')), findsNothing);
     });

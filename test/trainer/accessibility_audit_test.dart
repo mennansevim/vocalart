@@ -140,9 +140,10 @@ void main() {
           await settle();
           await audit('bugun');
           for (final (key, label) in [
-            ('tab_1', 'ses'),
-            ('tab_2', 'ilerleme'),
-            ('tab_0', 'bugun-geri'),
+            ('tab_levels', 'seviyeler'),
+            ('tab_free', 'serbest'),
+            ('tab_progress', 'ilerleme'),
+            ('tab_today', 'bugun-geri'),
             ('open_settings', 'ayarlar-mod'),
             ('mode_choir', 'koro'),
             ('mode_voice', 'ses-modu'),

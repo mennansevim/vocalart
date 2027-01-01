@@ -1423,8 +1423,8 @@ class _GoalStep extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           tr(
-                            'Koro ödevleri için ayrı bir sekme açılır',
-                            'A separate tab opens for choir assignments',
+                            'Koro ödevlerinin kendi bölümü açılır',
+                            'Choir assignments get a section of their own',
                           ),
                           style: TT.small,
                         ),
@@ -1671,8 +1671,8 @@ class _ReadyState extends State<_Ready> {
           Ic.users,
           tr('Koro', 'Choir'),
           tr(
-            'Ödevlerin Koro sekmesinde',
-            'Your assignments are in the Choir tab',
+            'Ödevlerin Koro bölümünde',
+            'Your assignments are in the Choir section',
           ),
         ),
     ];

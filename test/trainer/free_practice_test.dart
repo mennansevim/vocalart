@@ -35,9 +35,8 @@ void main() {
     prepare?.call(store);
     await tester.pumpWidget(app(store));
     await settle(tester);
-    // Three taps from Today, a learner with a programme too.
-    await tapKey(tester, 'tab_1');
-    await tapKey(tester, 'side_free');
+    // Two taps from Today, a learner with a programme too.
+    await tapKey(tester, 'tab_free');
     return store;
   }
 
@@ -46,7 +45,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
   }
 
-  testWidgets('the third tap from Today starts a lesson', (tester) async {
+  testWidgets('the second tap from Today starts a lesson', (tester) async {
     final store = await openFree(tester);
     for (final kind in TrainerKind.values) {
       expect(find.byKey(Key('quick_${kind.id}')), findsOneWidget);
@@ -63,7 +62,9 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('the switch stays put and the last tiles show', (tester) async {
+  testWidgets('the tab opens at its top and the last tiles show', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(402, 874); // iPhone 17 Pro
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -71,12 +72,7 @@ void main() {
     await store.load();
     await tester.pumpWidget(app(store));
     await settle(tester);
-    await tapKey(tester, 'tab_1');
-    final before = tester.getTopLeft(find.byKey(const Key('side_free')));
-    // Not tapKey: that scrolls the switch to the top first.
-    await tester.tap(find.byKey(const Key('side_free')));
-    await settle(tester);
-    expect(tester.getTopLeft(find.byKey(const Key('side_free'))), before);
+    await tapKey(tester, 'tab_free');
     // Something of the second row above the bar says there is more.
     final list = tester.getRect(find.byType(ListView).last);
     expect(
@@ -133,9 +129,8 @@ void main() {
       await store.load();
       await tester.pumpWidget(app(store));
       await settle(tester);
-      await tapKey(tester, 'tab_1');
-      expect(find.byKey(const Key('pkg_hero')), findsOneWidget);
-      await tapKey(tester, 'side_free');
+      await tapKey(tester, 'tab_free');
+      expect(find.byKey(const Key('free_hero')), findsOneWidget);
       for (final page in ['ear', 'rhythm', 'voice', 'exam']) {
         await tapKey(tester, 'cat_$page');
         expect(find.byKey(Key('area_$page')), findsOneWidget);

@@ -13,7 +13,7 @@ void main() {
     await store.load();
     await tester.pumpWidget(app(store));
     await settle(tester);
-    await tapKey(tester, 'tab_1');
+    await tapKey(tester, 'tab_free');
     // No folded lab any more: every exercise is in its own area.
     expect(find.byKey(const Key('lib_lab_toggle')), findsNothing);
 

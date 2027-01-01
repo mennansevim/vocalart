@@ -154,9 +154,7 @@ void main() {
       tester
           .state<NavigatorState>(find.byType(Navigator).first)
           .push(
-            MaterialPageRoute<void>(
-              builder: (_) => const Scaffold(body: SettingsTab()),
-            ),
+            MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
           );
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));

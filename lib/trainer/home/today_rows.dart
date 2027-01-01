@@ -1,14 +1,11 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 
 import '../../app/theme/resonia_theme.dart';
-import '../../app/ui/pressable.dart';
 import '../../app/ui/stage_tone.dart';
 import '../../domain/lang.dart';
 import '../ui/kit.dart';
 import '../ui/mascot_catalog.dart';
+import '../ui/opening_rows.dart';
 import 'today_steps.dart';
 
 /// Today's exercises as rows that open in place (BUGUN-SATIR-01, the
@@ -64,7 +61,7 @@ class _TodayRowsState extends State<TodayRows> {
     // Coming back from the day's last exercise: its card is the news.
     if (nextRequiredStep(old.steps, old.done) >= 0 &&
         nextRequiredStep(widget.steps, widget.done) < 0) {
-      _reveal(() => _dayDone.currentContext);
+      revealCard(() => _dayDone.currentContext);
     }
   }
 
@@ -125,46 +122,8 @@ class _TodayRowsState extends State<TodayRows> {
   }
 }
 
-/// Text sizes from which the cards drop their picture and put the two
-/// buttons one under the other.
-bool _bigText(BuildContext context) =>
-    MediaQuery.textScalerOf(context).scale(16) > 21;
-
-TextStyle get _rowTitle =>
-    TT.title.copyWith(fontSize: 17, height: 1.25, fontWeight: FontWeight.w600);
-
-TextStyle get _rowLine => TT.small.copyWith(fontSize: 14, height: 1.3);
-
-/// Scrolls the page just enough to show the whole card once this frame is
-/// laid out. A card taller than the screen shows its top: its name comes
-/// first, the buttons are one scroll away.
-void _reveal(BuildContext? Function() card) {
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    final context = card();
-    if (context == null || !context.mounted) return;
-    final box = context.findRenderObject();
-    final viewport = RenderAbstractViewport.maybeOf(box);
-    final position = Scrollable.maybeOf(context)?.position;
-    if (box == null || viewport == null || position == null) return;
-    // The page runs under the status bar; the card must not.
-    final head = MediaQuery.viewPaddingOf(context).top + 8;
-    final top = viewport.getOffsetToReveal(box, 0).offset - head;
-    final bottom = viewport.getOffsetToReveal(box, 1).offset + 8;
-    final target = math
-        .min(math.max(position.pixels, bottom), top)
-        .clamp(position.minScrollExtent, position.maxScrollExtent);
-    if ((target - position.pixels).abs() < 1) return;
-    final time = ResoniaMotion.of(context, ResoniaMotion.medium);
-    if (time == Duration.zero) {
-      position.jumpTo(target);
-    } else {
-      position.animateTo(target, duration: time, curve: Curves.easeOutCubic);
-    }
-  });
-}
-
 /// One exercise still to do: a line that opens, or the open card.
-class _StepSection extends StatefulWidget {
+class _StepSection extends StatelessWidget {
   const _StepSection({
     required this.step,
     required this.open,
@@ -179,55 +138,22 @@ class _StepSection extends StatefulWidget {
   final VoidCallback? onDefer;
 
   @override
-  State<_StepSection> createState() => _StepSectionState();
-}
-
-class _StepSectionState extends State<_StepSection> {
-  void _show() {
-    if (widget.open) _reveal(() => mounted ? context : null);
-  }
-
-  @override
-  void didUpdateWidget(_StepSection old) {
-    super.didUpdateWidget(old);
-    // With reduced motion nothing animates, so nothing "ends" either.
-    if (!old.open && ResoniaMotion.reduced(context)) _show();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final step = widget.step, open = widget.open;
     final colors = step.tone.of(dark: TC.isDark);
-    final time = ResoniaMotion.of(context, ResoniaMotion.medium);
-    final content = open
-        ? _OpenCard(
-            step: step,
-            colors: colors,
-            onStart: widget.onStart,
-            onDefer: widget.onDefer,
-          )
-        : _ClosedRow(step: step, colors: colors, onOpen: widget.onOpen);
-    return AnimatedContainer(
+    return OpeningBox(
       key: Key('route_${step.id}'),
-      duration: time,
-      curve: Curves.easeOutCubic,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: open ? colors.soft : TC.card,
-        borderRadius: BorderRadius.circular(open ? 28 : 22),
-        border: Border.all(color: open ? colors.soft : TC.line),
-      ),
-      child: time == Duration.zero
-          ? content
-          : AnimatedSize(
-              duration: time,
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              // The card above closes as this one opens: only now is it
-              // known where the row ended up.
-              onEnd: _show,
-              child: content,
-            ),
+      open: open,
+      color: open ? colors.soft : TC.card,
+      border: open ? colors.soft : TC.line,
+      radius: open ? 28 : 22,
+      child: open
+          ? _OpenCard(
+              step: step,
+              colors: colors,
+              onStart: onStart,
+              onDefer: onDefer,
+            )
+          : _ClosedRow(step: step, colors: colors, onOpen: onOpen),
     );
   }
 }
@@ -277,9 +203,9 @@ class _ClosedRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(step.title, style: _rowTitle),
+                      Text(step.title, style: rowTitle),
                       const SizedBox(height: 2),
-                      Text(step.subtitle, style: _rowLine),
+                      Text(step.subtitle, style: rowLine),
                     ],
                   ),
                 ),
@@ -309,9 +235,9 @@ class _OpenCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final big = _bigText(context);
+    final big = bigText(context);
     final picture = big ? null : _picture(context);
-    final start = _CardButton(
+    final start = CardButton(
       key: const Key('today_begin'),
       label: tr('Başla', 'Start'),
       hint: step.title,
@@ -322,7 +248,7 @@ class _OpenCard extends StatelessWidget {
     );
     final later = onDefer == null
         ? null
-        : _CardButton(
+        : CardButton(
             key: const Key('today_defer'),
             label: tr('Sona bırak', 'Leave for last'),
             hint: step.title,
@@ -372,7 +298,12 @@ class _OpenCard extends StatelessWidget {
                               if (step.levelDays case final days?
                                   when days.isNotEmpty) ...[
                                 const SizedBox(height: 9),
-                                LevelDaysBar(days: days, colors: colors),
+                                LevelDaysBar(
+                                  key: const Key('today_level_bar'),
+                                  days: days,
+                                  fill: TC.isDark ? colors.ink : colors.field,
+                                  track: TC.card,
+                                ),
                               ],
                             ],
                           ),
@@ -398,21 +329,21 @@ class _OpenCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  _FactLine(
+                  FactLine(
                     key: const Key('today_what'),
                     icon: step.icon,
                     text: step.what ?? step.subtitle,
                     ink: colors.ink,
                   ),
                   if (step.why case final why?)
-                    _FactLine(
+                    FactLine(
                       key: const Key('today_why'),
                       icon: Ic.calendar,
                       text: why,
                       ink: colors.ink,
                     ),
                   if (step.note case final note?)
-                    _FactLine(
+                    FactLine(
                       key: const Key('today_note'),
                       icon: Ic.info,
                       text: note,
@@ -476,153 +407,6 @@ MascotState _stepMascot(String id) => switch (id) {
   _ => MascotState.lessonStart,
 };
 
-/// An icon and one sentence.
-class _FactLine extends StatelessWidget {
-  const _FactLine({
-    super.key,
-    required this.icon,
-    required this.text,
-    required this.ink,
-  });
-  final IconData icon;
-  final String text;
-  final Color ink;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 7),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 20, color: ink),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            text,
-            style: TT.body.copyWith(color: TC.ink, height: 1.4),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-/// The level's exercises as short bars, each in two halves: one half for
-/// each clean day the exercise needs. Optional exercises are not in it.
-class LevelDaysBar extends StatelessWidget {
-  const LevelDaysBar({super.key, required this.days, required this.colors});
-  final List<int> days;
-  final StageColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    final fill = TC.isDark ? colors.ink : colors.field;
-    final total = days.fold(0, (a, b) => a + b);
-    Widget half(bool on, {required bool first}) => Expanded(
-      child: Container(
-        height: 8,
-        decoration: BoxDecoration(
-          color: on ? fill : TC.card,
-          borderRadius: BorderRadius.horizontal(
-            left: Radius.circular(first ? 4 : 1),
-            right: Radius.circular(first ? 1 : 4),
-          ),
-        ),
-      ),
-    );
-    return Semantics(
-      label: tr(
-        '${days.length} çalışmanın her biri iki günde biter, '
-            '${days.length * 2} günden $total tamam',
-        'Each of the ${days.length} exercises takes two days, '
-            '$total of ${days.length * 2} done',
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: days.length * 38),
-        child: Row(
-          key: const Key('today_level_bar'),
-          children: [
-            for (final (i, d) in days.indexed) ...[
-              if (i > 0) const SizedBox(width: 6),
-              Expanded(
-                child: Row(
-                  children: [
-                    half(d > 0, first: true),
-                    const SizedBox(width: 2),
-                    half(d > 1, first: false),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A flat 56 pt button of a card.
-class _CardButton extends StatelessWidget {
-  const _CardButton({
-    super.key,
-    required this.label,
-    this.hint,
-    this.icon,
-    required this.fill,
-    required this.ink,
-    this.small = false,
-    required this.onTap,
-  });
-  final String label;
-
-  /// What the button acts on, for a screen reader.
-  final String? hint;
-  final IconData? icon;
-  final Color fill;
-  final Color ink;
-  final bool small;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    button: true,
-    label: hint == null ? label : '$label: $hint',
-    excludeSemantics: true,
-    onTap: onTap,
-    child: Pressable(
-      onTap: onTap,
-      excludeFromSemantics: true,
-      builder: (context, _) => Container(
-        constraints: const BoxConstraints(minHeight: 56),
-        padding: EdgeInsets.symmetric(horizontal: small ? 8 : 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: fill,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 22, color: ink),
-              const SizedBox(width: 9),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: small
-                    ? TT.title.copyWith(fontSize: 15, height: 1.2, color: ink)
-                    : TT.h3.copyWith(fontSize: 19, height: 1.2, color: ink),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
 /// The day's last card: every exercise the day asked for is done.
 class _DayDoneCard extends StatelessWidget {
   const _DayDoneCard({super.key, required this.steps, required this.onFree});
@@ -646,7 +430,7 @@ class _DayDoneCard extends StatelessWidget {
         children: [
           // The trophy belongs to a measured, clean round; a day without
           // one ends with the bird that only marks progress.
-          if (!_bigText(context) && mascotEnabled(context))
+          if (!bigText(context) && mascotEnabled(context))
             MascotView(
               played.any((p) => p.clean)
                   ? MascotState.celebrate
@@ -689,7 +473,7 @@ class _DayDoneCard extends StatelessWidget {
           if (onFree != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: _CardButton(
+              child: CardButton(
                 key: const Key('today_free'),
                 label: tr('Serbest çalış', 'Free practice'),
                 icon: Ic.layoutGrid,
@@ -757,7 +541,7 @@ class _DoneSection extends StatelessWidget {
                       Expanded(
                         child: Text(
                           label,
-                          style: _rowTitle.copyWith(fontSize: 16),
+                          style: rowTitle.copyWith(fontSize: 16),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -811,7 +595,7 @@ class _DoneSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title, style: TT.body.copyWith(color: TC.ink, height: 1.3)),
-          if (status != null) Text(status, style: _rowLine),
+          if (status != null) Text(status, style: rowLine),
         ],
       ),
     ),

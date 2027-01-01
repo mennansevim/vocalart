@@ -41,7 +41,7 @@ void main() {
         scrollable: find.byType(Scrollable).last,
       );
       expect(find.byKey(const Key('daily_challenge_card')), findsOneWidget);
-      await tapKey(tester, 'tab_1');
+      await tapKey(tester, 'tab_free');
       expect(find.byKey(const Key('lib_categories')), findsOneWidget);
       expect(find.byKey(const Key('lib_review')), findsNothing);
       expect(store.xp, 0);
@@ -116,8 +116,13 @@ void main() {
         await settle(tester);
 
         expect(find.byKey(const Key('today_begin')), findsOneWidget);
-        await tapKey(tester, 'tab_1');
-        await shot('exercises');
+        await tapKey(tester, 'tab_levels');
+        await shot('levels');
+        await scanPage();
+        expect(find.byKey(const Key('pkg_start_card')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tapKey(tester, 'tab_free');
+        await shot('free');
         await scanPage();
         expect(find.byKey(const Key('lib_categories')), findsOneWidget);
         expect(tester.takeException(), isNull);

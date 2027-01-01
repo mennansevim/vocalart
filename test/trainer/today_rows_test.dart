@@ -8,11 +8,12 @@ import 'package:resonia/domain/perception/pitch_comparison.dart';
 import 'package:resonia/trainer/domain/learning_package.dart';
 import 'package:resonia/trainer/home/home_shell.dart';
 import 'package:resonia/trainer/home/today_facts.dart';
-import 'package:resonia/trainer/home/today_rows.dart';
 import 'package:resonia/trainer/home/today_steps.dart';
 import 'package:resonia/trainer/prepare/breath_screen.dart';
 import 'package:resonia/trainer/state/trainer_store.dart';
 import 'package:resonia/trainer/ui/mascot_catalog.dart';
+import 'package:resonia/trainer/koro/koro_hub.dart';
+import 'package:resonia/trainer/ui/opening_rows.dart';
 
 import '../support/tour_fonts.dart';
 import 'trainer_app_test.dart' show app, settle, tapKey;
@@ -159,8 +160,9 @@ void main() {
       expect(_ids(s), ['breath', 'lesson']);
     });
 
-    testWidgets('the next exercise opens, and the walk and the centre button '
-        'follow the new order', (tester) async {
+    testWidgets('the next exercise opens, and the walk follows the new order', (
+      tester,
+    ) async {
       final s = await _Days(_doc()).open();
       await tester.pumpWidget(app(s));
       await settle(tester);
@@ -176,16 +178,14 @@ void main() {
 
       // The breath page counts from the new order and leads to the lesson
       // that now comes after it.
-      for (final start in ['today_begin', 'nav_orb']) {
-        await tapKey(tester, start);
-        expect(find.byType(BreathScreen), findsOneWidget, reason: start);
-        expect(find.textContaining('Adım 1/2'), findsOneWidget);
-        expect(find.text('Hazırlık · Adım 1 / 2'), findsOneWidget);
-        expect(find.text('Nefesi atla, derse geç'), findsOneWidget);
-        await tester.tap(find.byTooltip('Geri').last);
-        await settle(tester);
-        expect(find.byType(BreathScreen), findsNothing);
-      }
+      await tapKey(tester, 'today_begin');
+      expect(find.byType(BreathScreen), findsOneWidget);
+      expect(find.textContaining('Adım 1/2'), findsOneWidget);
+      expect(find.text('Hazırlık · Adım 1 / 2'), findsOneWidget);
+      expect(find.text('Nefesi atla, derse geç'), findsOneWidget);
+      await tester.tap(find.byTooltip('Geri').last);
+      await settle(tester);
+      expect(find.byType(BreathScreen), findsNothing);
     });
 
     testWidgets('undeferred, the breath closes the day', (tester) async {
@@ -193,7 +193,7 @@ void main() {
       _play(s);
       await tester.pumpWidget(app(s));
       await settle(tester);
-      await tapKey(tester, 'nav_orb');
+      await tapKey(tester, 'today_begin');
       expect(find.text('Hazırlık · Adım 2 / 2'), findsOneWidget);
       expect(find.text('Nefesi atla, derse geç'), findsNothing);
     });
@@ -378,6 +378,7 @@ void main() {
       expect(find.byKey(const Key('today_begin')), findsNothing);
       await tapKey(tester, 'today_free');
       expect(find.byKey(const Key('daily_plan')).hitTestable(), findsNothing);
+      expect(find.byType(KoroHub).hitTestable(), findsOneWidget);
     });
   });
 

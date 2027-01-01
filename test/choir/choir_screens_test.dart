@@ -464,7 +464,7 @@ void main() {
       await tester.pumpWidget(shell(t));
       await tester.pump();
       expect(find.byKey(const Key('tab_koro')), findsNothing);
-      expect(find.byKey(const Key('tab_2')), findsOneWidget);
+      expect(find.byKey(const Key('tab_progress')), findsOneWidget);
       // The switch is in Settings now, not on top of Today.
       expect(find.byKey(const Key('mode_choir')), findsNothing);
       await tester.tap(
@@ -476,11 +476,11 @@ void main() {
       expect(t.appMode, 'choir');
       // No choir yet: the way in, without a bottom bar.
       expect(find.text('Davet dosyasını aç'), findsOneWidget);
-      expect(find.byKey(const Key('tab_2')), findsNothing);
+      expect(find.byKey(const Key('tab_progress')), findsNothing);
       await tester.tap(find.byKey(const Key('mode_voice')));
       await tester.pumpAndSettle();
       expect(t.appMode, 'voice');
-      expect(find.byKey(const Key('tab_2')), findsOneWidget);
+      expect(find.byKey(const Key('tab_progress')), findsOneWidget);
     });
 
     testWidgets('a singer gets the choir bar and the deadline on Today', (

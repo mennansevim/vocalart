@@ -176,7 +176,7 @@ void main() {
 
     /// "Sınava hazırlan", where the exam's date is set.
     Future<void> openExamArea(WidgetTester tester) async {
-      await tapKey(tester, 'tab_1');
+      await tapKey(tester, 'tab_free');
       await tapKey(tester, 'cat_exam');
     }
 
@@ -310,7 +310,7 @@ void main() {
         tester.element(find.byKey(const Key('area_exam'))),
       ).popUntil((r) => r.isFirst);
       await settle(tester);
-      await tapKey(tester, 'tab_0');
+      await tapKey(tester, 'tab_today');
       await reveal(tester, find.byKey(const Key('exam_focus_title')));
       expect(
         tester.widget<Text>(find.byKey(const Key('exam_focus_title'))).data,

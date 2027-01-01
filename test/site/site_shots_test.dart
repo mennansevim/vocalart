@@ -62,7 +62,7 @@ void main() {
 
       expect(find.byKey(const Key('today_begin')), findsOneWidget);
       await shot('today');
-      await tapKey(tester, 'tab_1');
+      await tapKey(tester, 'tab_levels');
       await shot('exercises');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

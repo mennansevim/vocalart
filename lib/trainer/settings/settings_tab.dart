@@ -173,8 +173,10 @@ class ProfileButton extends StatelessWidget {
   }
 
   Widget _settingsButton(BuildContext context, VoidCallback open) => Semantics(
+    // Its own node: beside a page title it would read as one button with it.
+    container: true,
     button: true,
-    label: tr('Ayarlar', 'Settings'),
+    label: tr('Profil ve ayarlar', 'Profile and settings'),
     excludeSemantics: true,
     // A screen reader activates the node itself: excludeSemantics drops
     // the inner tap (dogfood 2026-12-07).
@@ -240,19 +242,16 @@ class ProfileButton extends StatelessWidget {
   );
 }
 
-/// Settings as a page of its own, reached from [ProfileButton].
+/// Profile and settings, a page of its own reached from [ProfileButton].
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
   @override
   Widget build(BuildContext context) =>
-      Scaffold(backgroundColor: TC.canvas, body: SettingsTab(pushed: true));
+      Scaffold(backgroundColor: TC.canvas, body: const _SettingsList());
 }
 
-class SettingsTab extends StatelessWidget {
-  const SettingsTab({super.key, this.pushed = false});
-
-  /// Opened as a page: a back arrow above the header.
-  final bool pushed;
+class _SettingsList extends StatelessWidget {
+  const _SettingsList();
 
   @override
   Widget build(BuildContext context) {
@@ -261,11 +260,10 @@ class SettingsTab extends StatelessWidget {
     // down ("Egzersiz ayarları", "Yardım ve gizlilik") so the list stays
     // short (2026-12-06 tidy-up).
     return SafeArea(
-      bottom: pushed,
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          if (pushed) CrumbBar(onBack: () => Navigator.of(context).pop()),
+          CrumbBar(onBack: () => Navigator.of(context).pop()),
           tabHeader(tr('Profil', 'Profile'), ''),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
@@ -276,7 +274,7 @@ class SettingsTab extends StatelessWidget {
                 // The voice/choir switch moved here from the top of Today.
                 if (ChoirScope.maybeOf(context) != null) ...[
                   _Caption(tr('Uygulama modu', 'App mode')),
-                  _ModeSwitch(store: store, pushed: pushed),
+                  _ModeSwitch(store: store),
                 ],
                 _Caption(tr('Sesin', 'Your voice')),
                 _Group([
@@ -1206,12 +1204,11 @@ class _Toggle extends StatelessWidget {
   );
 }
 
-/// "Ses eğitimi / Koro": which app the learner is in. Switching from the
-/// pushed Settings page goes straight back to the switched home.
+/// "Ses eğitimi / Koro": which app the learner is in. Switching goes
+/// straight back to the switched home.
 class _ModeSwitch extends StatelessWidget {
-  const _ModeSwitch({required this.store, required this.pushed});
+  const _ModeSwitch({required this.store});
   final TrainerStore store;
-  final bool pushed;
 
   @override
   Widget build(BuildContext context) {
@@ -1219,7 +1216,7 @@ class _ModeSwitch extends StatelessWidget {
       final on = (mode == 'choir') == (store.appMode == 'choir');
       void pick() {
         store.openMode(mode);
-        if (pushed) Navigator.of(context).maybePop();
+        Navigator.of(context).maybePop();
       }
 
       return Expanded(

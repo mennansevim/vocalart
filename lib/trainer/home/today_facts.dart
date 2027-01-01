@@ -41,8 +41,14 @@ List<int>? levelCleanDays(PackageCursor cursor, PackageLedger ledger) {
 }
 
 /// Why this exercise is on today: the second day, a failed check, a review
-/// that came due. Null when the cursor holds no reason of its own.
-String? packageReason(TrainerStore store, PackageCursor cursor) {
+/// that came due. Null when the cursor holds no reason of its own. With
+/// [ruleSaid] the two-day rule stands above the card already, so a plain new
+/// exercise has nothing to add.
+String? packageReason(
+  TrainerStore store,
+  PackageCursor cursor, {
+  bool ruleSaid = false,
+}) {
   final step = cursor.step;
   if (step == null) return null;
   final ledger = store.ledgerOf(cursor.package.id);
@@ -128,6 +134,8 @@ String? packageReason(TrainerStore store, PackageCursor cursor) {
           'Tekrarı yaptın, sıra yeni çalışmada.',
           'The review is done; now something new.',
         )
+      : ruleSaid
+      ? null
       : tr(
           'Yeni çalışma: iki ayrı günde temiz yapınca biter.',
           'New: it is finished once it is clean on two days.',

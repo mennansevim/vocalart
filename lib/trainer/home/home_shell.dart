@@ -27,6 +27,7 @@ import '../learn/review_cards.dart';
 import '../prepare/breath_screen.dart';
 import '../prepare/warm_up_screen.dart';
 import '../learn/lesson_flow.dart';
+import '../learn/levels_screen.dart';
 import '../learn/package_flow.dart';
 import '../learn/placement_flow.dart';
 import '../practice/practice_setup.dart';
@@ -56,7 +57,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  String _tab = 'tab_0';
+  String _tab = 'tab_today';
   String _choirTab = 'choir_tab_home';
 
   /// The choir tabs opened since the choir came on screen; the others are
@@ -102,13 +103,11 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   /// The other mode is about to show: the choir opens on its own page, and
-  /// voice training is found on Today when the choir was opened from the
-  /// Profile tab.
+  /// voice training waits on the tab it was left on.
   void _modeShown(bool choir) {
     if (!choir) return;
     _choirTab = 'choir_tab_home';
     _openedTabs.clear();
-    if (_tab == 'tab_3') _tab = 'tab_0';
   }
 
   void _pickChoir(TrainerStore store, String id) {
@@ -155,52 +154,34 @@ class _HomeShellState extends State<HomeShell> {
     return null;
   }
 
-  /// The orb (DESIGN-47): today's next step, as the Today card's button
-  /// opens it; with the day done, the exercise catalogue.
-  void _practiseNow(TrainerStore store) {
-    final steps = todaySteps(
-      store,
-      liveAudio: TrainerScope.of(context).liveAudio,
-    );
-    final current = nextRequiredStep(steps, [
-      for (final s in steps) s.isDone(),
-    ]);
-    if (current < 0) {
-      setState(() => _tab = 'tab_1');
-      return;
-    }
-    final reason = steps[current].unavailable;
-    if (reason != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(reason)));
-      return;
-    }
-    beginTodayRoute(store, Navigator.of(context), from: current);
-  }
-
+  /// The four pages of voice training (SEKME-DORT-01, 2027-01-01): what is on
+  /// today, the way through the levels, everything else, what came of it. The
+  /// profile is the avatar at the top of each.
   List<ShellTab> _voiceTabs() => [
     ShellTab(
-      'tab_0',
+      'tab_today',
       Ic.house,
       tr('Bugün', 'Today'),
-      PlayTab(onSeeAll: () => setState(() => _tab = 'tab_1')),
+      PlayTab(onFree: () => setState(() => _tab = 'tab_free')),
     ),
     ShellTab(
-      'tab_1',
+      'tab_levels',
+      Ic.stairsUp,
+      tr('Seviyeler', 'Levels'),
+      const LevelsScreen(asTab: true),
+    ),
+    ShellTab(
+      'tab_free',
       Ic.layoutGrid,
-      tr('Egzersizler', 'Exercises'),
-      KoroHub(asTab: true),
+      tr('Serbest', 'Free practice'),
+      const KoroHub(asTab: true),
     ),
     ShellTab(
-      'tab_2',
+      'tab_progress',
       Ic.chartNoAxesColumn,
       tr('Gelişim', 'Progress'),
-      StatsTab(onStart: () => setState(() => _tab = 'tab_1')),
+      StatsTab(onStart: () => setState(() => _tab = 'tab_today')),
     ),
-    // A tab like the others (usability review 2026-12-06): the bar stays
-    // and there is no back arrow to a place the learner never left.
-    ShellTab('tab_3', Ic.user, tr('Profil', 'Profile'), const SettingsTab()),
   ];
 
   VoidCallback _choirPicker(TrainerStore store, Choir choir) =>
@@ -368,7 +349,6 @@ class _HomeShellState extends State<HomeShell> {
                   _tab = items[i].key;
                 }
               }),
-              onPlay: choirShown ? null : () => _practiseNow(store),
               fade: fade,
               keepBar: choir != null,
             ),
@@ -445,10 +425,10 @@ Future<void> startTodaySession(TrainerStore store, NavigatorState nav) async {
 }
 
 class PlayTab extends StatefulWidget {
-  const PlayTab({super.key, this.onSeeAll});
+  const PlayTab({super.key, this.onFree});
 
-  /// "Egzersiz seç": switches to the Exercises tab.
-  final VoidCallback? onSeeAll;
+  /// "Serbest çalış" on a finished day: switches to the Free practice tab.
+  final VoidCallback? onFree;
   @override
   State<PlayTab> createState() => _PlayTabState();
 }
@@ -1022,22 +1002,14 @@ class _PlayTabState extends State<PlayTab> {
     // BUGUN-SATIR-01: "Bugün" with the streak and profile buttons, then the
     // day's exercises as rows that open in place. The plan and its
     // preferences sit behind the "Yarın" row; XP lives on Progress.
-    return DecoratedBox(
-      decoration: BoxDecoration(gradient: softStageGradient()),
+    return SoftStage(
       child: ListView(
-        // Without the mode bar (trainer-only builds) the page keeps clear
-        // of the status bar itself.
-        padding: EdgeInsets.fromLTRB(
-          20,
-          8 + MediaQuery.paddingOf(context).top,
-          20,
-          32,
-        ),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
           _TodayBoard(
             store: store,
             onBegin: _beginToday,
-            onFree: widget.onSeeAll,
+            onFree: widget.onFree,
           ),
         ],
       ),
@@ -1136,7 +1108,7 @@ class _TodayBoard extends StatelessWidget {
   final TrainerStore store;
   final void Function(int from) onBegin;
 
-  /// "Serbest çalış" on a finished day: the Exercises tab.
+  /// "Serbest çalış" on a finished day: the Free practice tab.
   final VoidCallback? onFree;
 
   @override
@@ -1171,7 +1143,7 @@ class _TodayBoard extends StatelessWidget {
         ),
         // The user's decision of 2026-12-30: the mock exam stands first, for
         // everyone, before the day's own steps.
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         const ExamTodayButton(),
         const SizedBox(height: 16),
         TodayRows(
@@ -1224,63 +1196,24 @@ class _TodayBoard extends StatelessWidget {
   }
 }
 
-/// "Bugün", the plan's size and the two header buttons. On a narrow
-/// screen or with large text the buttons take their own row, so the title
-/// never breaks words.
+/// "Bugün", the plan's size, the streak and the profile.
 class _TodayHeader extends StatelessWidget {
   const _TodayHeader({required this.store, required this.summary});
   final TrainerStore store;
   final String summary;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            tr('Bugün', 'Today'),
-            key: const Key('today_greeting'),
-            style: TT.h1.copyWith(fontSize: 34, height: 1.1, letterSpacing: -1),
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          summary,
-          key: const Key('today_plan_total'),
-          style: TT.body.copyWith(color: TC.heroMuted),
-        ),
-      ],
-    );
-    final buttons = [
+  Widget build(BuildContext context) => TabHeader(
+    title: tr('Bugün', 'Today'),
+    titleKey: const Key('today_greeting'),
+    line: summary,
+    lineKey: const Key('today_plan_total'),
+    actions: [
       _StreakPill(store: store),
       const SizedBox(width: 6),
       const ProfileButton(),
-    ];
-    return LayoutBuilder(
-      builder: (context, box) {
-        final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-        if (box.maxWidth >= 340 && scale <= 1.3) {
-          return Row(
-            children: [
-              Expanded(child: text),
-              const SizedBox(width: 8),
-              ...buttons,
-            ],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(children: [const Spacer(), ...buttons]),
-            const SizedBox(height: 8),
-            text,
-          ],
-        );
-      },
-    );
-  }
+    ],
+  );
 }
 
 /// The streak as a flame and its day count; opens the streak calendar.
@@ -2099,9 +2032,9 @@ Future<void> showVoicePartSheet(BuildContext context) {
         Text(
           tr(
             'Tenor ve bas seçilince dersler bir oktav pesten çalar. '
-                'Emin değilsen Egzersizler sekmesindeki ses aralığı testi taslak bir öneri verir.',
+                'Emin değilsen Serbest sekmesindeki ses aralığı testi taslak bir öneri verir.',
             'With tenor or bass, lessons play an octave lower. '
-                'If you are not sure, the range test in the Exercises tab gives a draft suggestion.',
+                'If you are not sure, the range test in the Free practice tab gives a draft suggestion.',
           ),
           style: TT.small,
         ),

@@ -37,7 +37,7 @@ void main() {
     seed?.call(store);
     await tester.pumpWidget(app(store));
     await settle(tester);
-    await tapKey(tester, 'tab_1');
+    await tapKey(tester, 'tab_free');
     return store;
   }
 

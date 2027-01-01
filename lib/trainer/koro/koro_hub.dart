@@ -2,74 +2,39 @@ import 'package:flutter/material.dart';
 
 import '../../domain/lang.dart';
 import '../app/scope.dart';
-import '../domain/learning_package.dart';
 import '../exam/exam_card.dart';
 import '../exam/mock_exam_screen.dart' show PieceStationScreen;
 import '../domain/trainers.dart';
-import '../learn/package_flow.dart';
 import '../learn/skill_screen.dart' show openNextLesson;
-import '../settings/settings_tab.dart';
 import '../sing/sing_note_station_screen.dart';
 import '../state/trainer_store.dart';
 import '../ui/kit.dart';
 import '../ui/mascot_catalog.dart';
-import '../ui/study_page_header.dart';
+import '../ui/soft_page.dart';
 import 'exercise_catalog.dart';
 import 'exercise_tab_parts.dart';
 import 'wrong_note_screen.dart';
 
-/// The "Egzersizler" tab (every learner, ADR-035) with its two sides:
-/// "Programım" (the package's one next step) and "Serbest çalışma".
+/// "Serbest çalışma": everything outside the programme, a tab of its own
+/// since SEKME-DORT-01 (2027-01-01; the programme is the Seviyeler tab).
 ///
-/// SERBEST-01 (2026-12-22): free practice used to be a catalog that a
-/// learner with a programme could not reach from the tab. It now sits one
-/// tap away: a game to start at once, the next lesson of each skill
-/// (2026-12-30: three taps from Today instead of five), then four things to
-/// do; the lists wait behind them. Status tags stay honest about what is
+/// SERBEST-01 (2026-12-22): a game to start at once, the next lesson of each
+/// skill (2026-12-30: two taps from Today), then four things to do; the
+/// lists wait behind them. Status tags stay honest about what is
 /// experimental, draft or still waiting for recordings.
-class KoroHub extends StatefulWidget {
-  const KoroHub({super.key, this.asTab = false, this.freePractice = false});
+class KoroHub extends StatelessWidget {
+  const KoroHub({super.key, this.asTab = false});
 
-  /// Shown as the home "Egzersizler" tab: no back button, a profile button.
+  /// Shown as a home tab: no back button, a profile button.
   final bool asTab;
 
-  /// Opens on "Serbest çalışma" alone, without the switch: for links that
-  /// mean free practice.
-  final bool freePractice;
-
   @override
-  State<KoroHub> createState() => _KoroHubState();
-}
-
-class _KoroHubState extends State<KoroHub> {
-  var _free = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final cursor = TrainerScope.of(context).store.packageCursor;
-    final both = !widget.freePractice && cursor != null;
-    final free = !both || _free;
-    return _Page(
-      title: widget.freePractice
-          ? freePracticeTitle
-          : tr('Egzersizler', 'Exercises'),
-      // Not under the switch: the line would push it down as it is tapped.
-      subtitle: free && !both
-          ? tr('Canın ne çalışmak istiyor?', 'What do you feel like doing?')
-          : '',
-      asTab: widget.asTab,
-      children: [
-        if (both) ...[
-          _SideSwitch(free: free, onChanged: (v) => setState(() => _free = v)),
-          const SizedBox(height: 18),
-        ],
-        if (free)
-          _FreePractice(cursor: cursor)
-        else
-          PackageHero(cursor: cursor),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => SoftPage(
+    title: freePracticeTitle,
+    subtitle: tr('Canın ne çalışmak istiyor?', 'What do you feel like doing?'),
+    asTab: asTab,
+    children: const [_FreePractice()],
+  );
 }
 
 /// One name for it everywhere.
@@ -102,109 +67,10 @@ extension _AreaAction on ExerciseArea {
   };
 }
 
-/// Shared frame of the tab and its lists.
-class _Page extends StatelessWidget {
-  const _Page({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.children,
-    this.asTab = false,
-  });
-  final String title, subtitle;
-  final List<Widget> children;
-  final bool asTab;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: TC.canvas,
-    body: DecoratedBox(
-      decoration: BoxDecoration(gradient: softStageGradient()),
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          SoftPageHeader(
-            title: title,
-            subtitle: subtitle,
-            leading: asTab
-                ? null
-                : BackSquare(onTap: () => Navigator.of(context).maybePop()),
-            actions: asTab ? const [ProfileButton()] : const [],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: children,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-/// "Programım | Serbest çalışma". Its own widget because the labels must
-/// shrink, not wrap, with very large text.
-class _SideSwitch extends StatelessWidget {
-  const _SideSwitch({required this.free, required this.onChanged});
-  final bool free;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(4),
-    decoration: BoxDecoration(
-      color: TC.card,
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Row(
-      children: [
-        for (final v in const [false, true])
-          Expanded(
-            child: Semantics(
-              button: true,
-              selected: v == free,
-              child: GestureDetector(
-                key: Key(v ? 'side_free' : 'side_programme'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  tapHaptic(context);
-                  onChanged(v);
-                },
-                child: Container(
-                  height: 48,
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  decoration: BoxDecoration(
-                    color: v == free ? TC.primarySoft : null,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      v ? freePracticeTitle : tr('Programım', 'My programme'),
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                        color: v == free ? TC.primary : TC.body,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
-}
-
 /// First screen of free practice: start a game or a lesson now, or pick what
 /// to do.
 class _FreePractice extends StatelessWidget {
-  const _FreePractice({required this.cursor});
-  final PackageCursor? cursor;
+  const _FreePractice();
 
   @override
   Widget build(BuildContext context) {
@@ -292,12 +158,6 @@ class _FreePractice extends StatelessWidget {
                 ),
             ],
           ),
-        ],
-        // PKG-01: a learner who left the package can start it again here
-        // (with a confirmation).
-        if (cursor == null) ...[
-          const SizedBox(height: 14),
-          const PackageStartCard(),
         ],
         const SizedBox(height: 6),
         Center(
@@ -423,7 +283,7 @@ class _AreaPage extends StatelessWidget {
       for (final r in all)
         if (r.area == area && r.id != 'lib_mock_exam' && !asked.contains(r)) r,
     ];
-    return _Page(
+    return SoftPage(
       key: Key('area_${area.name}'),
       title: area.action,
       subtitle: area.detail,
@@ -489,7 +349,7 @@ class _AllPageState extends State<_AllPage> {
             _fold(r.area.action).contains(query))
           r,
     ];
-    return _Page(
+    return SoftPage(
       title: tr('Tüm egzersizler', 'All exercises'),
       subtitle: tr('Adını yaz ya da listeden seç', 'Type a name or pick one'),
       children: [

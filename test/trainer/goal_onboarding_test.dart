@@ -291,7 +291,7 @@ void main() {
       find.text('Rotanın sonunda isteğe bağlı bir ses adımı'),
       findsOneWidget,
     );
-    expect(find.text('Ödevlerin Koro sekmesinde'), findsOneWidget);
+    expect(find.text('Ödevlerin Koro bölümünde'), findsOneWidget);
     expect(store.answers['obStep'], 'ready');
     _expectNoMovedStep();
 
@@ -449,7 +449,7 @@ void main() {
     expect(store.answers['goal'], 'choir');
     expect(store.inChoir, isFalse);
     expect(store.roles, isEmpty);
-    expect(find.text('Ödevlerin Koro sekmesinde'), findsNothing);
+    expect(find.text('Ödevlerin Koro bölümünde'), findsNothing);
   });
 
   testWidgets('a beginner starts Müziğe Başlangıç, no microphone step', (

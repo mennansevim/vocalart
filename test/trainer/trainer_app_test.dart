@@ -256,7 +256,7 @@ void main() {
     await settle(tester);
 
     // The skill grid lives on the Exercises tab.
-    await tapKey(tester, 'tab_1');
+    await tapKey(tester, 'tab_free');
     await tapKey(tester, 'cat_ear');
     await tapKey(tester, 'skill_interval');
     expect(find.text('Basamak 1'), findsOneWidget);
@@ -278,7 +278,7 @@ void main() {
     await tester.pumpWidget(app(store));
     await settle(tester);
 
-    await tapKey(tester, 'tab_1');
+    await tapKey(tester, 'tab_free');
     await tapKey(tester, 'cat_ear');
     await tapKey(tester, 'skill_pitch');
     await tapKey(tester, 'skill_free');
@@ -316,7 +316,7 @@ void main() {
     await store.load();
     await tester.pumpWidget(app(store));
     await settle(tester);
-    await tapKey(tester, 'tab_1');
+    await tapKey(tester, 'tab_free');
     await tapKey(tester, 'cat_ear');
     await tapKey(tester, 'skill_pitch');
     await tapKey(tester, 'skill_free');
@@ -373,8 +373,8 @@ void main() {
     await store.load();
     await tester.pumpWidget(app(store));
     await settle(tester);
-    await tapKey(tester, 'tab_1');
-    expect(find.text('Egzersizler'), findsWidgets);
+    await tapKey(tester, 'tab_free');
+    expect(find.text('Serbest çalışma'), findsWidgets);
     // SERBEST-01: areas are pages; the chord placeholder waits in the exam
     // one as a muted "coming soon" line.
     expect(find.text('Ses aralığını ölç'), findsNothing);
@@ -399,7 +399,7 @@ void main() {
     await store.load();
     await tester.pumpWidget(app(store));
     await settle(tester);
-    await tapKey(tester, 'tab_1');
+    await tapKey(tester, 'tab_free');
     expect(find.byKey(const Key('free_hero')), findsOneWidget);
     expect(find.byKey(const Key('lib_recent')), findsNothing);
     await tapKey(tester, 'cat_ear');
@@ -448,7 +448,7 @@ void main() {
     }
     await tester.pumpWidget(app(store));
     await settle(tester);
-    await tapKey(tester, 'tab_2');
+    await tapKey(tester, 'tab_progress');
     await tester.scrollUntilVisible(
       find.byKey(const Key('stats_range')),
       200,
@@ -472,7 +472,7 @@ void main() {
     }
     await tester.pumpWidget(app(store));
     await settle(tester);
-    await tapKey(tester, 'tab_2');
+    await tapKey(tester, 'tab_progress');
     await tester.scrollUntilVisible(
       find.byKey(const Key('stats_suggest')),
       200,
@@ -493,13 +493,13 @@ void main() {
     await store.load();
     await tester.pumpWidget(app(store));
     await settle(tester);
-    await tapKey(tester, 'tab_2');
+    await tapKey(tester, 'tab_progress');
     // A learner with no practice yet sees one invitation instead.
     expect(find.byKey(const Key('stats_empty')), findsOneWidget);
     expect(find.text('Pt'), findsNothing);
     store.recordAnswer(TrainerKind.chord, 'maj', true);
-    await tapKey(tester, 'tab_0');
-    await tapKey(tester, 'tab_2');
+    await tapKey(tester, 'tab_today');
+    await tapKey(tester, 'tab_progress');
     expect(find.textContaining('Çırak için 490 XP'), findsOneWidget);
     // Two-letter day names, as on the Bugün week bar.
     for (final day in ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz']) {
