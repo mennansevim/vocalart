@@ -1,5 +1,7 @@
 # Resonia — Current Roadmap
 
+**2027-01-01 — 1.0.83 (83) TestFlight'a yüklendi:** Yeni ana ekran: açılan satırlar, dört sekme, Serbest. Yerel main'de, push edilmedi. Telefon denemesi açık; App Store incelemesine gönderilmedi.
+
 **2027-01-01 — 1.0.82 (82) TestFlight'a yüklendi:** Kadın jürinin yakasında Vocalart broşu. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 
 **2027-01-01 — SINAV-JURI-01 kadın jürinin yakasında Vocalart broşu (TestFlight 1.0.82'de):** 11 klip ve durağan kare yenilendi; kod ve sesler

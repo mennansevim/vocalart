@@ -1,5 +1,16 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-01 · 1.0.83 (83) TestFlight'a yüklendi
+
+- Kullanıcı 1.0.82'de eski ana ekranı görünce "Birleştir ve yükle" dedi. Kaynak: yerel `main` `41ba08b` (`deneme-bugun-ustte` `f8ad18b` +
+  `bugun-acilan-satirlar` `c4ea336`) + yalnız sürüm artışı, ayrı temiz kopyada derlendi. Kodda çakışma yoktu; iki günlük dosyasında iki taraf da korundu.
+- 1.0.82'den sonra gelen: Bugün'de açılan satırlar, dört sekme ve Seviyeler, yeni Serbest ve konu sayfaları (aşağıda). Commit edilmemiş koro kayıt
+  düzeltmesi bu sürümde yok.
+- `dart tool/quality_check.dart` temiz: 4021 test geçti, 17 atlandı. Simülatörde (iPhone 17) Bugün ve Serbest görüldü, Seviyeler öğe ağacından okundu.
+- `verify_ios_ipa.py` geçti; 67 jüri ve piyano dosyası kaynakla aynı. `Vocalart.ipa` 84527019 bayt, SHA-256
+  `ce9abfa9a1d2ddf84d3c1a0176663e1eb4528b3fb5bff99228d3c3419b8aec91`; arşiviyle `build/ios/ipa-1.0.83+83/`. Geçici define dosyası silindi.
+- 16:00'da "Upload succeeded"; App Store Connect'te işleniyor. App Store incelemesine gönderilmedi; fiziksel cihaz denemesi açık.
+
 ## 2027-01-01 · 1.0.82 (82) TestFlight'a yüklendi
 
 - Kullanıcı "testflight" dedi. Kaynak: `deneme-bugun-ustte` `5fcb085` + commit edilmemiş 12 jüri dosyası (`assets/jury/A*`) + sürüm artışı, ayrı temiz
