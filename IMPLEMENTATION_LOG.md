@@ -1,5 +1,16 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-01 · 1.0.87 (87) TestFlight'a yüklendi
+
+- Kullanıcı "Hazırla ve yükle" dedi. Kaynak: `main` `52014ee` + yalnız sürüm artışı, ayrı temiz kopyada derlendi. Commit edilmemiş dört ses mikseri düzeltmesi bu sürümde yok.
+- 1.0.86'dan sonra gelen: yalnız şefin gördüğü eser (KORO-GIZLI-01), `HIDDEN_WORKS_SERVER=true` ile; sonraki sürümler de bu bayrakla derlenmeli, yoksa çevrimiçi koroda
+  yeni eserler yine açık başlar. Koro sonuç listesi, koristin kendi bilgisi ve dört ses özelliği kapalı.
+- `quality_check.dart --all`: 410 dosya; 4201 geçti, 18 atlandı, 1 düştü (`roster_screens_test` resim silme: silinen dosyaya makine yüklüyken erken bakıyor; aynı kodla
+  tek başına 3 koşuda 3 kez geçti). Ardından kalanlarla koşan kontrol temiz.
+- `verify_ios_ipa.py` geçti; 63 jüri ve örnek koro dosyası kaynakla aynı. `Vocalart.ipa` 85482709 bayt, SHA-256
+  `f79d32279ec79d4b27f5a9043e6fc2982d7090dcfa90aecb5ddf024740201cf7`; arşiviyle `build/ios/ipa-1.0.87+87/`. Geçici define dosyası silindi.
+- 23:29'de "Upload succeeded"; App Store Connect'te işleniyor. App Store incelemesine gönderilmedi; fiziksel cihaz denemesi açık.
+
 ## 2027-01-01 — KORO-GIZLI-01 yalnız şefin gördüğü eser
 
 - Kullanıcı isteği: korolar repertuvarını göstermek istemez; "Yalnız şef" durumu onaylandı ("Evet, başla").
@@ -10,6 +21,8 @@
   dosyanın telefondaki kopyası sonraki eşitlemede silinir.
 - Testler: `choir_hidden_works_test.sql` 36 kontrol, `hidden_works_test.dart` 11 test. Yerel `supabase test db`: 401 kontrolden 400'ü geçti; düşen
   `melody_duels_test.sql` 7 bu işten önce de vardı (`throws_ok` çağrısı açıklamayı beklenen hata metni sayıyor), düzeltilmedi.
+- 2027-01-01'de kullanıcı onayıyla yalnız bu migration uzak projeye uygulandı; politikalar, izinler ve `put_item` okunarak doğrulandı. `exam_results` ve `member_cards`
+  bekliyor: tarihleri daha eski olduğu için onaylanınca `supabase db push --include-all` ister.
 - Sınır: sahte ve yerel sunucuyla denendi; gerçek Drive, iki telefon ve VoiceOver denenmedi. Eseri önceden açan koristin aldığı ekran görüntüsü geri alınamaz.
 
 ## 2027-01-01 — TEST-HIZ-02 değişmeyen testler yeniden koşmaz

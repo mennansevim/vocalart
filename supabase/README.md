@@ -40,12 +40,17 @@ Yalnız kendisi ve şef okur; fotoğraf `member_photo()` ile gelir. Uygulama
 bunu `--dart-define=MEMBER_CARD_SERVER=true` olmadan sormaz. Yayın sırası:
 `docs/product/KORO_KIMLIK_GIZLILIK_TASLAGI_2027-01-01.md`.
 
-## Yalnız şefin gördüğü eser (KORO-GIZLI-01, uzak projede yok)
+## Yalnız şefin gördüğü eser (KORO-GIZLI-01, 2027-01-01'den beri uzak projede)
 
 `20270101140000_hidden_works.sql`: gövdesinde `"hidden": true` olan eser, MIDI ve
-kaynak satırını ve dosyasını yalnız şef okur. Sıra önemli: önce migration, sonra
-`--dart-define=HIDDEN_WORKS_SERVER=true` ile derleme. Ters sırada uygulama
-"Yalnız şef" der ama sunucu eseri koroya gösterir.
+kaynak satırını ve dosyasını yalnız şef okur. Uygulama bunu çevrimiçi koroda
+`--dart-define=HIDDEN_WORKS_SERVER=true` ile derlenince sunar. Migration'ı
+olmayan bir sunucuda bu bayrağı açmayın: uygulama "Yalnız şef" der ama sunucu
+eseri koroya gösterir.
+
+`20270101120000_exam_results.sql` ve `20270101130000_member_cards.sql` uzak projede
+yok ve ayrı onay bekliyor. Tarihleri uygulanmış son migration'dan eski; onaylanınca
+`supabase db push --include-all` gerekir, o da bekleyenlerin hepsini gönderir.
 
 ## Edge Functions
 
