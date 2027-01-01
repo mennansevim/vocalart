@@ -16,9 +16,15 @@ class ChoirEvent {
     required this.createdAt,
     this.place = '',
     this.note = '',
+    this.seriesId,
+    this.week,
+    this.seriesEnds = false,
   }) {
     if (id.trim().isEmpty || choirId.trim().isEmpty) {
       throw ArgumentError('Event needs ids');
+    }
+    if ((seriesId == null) != (week == null)) {
+      throw ArgumentError('A weekly event needs both its series and its week');
     }
     if (title.trim().isEmpty) throw ArgumentError('Event needs a title');
     if (title.length > maxTitle ||
@@ -43,6 +49,40 @@ class ChoirEvent {
   final String place;
   final String note;
 
+  /// The weekly rehearsal this one belongs to, and its number in it; null
+  /// for a rehearsal or concert of its own (see `weekly_rehearsal.dart`).
+  /// Every week is an event like any other, so an older app, which does not
+  /// know these two, still shows and answers each of them.
+  final String? seriesId;
+  final int? week;
+
+  /// The conductor ended the series with this week: no more are added.
+  final bool seriesEnds;
+
+  bool get isWeekly => seriesId != null;
+
+  ChoirEvent copyWith({
+    String? id,
+    String? title,
+    DateTime? startsAt,
+    String? place,
+    String? note,
+    int? week,
+    bool? seriesEnds,
+  }) => ChoirEvent(
+    id: id ?? this.id,
+    choirId: choirId,
+    kind: kind,
+    title: title ?? this.title,
+    startsAt: startsAt ?? this.startsAt,
+    createdAt: createdAt,
+    place: place ?? this.place,
+    note: note ?? this.note,
+    seriesId: seriesId,
+    week: week ?? this.week,
+    seriesEnds: seriesEnds ?? this.seriesEnds,
+  );
+
   /// Still to come, or started less than [grace] ago.
   bool isUpcoming(DateTime now, {Duration grace = const Duration(hours: 3)}) =>
       startsAt.add(grace).isAfter(now);
@@ -56,6 +96,11 @@ class ChoirEvent {
     'createdAt': writeTime(createdAt),
     'place': place,
     'note': note,
+    if (isWeekly) ...{
+      'seriesId': seriesId,
+      'week': week,
+      if (seriesEnds) 'seriesEnds': true,
+    },
   };
 
   factory ChoirEvent.fromJson(Map<String, Object?> json) => ChoirEvent(
@@ -67,6 +112,9 @@ class ChoirEvent {
     createdAt: reqTime(json, 'createdAt'),
     place: opt<String>(json, 'place') ?? '',
     note: opt<String>(json, 'note') ?? '',
+    seriesId: opt<String>(json, 'seriesId'),
+    week: opt<int>(json, 'week'),
+    seriesEnds: opt<bool>(json, 'seriesEnds') ?? false,
   );
 }
 

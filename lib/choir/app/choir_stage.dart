@@ -37,6 +37,9 @@ mixin SungRounds<T extends StatefulWidget> on PatternGuide<T> {
   var keyIndex = 0;
   var singing = false;
 
+  /// A rest: the breath before singing, and the one after it.
+  var breathing = false;
+
   /// Grows whenever the flow is stopped or moved, so an older run that wakes
   /// up later does nothing.
   var _run = 0;
@@ -54,7 +57,7 @@ mixin SungRounds<T extends StatefulWidget> on PatternGuide<T> {
   Future<bool?> runKeys(int run, SungPattern p) async {
     while (keyIndex < keys.length) {
       final root = keys[keyIndex];
-      setState(() => singing = false);
+      setState(() => singing = breathing = false);
       final end = await playGuide(
         sungKeySpec(p, root),
         evenLevels: true,
@@ -63,11 +66,13 @@ mixin SungRounds<T extends StatefulWidget> on PatternGuide<T> {
       if (!isCurrent(run)) return null;
       // No sound: wait for the singer rather than run through the keys.
       if (end != GuideEnd.completed) return false;
-      setState(() => singing = true);
+      setState(() => singing = breathing = true);
       await restGuide(turnSeconds);
       if (!isCurrent(run)) return null;
+      setState(() => breathing = false);
       await singBack(sungBackSpec(p, root));
       if (!isCurrent(run)) return null;
+      setState(() => breathing = true);
       await restGuide(breathBetweenKeys);
       if (!isCurrent(run)) return null;
       keyIndex++;

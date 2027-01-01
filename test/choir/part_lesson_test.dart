@@ -236,10 +236,12 @@ void main() {
         expect(scene(tester).onTouch, isNull);
         expect(heard.last, [for (final s in e.pattern.steps) root + s]);
         await ended(tester, player);
-        expect(status(tester), 'Şimdi sen söyle');
+        expect(status(tester), 'Nefes al');
         expect(scene(tester).mode, StairMode.sing);
         final asked = heard.length;
-        await seconds(tester, turnSeconds + sungKeySeconds(e.pattern));
+        await seconds(tester, turnSeconds + 0.1);
+        expect(status(tester), 'Şimdi sen söyle');
+        await seconds(tester, sungKeySeconds(e.pattern));
         // The singer's turn is silent.
         expect(heard, hasLength(asked));
         await seconds(tester, breathBetweenKeys + 0.3);

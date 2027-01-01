@@ -4,6 +4,7 @@ import '../../domain/lang.dart';
 
 import '../data/choir_bundle.dart';
 import '../online/choir_backend.dart';
+import '../online/drive_consent.dart';
 import '../domain/assignment.dart';
 import '../domain/assignment_edit.dart';
 import '../domain/choir.dart';
@@ -936,17 +937,37 @@ class CT {
   String driveConnected(String? email) => email == null
       ? _('Bağlı', 'Connected')
       : _('Bağlı · $email', 'Connected · $email');
-  String get driveConnect => _('Drive\'ı bağla', 'Connect Drive');
   String get driveConnectHint => _(
-    'Koro adına açtığınız Google hesabıyla giriş yapın. Nota, MIDI ve kayıtlar o hesabın Drive\'ında tutulur.',
-    'Sign in with the choir\'s own Google account. Scores, MIDI and takes are kept in its Drive.',
+    'Bağlamak için dokun ve koronun Google hesabını seç. Nota, MIDI ve kayıtlar o hesabın Drive\'ında tutulur.',
+    'Tap to connect and pick the choir\'s Google account. Scores, MIDI and takes are kept in its Drive.',
   );
+  String get driveConnecting => _('Bağlanıyor…', 'Connecting…');
+  String get driveNowConnected => _('Drive bağlandı.', 'Drive is connected.');
+
+  /// Null when there is nothing to say: it worked, or the person closed it.
+  String? driveProblem(DriveOutcome? o) => switch (o) {
+    null || DriveOutcome.ok || DriveOutcome.cancelled => null,
+    DriveOutcome.expired => _(
+      'Bağlantının süresi doldu. Yeniden dene.',
+      'The link has expired. Try again.',
+    ),
+    DriveOutcome.notAllowed => _(
+      'Bu koroya Drive bağlama yetkin yok.',
+      'You are not allowed to connect Drive for this choir.',
+    ),
+    DriveOutcome.noLastingAccess => _(
+      'Google kalıcı izin vermedi. Yeniden dene.',
+      'Google did not grant lasting access. Try again.',
+    ),
+    DriveOutcome.failed => _(
+      'Google\'a ulaşılamadı. Yeniden dene.',
+      'Google could not be reached. Try again.',
+    ),
+  };
   String get driveWaiting => _(
     'Şef Drive\'ı bağlayınca ödevler ve kayıtlar açılır.',
     'Assignments and takes open once your conductor connects Drive.',
   );
-  String get driveCheckAgain =>
-      _('Bağladım, kontrol et', 'Connected, check again');
 
   // Calendar
   String get events => _('Provalar ve konserler', 'Rehearsals and concerts');
@@ -960,8 +981,8 @@ class CT {
     'No rehearsal or concert has been added yet.',
   );
   String get noEventsConductor => _(
-    'İlk provayı ekle; koristler tarihini görür ve gelip gelmeyeceğini yazar.',
-    'Add the first rehearsal; singers see the date and say whether they are coming.',
+    'Haftalık prova gününü seç; koristler tarihleri görür ve gelip gelmeyeceğini yazar.',
+    'Choose the weekly rehearsal day; singers see the dates and say whether they are coming.',
   );
   String get upcoming => _('Yaklaşan', 'Coming up');
   String get pastEvents => _('Geçmiş', 'Past');
@@ -972,7 +993,63 @@ class CT {
     EventKind.rehearsal => _('Prova', 'Rehearsal'),
     EventKind.concert => _('Konser', 'Concert'),
   };
+  // Weekly rehearsal (KORO-PROVA-01)
+  static const _days = [
+    ('Pazartesi', 'Monday'), ('Salı', 'Tuesday'), ('Çarşamba', 'Wednesday'), //
+    ('Perşembe', 'Thursday'), ('Cuma', 'Friday'), ('Cumartesi', 'Saturday'),
+    ('Pazar', 'Sunday'),
+  ];
+  static const _shortDays = [
+    ('Pzt', 'Mon'), ('Sal', 'Tue'), ('Çar', 'Wed'), ('Per', 'Thu'), //
+    ('Cum', 'Fri'), ('Cmt', 'Sat'), ('Paz', 'Sun'),
+  ];
+
+  /// [day] as in [DateTime.weekday]: 1 is Monday.
+  String weekday(int day) => _(_days[day - 1].$1, _days[day - 1].$2);
+  String weekdayShort(int day) =>
+      _(_shortDays[day - 1].$1, _shortDays[day - 1].$2);
+
+  String get eventWhat => _('Ne ekliyorsun?', 'What are you adding?');
+  String get weeklyRehearsal => _('Haftalık prova', 'Weekly rehearsal');
+  String get extraRehearsal => _('Ek prova', 'Extra rehearsal');
+  String get everyWeek => _('Her hafta', 'Every week');
+  String everyWeekday(int day, String time) =>
+      _('Her ${weekday(day)} $time', 'Every ${weekday(day)} $time');
+  String get weeklyDay => _('Prova günü', 'Rehearsal day');
+  String get rehearsalTime => _('Saat', 'Time');
+  String firstRehearsal(String when) =>
+      _('İlk prova: $when. Sonra her hafta.', 'First: $when. Then every week.');
+  String fromRehearsal(String when) => _(
+    '$when provasından başlayarak her hafta.',
+    'Every week, starting with $when.',
+  );
+  String get needWeekday => _('Prova gününü seç.', 'Choose the rehearsal day.');
+  String get addExtraEvent =>
+      _('Ek prova ya da konser ekle', 'Add a rehearsal or concert');
+  String weekdayRehearsal(int day) =>
+      _('${weekday(day)} provası', '${weekday(day)} rehearsal');
+  String get changeWhat => _('Ne değişsin?', 'What should change?');
+  String get thisWeekOnly => _('Yalnız bu prova', 'Only this one');
+  String get followingWeeks =>
+      _('Bu ve sonraki haftalar', 'This and later weeks');
+  String get cancelWeek =>
+      _('Yalnız bu provayı iptal et', 'Call off only this one');
+  String cancelWeekBody(String when) => _(
+    '$when provası ve yanıtları silinir. Öteki haftalar kalır.',
+    'The rehearsal on $when and its answers are deleted. The other weeks stay.',
+  );
+  String get endWeekly =>
+      _('Haftalık provayı bitir', 'End the weekly rehearsal');
+  String get endWeeklyBody => _(
+    'Bu prova ve sonraki haftalar takvimden silinir. Öncekiler kalır.',
+    'This rehearsal and the later weeks are deleted. Earlier ones stay.',
+  );
+  String get endIt => _('Bitir', 'End');
+
   String get eventTitle => _('Başlık', 'Title');
+  String get concertTitleHint => _('Örn. Bahar konseri', 'e.g. Spring concert');
+  String get eventTitleOptional =>
+      _('Başlık (isteğe bağlı)', 'Title (optional)');
   String get eventTitleHint => _('Örn. Salı provası', 'e.g. Tuesday rehearsal');
   String get eventWhen => _('Tarih ve saat', 'Date and time');
   String get chooseWhen => _('Tarih ve saat seç', 'Choose date and time');
@@ -1152,8 +1229,8 @@ class CT {
   );
   String get rehearsalWarmUp => _('Prova ısınması', 'Rehearsal warm-up');
   String get rehearsalWarmUpSub => _(
-    '10–12 dk · piyano çalar, tonu sen yürütürsün',
-    '10–12 min · the piano plays, you move the key',
+    '12–14 dk · piyano çalar, tonu sen yürütürsün',
+    '12–14 min · the piano plays, you move the key',
   );
   String get exDraft => _('Taslak', 'Draft');
   String get exDraftNote => _(

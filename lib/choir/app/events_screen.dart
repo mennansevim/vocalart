@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../trainer/ui/kit.dart';
+import '../data/choir_store.dart';
 import '../domain/choir.dart';
 import '../domain/event.dart';
+import '../domain/weekly_rehearsal.dart';
 import '../online/online_section.dart';
 import 'choir_home_cards.dart';
 import 'choir_refresh.dart';
 import 'choir_scope.dart';
 import 'choir_text.dart';
+import 'picture_choice.dart';
 import 'rehearsal_warm_up_screen.dart';
 
 String _when(BuildContext context, DateTime at) {
@@ -16,6 +19,15 @@ String _when(BuildContext context, DateTime at) {
   return '${m.formatMediumDate(local)} · '
       '${m.formatTimeOfDay(TimeOfDay.fromDateTime(local))}';
 }
+
+String _clock(BuildContext context, DateTime at) => MaterialLocalizations.of(
+  context,
+).formatTimeOfDay(TimeOfDay.fromDateTime(at.toLocal()));
+
+/// "Her Salı 19:30", from any week of the series.
+String _every(BuildContext context, ChoirEvent e) => CT
+    .of(context)
+    .everyWeekday(e.startsAt.toLocal().weekday, _clock(context, e.startsAt));
 
 /// The choir's calendar: rehearsals and concerts. The conductor adds them;
 /// every member sees them and answers for themself.
@@ -31,9 +43,11 @@ class _EventsScreenState extends State<EventsScreen> {
   void initState() {
     super.initState();
     // Opened on its own, outside the choir mode's tabs.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      ChoirScope.read(context).store.sync.refresh(widget.choirId);
+      final store = ChoirScope.read(context).store;
+      await store.sync.refresh(widget.choirId);
+      await store.fillWeeks(widget.choirId);
     });
   }
 
@@ -49,10 +63,8 @@ class _EventsScreenState extends State<EventsScreen> {
     if (choir == null) return const ChoirPage(title: '', children: []);
     final conductor = store.isConductor(choir);
     final all = store.eventsOf(choir.id);
-    final upcoming = [
-      for (final e in all)
-        if (e.isUpcoming(store.now)) e,
-    ];
+    final upcoming = store.upcomingOf(choir.id);
+    final weeklies = store.weekliesOf(choir.id);
     final past = [
       for (final e in all.reversed)
         if (!e.isUpcoming(store.now)) e,
@@ -88,13 +100,36 @@ class _EventsScreenState extends State<EventsScreen> {
       bottom: conductor
           ? BigButton(
               key: const Key('event_new'),
-              label: text.newEvent,
+              label: weeklies.isEmpty ? text.newEvent : text.addExtraEvent,
               icon: Ic.plus,
               onPressed: () => _push(EventEditor(choir: choir)),
             )
           : null,
       children: [
         ChoirSyncLine(choirId: choir.id, onlyWhenFailed: true),
+        if (weeklies.isNotEmpty) ...[
+          HomeSection(text.everyWeek),
+          RowGroup(
+            children: [
+              for (final e in weeklies)
+                GroupRow(
+                  key: Key('weekly_${e.seriesId}'),
+                  leading: const HomeIcon(Ic.calendarRepeat),
+                  title: _every(context, e),
+                  subtitle: [
+                    e.title,
+                    if (e.place.isNotEmpty) e.place,
+                  ].join(' · '),
+                  onTap: () => _push(
+                    conductor
+                        ? EventEditor(choir: choir, event: e, following: true)
+                        : EventScreen(eventId: e.id),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 26),
+        ],
         if (all.isEmpty)
           Text(
             conductor ? text.noEventsConductor : text.noEvents,
@@ -164,6 +199,28 @@ class _EventScreenState extends State<EventScreen> {
     if (await runOnline(context, () => store.removeEvent(e))) nav.pop();
   }
 
+  /// One week of a weekly rehearsal, or that week and all after it.
+  Future<void> _callOff(ChoirEvent e, {required bool following}) async {
+    final text = CT.of(context);
+    final store = ChoirScope.read(context).store;
+    final nav = Navigator.of(context);
+    final ok = await confirmDialog(
+      context,
+      title: following ? text.endWeekly : text.cancelWeek,
+      message: following
+          ? text.endWeeklyBody
+          : text.cancelWeekBody(_when(context, e.startsAt)),
+      cancel: text.cancel,
+      confirm: following ? text.endIt : text.delete,
+    );
+    if (!ok || !mounted) return;
+    final done = await runOnline(
+      context,
+      () => following ? store.removeFollowing(e) : store.removeEvent(e),
+    );
+    if (done) nav.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = ChoirScope.of(context).store;
@@ -204,7 +261,9 @@ class _EventScreenState extends State<EventScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      text.eventKind(e.kind),
+                      e.isWeekly
+                          ? text.weeklyRehearsal
+                          : text.eventKind(e.kind),
                       style: TT.label.copyWith(color: TC.heroMuted),
                     ),
                   ),
@@ -294,11 +353,23 @@ class _EventScreenState extends State<EventScreen> {
         ],
         if (conductor) ...[
           const SizedBox(height: 6),
-          TextLink(
-            text.deleteEvent,
-            key: const Key('event_delete'),
-            onTap: () => _delete(e),
-          ),
+          if (e.isWeekly && e.isUpcoming(store.now)) ...[
+            TextLink(
+              text.cancelWeek,
+              key: const Key('event_cancel_week'),
+              onTap: () => _callOff(e, following: false),
+            ),
+            TextLink(
+              text.endWeekly,
+              key: const Key('event_end_weekly'),
+              onTap: () => _callOff(e, following: true),
+            ),
+          ] else
+            TextLink(
+              text.deleteEvent,
+              key: const Key('event_delete'),
+              onTap: () => _delete(e),
+            ),
         ],
       ],
     );
@@ -368,22 +439,99 @@ class _Answers extends StatelessWidget {
   }
 }
 
-/// Adds or changes a rehearsal or concert.
+/// What the editor is adding.
+enum _What { weekly, extra, concert }
+
+/// Adds or changes a rehearsal or concert. A weekly rehearsal asks for a day
+/// of the week and a time; an extra one and a concert ask for a date.
 class EventEditor extends StatefulWidget {
-  const EventEditor({super.key, required this.choir, this.event});
+  const EventEditor({
+    super.key,
+    required this.choir,
+    this.event,
+    this.following = false,
+  });
   final Choir choir;
   final ChoirEvent? event;
+
+  /// Opened on a weekly rehearsal as a whole: the change starts as one for
+  /// this and the later weeks.
+  final bool following;
   @override
   State<EventEditor> createState() => _EventEditorState();
 }
 
 class _EventEditorState extends State<EventEditor> {
-  late final _title = TextEditingController(text: widget.event?.title ?? '');
+  late final _title = TextEditingController();
   late final _place = TextEditingController(text: widget.event?.place ?? '');
   late final _note = TextEditingController(text: widget.event?.note ?? '');
-  late var _kind = widget.event?.kind ?? EventKind.rehearsal;
+  late final ChoirStore _store;
+  late _What _what;
+
+  /// The date and time of an extra rehearsal, a concert or a single week.
   late DateTime? _at = widget.event?.startsAt.toLocal();
+
+  /// The day and time of a weekly rehearsal.
+  late int? _weekday = widget.event?.startsAt.toLocal().weekday;
+  late TimeOfDay _time = _at == null
+      ? const TimeOfDay(hour: 19, minute: 0)
+      : TimeOfDay.fromDateTime(_at!);
+
+  /// The change is for this week and the later ones.
+  late bool _following = widget.following && _canFollow;
+
+  /// Made once: saving again after a failure writes the same events.
+  late final String _newId = _store.newHex();
   var _busy = false;
+  var _opened = false;
+
+  bool get _canFollow =>
+      widget.event != null &&
+      widget.event!.isWeekly &&
+      widget.event!.isUpcoming(_store.now);
+
+  /// The day of the week is asked for, not a date.
+  bool get _byWeekday =>
+      widget.event == null ? _what == _What.weekly : _following;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_opened) return;
+    _opened = true;
+    _store = ChoirScope.read(context).store;
+    final e = widget.event;
+    _what = e?.kind == EventKind.concert
+        ? _What.concert
+        // The first thing a choir needs is its weekly day; after that, what
+        // is added is an exception.
+        : e == null && _store.weekliesOf(widget.choir.id).isEmpty
+        ? _What.weekly
+        : _What.extra;
+    // A title the app gave follows the day; it is not the conductor's own.
+    final given = e == null ? null : _givenTitles(e);
+    _title.text = e == null || given!.contains(e.title) ? '' : e.title;
+  }
+
+  Set<String> _givenTitles(ChoirEvent e) {
+    final text = CT.of(context);
+    return e.kind == EventKind.concert
+        ? const {}
+        : {
+            text.extraRehearsal,
+            text.weekdayRehearsal(e.startsAt.toLocal().weekday),
+          };
+  }
+
+  /// What a rehearsal is called when nothing is typed.
+  String? get _ownTitle {
+    final text = CT.of(context);
+    if (_what == _What.concert) return null;
+    final weekly = widget.event?.isWeekly ?? _what == _What.weekly;
+    if (!weekly) return text.extraRehearsal;
+    final day = _byWeekday ? _weekday : _at?.weekday;
+    return day == null ? null : text.weekdayRehearsal(day);
+  }
 
   @override
   void dispose() {
@@ -394,9 +542,8 @@ class _EventEditorState extends State<EventEditor> {
   }
 
   Future<void> _pickWhen() async {
-    final store = ChoirScope.read(context).store;
     final nav = context;
-    final now = store.now;
+    final now = _store.now;
     final initial = _at ?? now.add(const Duration(days: 7));
     final day = await showDatePicker(
       context: context,
@@ -407,9 +554,7 @@ class _EventEditorState extends State<EventEditor> {
     if (day == null || !nav.mounted) return;
     final time = await showTimePicker(
       context: nav,
-      initialTime: _at == null
-          ? const TimeOfDay(hour: 19, minute: 0)
-          : TimeOfDay.fromDateTime(_at!),
+      initialTime: _at == null ? _time : TimeOfDay.fromDateTime(_at!),
     );
     if (time == null || !mounted) return;
     setState(() {
@@ -417,27 +562,75 @@ class _EventEditorState extends State<EventEditor> {
     });
   }
 
+  Future<void> _pickTime() async {
+    final time = await showTimePicker(context: context, initialTime: _time);
+    if (time != null && mounted) setState(() => _time = time);
+  }
+
+  /// When the weekly rehearsal begins, or this week's new time.
+  DateTime? get _first {
+    final day = _weekday;
+    if (day == null) return null;
+    final e = widget.event;
+    return e == null
+        ? firstWeekday(_store.now, day, _time.hour, _time.minute)
+        : movedInWeek(e, _store.now, day, _time.hour, _time.minute);
+  }
+
+  /// What to write; null while something is missing.
+  List<ChoirEvent>? _events() {
+    final e = widget.event;
+    final typed = _title.text.trim();
+    final title = typed.isEmpty ? _ownTitle : typed;
+    final at = _byWeekday ? _first : _at?.toUtc();
+    if (title == null || at == null) return null;
+    final place = _place.text.trim(), note = _note.text.trim();
+    if (e == null) {
+      final weekly = _what == _What.weekly;
+      final first = ChoirEvent(
+        id: weekly ? weekId(_newId, 0) : _newId,
+        choirId: widget.choir.id,
+        kind: _what == _What.concert ? EventKind.concert : EventKind.rehearsal,
+        title: title,
+        startsAt: at,
+        createdAt: _store.now.toUtc(),
+        place: place,
+        note: note,
+        seriesId: weekly ? _newId : null,
+        week: weekly ? 0 : null,
+      );
+      return weekly ? planWeeks(first) : [first];
+    }
+    return [
+      for (final w in _following ? _store.followingOf(e) : [e])
+        ChoirEvent(
+          id: w.id,
+          choirId: w.choirId,
+          kind: _what == _What.concert
+              ? EventKind.concert
+              : EventKind.rehearsal,
+          title: title,
+          startsAt: _following ? weeksLater(at, w.week! - e.week!) : at,
+          createdAt: w.createdAt,
+          place: place,
+          note: note,
+          seriesId: w.seriesId,
+          week: w.week,
+          seriesEnds: w.seriesEnds,
+        ),
+    ];
+  }
+
   Future<void> _save() async {
-    final store = ChoirScope.read(context).store;
     final text = CT.of(context);
-    final at = _at;
-    if (_title.text.trim().isEmpty || at == null) {
-      toast(context, text.needTitleWhen);
+    final events = _events();
+    if (events == null) {
+      toast(context, _byWeekday ? text.needWeekday : text.needTitleWhen);
       return;
     }
     final nav = Navigator.of(context);
     setState(() => _busy = true);
-    final event = ChoirEvent(
-      id: widget.event?.id ?? store.newHex(),
-      choirId: widget.choir.id,
-      kind: _kind,
-      title: _title.text.trim(),
-      startsAt: at.toUtc(),
-      createdAt: widget.event?.createdAt ?? store.now.toUtc(),
-      place: _place.text.trim(),
-      note: _note.text.trim(),
-    );
-    final ok = await runOnline(context, () => store.saveEvent(event));
+    final ok = await runOnline(context, () => _store.saveEvents(events));
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) nav.pop();
@@ -446,9 +639,15 @@ class _EventEditorState extends State<EventEditor> {
   @override
   Widget build(BuildContext context) {
     final text = CT.of(context);
-    final at = _at;
+    final e = widget.event;
+    final at = _at, first = _byWeekday ? _first : null;
+    final ownTitle = _ownTitle;
     return ChoirPage(
-      title: widget.event == null ? text.newEvent : text.editEvent,
+      title: e == null
+          ? text.newEvent
+          : e.isWeekly
+          ? text.weeklyRehearsal
+          : text.editEvent,
       crumb: widget.choir.name,
       bottom: BigButton(
         key: const Key('event_save'),
@@ -458,38 +657,121 @@ class _EventEditorState extends State<EventEditor> {
         onPressed: _save,
       ),
       children: [
-        Wrap(
-          spacing: 7,
-          children: [
-            for (final k in EventKind.values)
-              OptionChip(
-                key: Key('event_kind_${k.name}'),
-                label: text.eventKind(k),
-                selected: _kind == k,
-                onTap: () => setState(() => _kind = k),
+        if (e == null)
+          PictureChoice<_What>(
+            label: text.eventWhat,
+            selected: _what,
+            onChanged: (w) => setState(() => _what = w),
+            options: [
+              PictureOption(
+                _What.weekly,
+                Ic.calendarRepeat,
+                text.weeklyRehearsal,
+                key: const Key('event_kind_weekly'),
               ),
-          ],
-        ),
-        Caption(text.eventTitle),
-        TextField(
-          key: const Key('event_title'),
-          controller: _title,
-          maxLength: ChoirEvent.maxTitle,
-          decoration: choirField(text.eventTitleHint),
-        ),
-        Caption(text.eventWhen),
-        ChoirRow(
-          key: const Key('event_when'),
-          icon: Ic.calendarDays,
-          title: at == null ? text.chooseWhen : _when(context, at),
-          onTap: _pickWhen,
-        ),
+              PictureOption(
+                _What.extra,
+                Ic.calendarPlus,
+                text.extraRehearsal,
+                key: const Key('event_kind_rehearsal'),
+              ),
+              PictureOption(
+                _What.concert,
+                Ic.music2,
+                text.eventKind(EventKind.concert),
+                key: const Key('event_kind_concert'),
+              ),
+            ],
+          )
+        else if (!e.isWeekly)
+          PictureChoice<_What>(
+            label: text.eventWhat,
+            selected: _what,
+            onChanged: (w) => setState(() => _what = w),
+            options: [
+              PictureOption(
+                _What.extra,
+                Ic.calendarPlus,
+                text.eventKind(EventKind.rehearsal),
+                key: const Key('event_kind_rehearsal'),
+              ),
+              PictureOption(
+                _What.concert,
+                Ic.music2,
+                text.eventKind(EventKind.concert),
+                key: const Key('event_kind_concert'),
+              ),
+            ],
+          )
+        else if (_canFollow)
+          PictureChoice<bool>(
+            label: text.changeWhat,
+            selected: _following,
+            onChanged: (v) => setState(() => _following = v),
+            options: [
+              PictureOption(
+                false,
+                Ic.calendarDays,
+                text.thisWeekOnly,
+                key: const Key('event_scope_one'),
+              ),
+              PictureOption(
+                true,
+                Ic.calendarRepeat,
+                text.followingWeeks,
+                key: const Key('event_scope_following'),
+              ),
+            ],
+          ),
+        if (_byWeekday) ...[
+          Caption(text.weeklyDay),
+          _WeekdayRow(
+            selected: _weekday,
+            onChanged: (d) => setState(() => _weekday = d),
+          ),
+          Caption(text.rehearsalTime),
+          ChoirRow(
+            key: const Key('event_time'),
+            icon: Ic.clock,
+            title: MaterialLocalizations.of(context).formatTimeOfDay(_time),
+            onTap: _pickTime,
+          ),
+          if (first != null)
+            Text(
+              e == null
+                  ? text.firstRehearsal(_when(context, first))
+                  : text.fromRehearsal(_when(context, first)),
+              key: const Key('event_first'),
+              style: TT.small,
+            ),
+        ] else ...[
+          Caption(text.eventWhen),
+          ChoirRow(
+            key: const Key('event_when'),
+            icon: Ic.calendarDays,
+            title: at == null ? text.chooseWhen : _when(context, at),
+            onTap: _pickWhen,
+          ),
+        ],
         Caption(text.eventPlace),
         TextField(
           key: const Key('event_place'),
           controller: _place,
           maxLength: ChoirEvent.maxPlace,
           decoration: choirField(text.eventPlaceHint),
+        ),
+        Caption(
+          _what == _What.concert ? text.eventTitle : text.eventTitleOptional,
+        ),
+        TextField(
+          key: const Key('event_title'),
+          controller: _title,
+          maxLength: ChoirEvent.maxTitle,
+          decoration: choirField(
+            _what == _What.concert
+                ? text.concertTitleHint
+                : ownTitle ?? text.eventTitleHint,
+          ),
         ),
         Caption(text.eventNote),
         TextField(
@@ -500,6 +782,75 @@ class _EventEditorState extends State<EventEditor> {
           decoration: choirField(text.eventNoteHint),
         ),
       ],
+    );
+  }
+}
+
+/// The seven days in one line; at very large text they wrap.
+class _WeekdayRow extends StatelessWidget {
+  const _WeekdayRow({required this.selected, required this.onChanged});
+  final int? selected;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = CT.of(context);
+    Widget day(int d, double width) {
+      final on = d == selected;
+      return Semantics(
+        button: true,
+        inMutuallyExclusiveGroup: true,
+        selected: on,
+        label: text.weekday(d),
+        excludeSemantics: true,
+        onTap: () => onChanged(d),
+        child: SizedBox(
+          width: width,
+          child: Material(
+            color: on ? TC.primaryFill : TC.card,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: on ? TC.primaryFill : TC.line),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: Key('event_weekday_$d'),
+              onTap: () {
+                tapHaptic(context);
+                onChanged(d);
+              },
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 52),
+                child: Center(
+                  child: Text(
+                    text.weekdayShort(d),
+                    style: TextStyle(
+                      color: on ? TC.contrastOn(TC.primaryFill) : TC.body,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        const gap = 5.0;
+        final large = MediaQuery.textScalerOf(context).scale(13) > 18;
+        final perRow = large ? 4 : 7;
+        // A hair less than the exact share: rounding must not wrap a day.
+        final width = (box.maxWidth - gap * (perRow - 1)) / perRow - 0.01;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [for (var d = 1; d <= 7; d++) day(d, width)],
+        );
+      },
     );
   }
 }

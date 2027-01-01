@@ -1,5 +1,26 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-01 — KORO-PROVA-01 haftalık prova, ısınmada es, Drive bağlama
+
+- Kullanıcı isteği (1.0.84 ekran görüntüleriyle): haftanın seçilen gününde prova ve tek seferlik ek prova; prova ısınmasındaki seçenek ve
+  Pes/Durdur/Tiz düğmelerinin anlaşılır olması; otomatik çalmada söylemeden önce es; Drive bağlamanın az ekranlı ve hatasız görünmesi.
+- **Haftalık prova:** şef gün ve saat seçer. Her hafta gerçek bir etkinliktir (`seriesId`, `week`), 12 hafta planlanır, 8'in altına inince şefin
+  telefonu tamamlar. Migration yok; eski sürümler de bütün tarihleri görür. Düzenleme ya da iptal "yalnız bu prova" veya "bu ve sonraki haftalar".
+  Hafta eklemek için şefin uygulamayı açması gerekir.
+- **Isınma:** seçenekler simgeli, hepsi görünen seçim (Ton, Kim çalar, Oktav, Söyleyiş). Pes açık mavi ve aşağı ok, Tiz şeftali ve yukarı ok,
+  Çal/Durdur beyaz. Otomatikte piyanodan sonra iki vuruş sayılan nefes, koro söyledikten sonra 2 sn nefes; notalar en hızlı 0,55 sn. Prova ısınması
+  yaklaşık 14 dk oldu. Korist ısınması ve parti dersleri de aynı motoru kullandığı için nefes payı onlarda da uzadı (1,2 sn).
+- **Drive:** iOS'ta izin sayfası uygulamanın üstünde açılır (`ASWebAuthenticationSession`, `vocalart/web_session`), bitince kendi kapanır.
+  Sunucu uygulamaya sabit bağlantıyla döner (`com.mennansevim.vocalart://drive?durum=…`); uygulama durumu sunucudan okur, "Bağladım, kontrol et"
+  kalktı. Android'de tarayıcı açılır, aynı bağlantıyla dönülür. Google sayfasında okunur ad için isteğe bağlı `DRIVE_REDIRECT_URI`.
+- Ham HTML ekranının nedeni: uzaktaki `drive-oauth` depodakinden eski; HTML'i düz metin olarak yolluyor (salt okunur istekle görüldü).
+- Kontrol: `dart tool/quality_check.dart` temiz, 4060 test geçti, 17 atlandı. `drive_oauth_test.ts` 5/5. Ekranlar 320 ve 375 pt, koyu tema ve
+  2× yazıda görüntüye alınıp bakıldı. iOS simülatöründe (iPhone 17) yerel bir sahte izin sayfasıyla: izin ve ret sonrası sayfa kendi kapandı,
+  sistem sorusunda vazgeçmek takılmadı. İzin sayfası her açıldığında iOS önce "Vocalart … ile giriş yapmak istiyor" diye sorar; bu sistem sorusu kaldırılamaz.
+- Android: birleşen manifestte `drive` dönüş bağlantısı var; APK derlemesi uzun sürdüğü için tamamlanmadan durduruldu.
+- **Sınır:** main'e birleştirilmedi; sunucu ve site dağıtımı yapılmadı. Gerçek Google hesabıyla bağlama, telefon, Android, VoiceOver, kulak ve eğitimci
+  denemeleri açık. `online_backend_integration_test` yerel Supabase istediği için çalıştırılmadı.
+
 ## 2027-01-01 · 1.0.84 (84) TestFlight'a yüklendi
 
 - Kullanıcı main'deki her şeyi içeren sonraki sürümü istedi. Kaynak: `main` `2ce8331` + yalnız sürüm artışı, ayrı temiz kopyada derlendi.

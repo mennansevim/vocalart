@@ -12,6 +12,7 @@ import 'package:resonia/choir/data/choir_store.dart';
 import 'package:resonia/choir/domain/assignment.dart';
 import 'package:resonia/choir/domain/choir.dart';
 import 'package:resonia/choir/domain/submission.dart';
+import 'package:resonia/choir/online/drive_consent.dart';
 import 'package:resonia/choir/online/online_choir_controller.dart';
 import 'package:resonia/choir/online/online_choir_screen.dart';
 import 'package:resonia/domain/audio/capture_quality.dart';
@@ -258,15 +259,87 @@ void main() {
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pumpAndSettle();
 
-    // The browser finished; the conductor checks again.
+    // The browser finished and the app is in front again: nothing to tap.
     server.drives[choirId] = 'koro@gmail.com';
     await tester.pump(const Duration(seconds: 5));
-    await tap(tester, find.text('Bağladım, kontrol et'));
+    for (final s in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Drive bağlandı.'), findsOneWidget);
     expect(find.text('Bağlı · koro@gmail.com'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
 
     await tap(tester, find.byKey(const Key('open_online_work')));
     expect(sefStore.isOnline(choirId), isTrue);
     expect(find.byKey(const Key('choir_new_assignment')), findsOneWidget);
     expect(find.byKey(const Key('choir_share')), findsNothing);
+  });
+
+  testWidgets('the consent page goes by itself and the row says connected', (
+    tester,
+  ) async {
+    late ChoirStore sefStore;
+    late OnlineChoirController sefOnline;
+    final page = <Completer<DriveOutcome?>>[];
+    await tester.runAsync(() async {
+      sefStore = await storeFor('sef');
+      sefOnline = OnlineChoirController(
+        FakeChoirBackend(server, signedInAs: 'sef'),
+      );
+      sefOnline.openConsent = (_) {
+        page.add(Completer());
+        return page.last.future;
+      };
+      await sefOnline.refresh();
+    });
+    addTearDown(sefOnline.dispose);
+    await tester.pumpWidget(
+      app(sefStore, OnlineChoirScreen(choirId: choirId), online: sefOnline),
+    );
+    await tester.pumpAndSettle();
+    Future<void> end(DriveOutcome? outcome) async {
+      page.last.complete(outcome);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> start() async {
+      await tester.tap(find.byKey(const Key('drive_row')));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Bağlanıyor…'), findsOneWidget);
+    }
+
+    // Changing one's mind is not an error.
+    await start();
+    // A second tap while the page is open opens no second one.
+    await tester.tap(find.byKey(const Key('drive_row')));
+    await tester.pump();
+    expect(page, hasLength(1));
+    await end(DriveOutcome.cancelled);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('Bağlanıyor…'), findsNothing);
+
+    await start();
+    await end(DriveOutcome.failed);
+    expect(find.text('Google\'a ulaşılamadı. Yeniden dene.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // Closed by hand after the connection was made (the old server's page
+    // does not close by itself): the server's word counts.
+    await start();
+    server.drives[choirId] = 'koro@gmail.com';
+    await end(null);
+    expect(find.text('Drive bağlandı.'), findsOneWidget);
+    expect(find.text('Bağlı · koro@gmail.com'), findsOneWidget);
   });
 }

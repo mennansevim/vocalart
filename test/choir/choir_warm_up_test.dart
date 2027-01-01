@@ -21,6 +21,7 @@ import 'package:resonia/trainer/audio/ui_sounds.dart';
 import 'package:resonia/infrastructure/audio/pcm16_wav.dart';
 import 'package:resonia/trainer/domain/trainers.dart';
 import 'package:resonia/trainer/prepare/breath_screen.dart';
+import 'package:resonia/trainer/prepare/stair_scene.dart';
 import 'package:resonia/trainer/prepare/sung_pattern.dart';
 import 'package:resonia/trainer/ui/kit.dart';
 import 'package:resonia/trainer/ui/screen_awake.dart';
@@ -222,8 +223,7 @@ void main() {
         TalkStep(:final block) => block.seconds.toDouble(),
         BreathStep(:final seconds) => seconds.toDouble(),
         SungStep(:final pattern) =>
-          sungKeys(pattern, range).length *
-              (keyRoundSeconds(pattern) + turnSeconds),
+          sungKeys(pattern, range).length * keyRoundSeconds(pattern),
       };
       for (final w in singerWarmUps) {
         for (final part in ChoirPart.values) {
@@ -245,10 +245,11 @@ void main() {
             switch (s) {
               TalkStep(:final block) => block.seconds,
               BreathStep(:final seconds) => seconds,
-              SungStep(:final pattern) => keys * keyRoundSeconds(pattern),
+              SungStep(:final pattern) => keys * choirRoundSeconds(pattern),
             },
       );
-      expect(total / 60, inInclusiveRange(10, 12));
+      expect(total / 60, lessThanOrEqualTo(rehearsalWarmUp.minutes));
+      expect(total / 60, greaterThan(rehearsalWarmUp.minutes - 1));
     });
   });
 
@@ -332,8 +333,11 @@ void main() {
         expect(find.textContaining('Ton $k / 5'), findsOneWidget);
         expect(find.text('Dinle'), findsOneWidget);
         await ended(tester, player);
+        // A breath first: the note is not asked for at once.
+        expect(find.text('Nefes al'), findsOneWidget);
+        await seconds(tester, turnSeconds + 0.25);
         expect(find.text('Şimdi sen söyle'), findsOneWidget);
-        await seconds(tester, roundSeconds + 0.5);
+        await seconds(tester, roundSeconds - turnSeconds + 0.25);
       }
       expect(find.text('Sessiz sayı'), findsWidgets);
       await seconds(tester, stepChangeSeconds);
@@ -498,6 +502,90 @@ void main() {
       expect(player.plays, 3);
     });
 
+    testWidgets('the choir is counted in and breathes between two keys', (
+      tester,
+    ) async {
+      final (player, _, _) = await rehearsal(tester);
+      String status() => tester.widget<Text>(_key('rehearsal_status')).data!;
+      // One key by hand: nothing follows it.
+      await tap(tester, 'rehearsal_play');
+      await ended(tester, player);
+      expect(status(), isNot(contains('Nefes')));
+      await tap(tester, 'rehearsal_auto');
+      await tap(tester, 'rehearsal_play');
+      expect(status(), 'Piyano çalıyor');
+      await ended(tester, player);
+      for (var left = choirCountIn; left > 0; left--) {
+        expect(status(), 'Nefes alın · $left');
+        await seconds(tester, choirBeat);
+      }
+      expect(status(), 'Şimdi koro');
+      final sung = sungKeySeconds(lipTrill.notFasterThan(choirNoteSeconds));
+      await seconds(tester, sung + 0.1);
+      expect(status(), 'Nefes alın');
+      final plays = player.plays;
+      await seconds(tester, choirBreath - 0.5);
+      expect(player.plays, plays);
+      await seconds(tester, 0.75);
+      expect(player.plays, plays + 1);
+      expect(root(tester), 'Re♭');
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('no pattern runs faster than a choir can follow', (
+      tester,
+    ) async {
+      await rehearsal(tester);
+      for (final s in rehearsalWarmUp.steps.skip(1)) {
+        if (s is SungStep) {
+          final shown = tester.widget<SungScene>(find.byType(SungScene));
+          expect(
+            shown.pattern.noteSeconds,
+            greaterThanOrEqualTo(choirNoteSeconds),
+          );
+        }
+        await tap(tester, 'rehearsal_warmup_next');
+      }
+    });
+
+    testWidgets('a setting shows both its ways and which one is on', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await rehearsal(tester);
+      Matcher way(String label, {required bool on, bool enabled = true}) =>
+          matchesSemantics(
+            label: label,
+            isButton: true,
+            isInMutuallyExclusiveGroup: true,
+            hasSelectedState: true,
+            isSelected: on,
+            hasEnabledState: true,
+            isEnabled: enabled,
+            hasTapAction: enabled,
+          );
+      Future<void> check(String k, Matcher m) async {
+        await tester.ensureVisible(_key(k));
+        await tester.pump();
+        expect(tester.getSemantics(_key(k)), m);
+      }
+
+      await check('rehearsal_manual', way('Ton: Elle', on: true));
+      await check('rehearsal_auto', way('Ton: Otomatik', on: false));
+      await tap(tester, 'rehearsal_auto');
+      // Tapping the chosen way again keeps it.
+      await tap(tester, 'rehearsal_auto');
+      await check('rehearsal_manual', way('Ton: Elle', on: false));
+      await check('rehearsal_auto', way('Ton: Otomatik', on: true));
+      // Without the phone's sound the key cannot walk: dimmed, not gone.
+      await tap(tester, 'rehearsal_sound_off');
+      await check(
+        'rehearsal_auto',
+        way('Ton: Otomatik', on: true, enabled: false),
+      );
+      handle.dispose();
+    });
+
     testWidgets('walks up to the limit only, and the limit can be moved', (
       tester,
     ) async {
@@ -511,7 +599,7 @@ void main() {
       for (var i = 0; i < 3; i++) {
         expect(player.plays, i + 1);
         await ended(tester, player);
-        await seconds(tester, keyRoundSeconds(lipTrill));
+        await seconds(tester, choirRoundSeconds(lipTrill));
       }
       await seconds(tester, 30);
       expect(player.plays, 3);

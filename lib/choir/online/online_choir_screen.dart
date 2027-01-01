@@ -9,6 +9,7 @@ import '../app/choir_text.dart';
 import '../app/events_screen.dart';
 import '../domain/choir.dart';
 import 'choir_backend.dart';
+import 'drive_consent.dart';
 import 'invite_code.dart';
 import 'online_choir_controller.dart';
 import 'online_section.dart';
@@ -22,17 +23,20 @@ class OnlineChoirScreen extends StatefulWidget {
   State<OnlineChoirScreen> createState() => _OnlineChoirScreenState();
 }
 
-class _OnlineChoirScreenState extends State<OnlineChoirScreen> {
+class _OnlineChoirScreenState extends State<OnlineChoirScreen>
+    with WidgetsBindingObserver {
   List<ChoirMember> _members = const [];
   List<JoinRequest> _requests = const [];
   DriveStatus? _drive;
   var _loading = true;
   var _opening = false;
   var _openingEvents = false;
+  var _connecting = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
@@ -61,13 +65,65 @@ class _OnlineChoirScreenState extends State<OnlineChoirScreen> {
     if (await runOnline(context, () => online.act(call))) await _load();
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Back from a browser that connected Drive, or after the conductor did it
+  /// elsewhere: nobody has to ask for the status.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (_loading || _connecting || _drive?.connected == true) return;
+    _readDrive(quiet: true);
+  }
+
+  /// Says so when Drive turns out to be connected now.
+  Future<void> _readDrive({bool quiet = false}) async {
+    final online = OnlineChoirScope.read(context);
+    DriveStatus? drive;
+    Future<void> read() async {
+      drive = await online.backend.driveStatus(widget.choirId);
+    }
+
+    if (quiet) {
+      try {
+        await read();
+      } on ChoirBackendException {
+        return;
+      }
+    } else {
+      await runOnline(context, read);
+    }
+    if (!mounted || drive == null) return;
+    final news = drive!.connected && _drive?.connected != true;
+    setState(() => _drive = drive);
+    if (news) toast(context, CT.of(context).driveNowConnected);
+  }
+
+  /// One tap: Google's page comes over the app, goes by itself, and the row
+  /// shows the account.
   Future<void> _connectDrive() async {
     final online = OnlineChoirScope.read(context);
-    Uri? url;
+    setState(() => _connecting = true);
+    DriveOutcome? outcome;
     final ok = await runOnline(context, () async {
-      url = await online.backend.startDriveConnect(widget.choirId);
+      outcome = await online.openConsent(
+        await online.backend.startDriveConnect(widget.choirId),
+      );
     });
-    if (ok) await online.openUrl(url!);
+    if (!mounted) return;
+    // Read whatever the page said: it may have been closed by hand after
+    // the connection was made.
+    if (ok) await _readDrive();
+    if (!mounted) return;
+    setState(() => _connecting = false);
+    final problem = CT.of(context).driveProblem(outcome);
+    if (ok && _drive?.connected != true && problem != null) {
+      toast(context, problem);
+    }
   }
 
   /// Mirrors the choir onto this device, then opens the work screens.
@@ -258,16 +314,24 @@ class _OnlineChoirScreenState extends State<OnlineChoirScreen> {
             key: const Key('drive_row'),
             icon: Ic.hardDrive,
             title: text.driveTitle,
-            subtitle: _drive?.connected == true
+            subtitle: _connecting
+                ? text.driveConnecting
+                : _drive?.connected == true
                 ? text.driveConnected(_drive?.email)
                 : text.driveConnectHint,
-            trailing: _drive?.connected == true
+            trailing: _connecting
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : _drive?.connected == true
                 ? Icon(Ic.check, color: TC.primary)
                 : null,
-            onTap: _drive?.connected == true ? null : _connectDrive,
+            onTap: _connecting || _drive?.connected == true
+                ? null
+                : _connectDrive,
           ),
-        if (conducts && _drive?.connected != true && !_loading)
-          TextLink(text.driveCheckAgain, onTap: _load),
         if (!conducts && _drive?.connected != true && !_loading)
           AppCard(
             child: Text(
