@@ -882,6 +882,10 @@ class CT {
       'Şefi olduğun koro duruyor. Önce koroyu sil, sonra hesabını silebilirsin.',
       'You still conduct a choir. Delete the choir first, then your account.',
     ),
+    BackendProblem.parentTextOutdated => _(
+      'Velinin onayı doğum gününü ve fotoğrafı kapsamıyor. Şimdilik ekleyemezsin.',
+      'Your parent\'s confirmation does not cover birthday and picture. You cannot add them for now.',
+    ),
     BackendProblem.assignmentClosed => _(
       'Şef bu ödevi kapatmış. Kaydın telefonunda duruyor.',
       'The conductor closed this assignment. Your take stays on this phone.',

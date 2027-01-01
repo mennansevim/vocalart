@@ -1,12 +1,15 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import '../domain/assignment.dart';
 import '../domain/choir.dart';
 import '../domain/event.dart';
 import '../domain/league.dart';
 import '../domain/exam_result.dart';
+import '../domain/member_card.dart';
 import '../domain/range_result.dart';
 import '../domain/resource.dart';
+import '../domain/singer_profile.dart' show Birthday;
 import '../domain/submission.dart';
 import '../domain/work.dart';
 
@@ -27,6 +30,7 @@ class OnlineSnapshot {
     this.readyMarks = const [],
     this.ranges = const [],
     this.exams = const [],
+    this.cards = const [],
     this.league,
     this.weeks = const [],
     this.works = const [],
@@ -50,6 +54,9 @@ class OnlineSnapshot {
 
   /// Published mock exam results I may see, by the same rule.
   final List<SharedExam> exams;
+
+  /// Mine, or every singer's for the conductor.
+  final List<MemberCard> cards;
 
   /// The weekly league, if the conductor ever set one.
   final ChoirLeague? league;
@@ -134,6 +141,21 @@ abstract interface class ChoirRemote {
 
   /// Takes my exam result off the choir's list.
   Future<void> unshareExam(String choirId);
+
+  /// Replaces my birthday and picture (a PNG) for [choirId]; without [photo]
+  /// the old picture stays if [keepPhoto]. Nothing left takes the card back.
+  Future<void> saveCard(
+    String choirId, {
+    Birthday? birthday,
+    Uint8List? photo,
+    bool keepPhoto = false,
+  });
+
+  /// Takes my card back.
+  Future<void> deleteCard(String choirId);
+
+  /// The PNG of a card I may see; null when it is gone.
+  Future<Uint8List?> cardPhoto(String choirId, String photoId);
 
   /// Conductor: switches the weekly league and sets its goal.
   Future<void> setLeague(ChoirLeague league);

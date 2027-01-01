@@ -18,6 +18,7 @@ import '../../domain/analytics/product_event.dart';
 import '../../application/result_history.dart';
 import '../../choir/app/choir_scope.dart';
 import '../../choir/audio/audio_codec.dart';
+import '../../choir/data/birthday_reminders.dart';
 import '../../choir/data/choir_store.dart';
 import '../../choir/online/online_choir_controller.dart';
 import '../../choir/online/supabase_choir_backend.dart';
@@ -35,6 +36,7 @@ import '../ranking/ranking_scope.dart';
 import '../../infrastructure/audio/orphan_audio_cleaner.dart';
 import '../../infrastructure/audio/welcome_sound.dart';
 import '../../infrastructure/coach/http_coach_gateway.dart';
+import '../../infrastructure/notifications/flutter_birthday_notifier.dart';
 import '../../infrastructure/notifications/flutter_practice_reminder_platform.dart';
 import '../../infrastructure/purchases/purchase_service.dart'
     show storePlatformSupported;
@@ -177,6 +179,10 @@ class _TrainerAppState extends State<TrainerApp> with WidgetsBindingObserver {
                   : getTemporaryDirectory,
             )
         ..codec = widget.store == null ? const PlatformAudioCodec() : null;
+  // The real app only: a test store must not touch the phone's reminders.
+  late final BirthdayReminders? _birthdays = widget.store == null
+      ? BirthdayReminders(_choir, FlutterBirthdayNotifier())
+      : null;
   // Only the real app (no injected store) talks to the configured server.
   late final OnlineChoirController? _online =
       widget.online ??
@@ -279,6 +285,7 @@ class _TrainerAppState extends State<TrainerApp> with WidgetsBindingObserver {
         (_) => _choir.quartets.sweep().catchError((Object _) {}),
       );
     }
+    _birthdays?.start();
     _ranking.load();
     void watch() => _research.observe(_store);
     _store.addListener(watch);
@@ -455,6 +462,7 @@ class _TrainerAppState extends State<TrainerApp> with WidgetsBindingObserver {
     _audio.dispose();
     _cleanup.dispose();
     _choir.dispose();
+    _birthdays?.dispose();
     _mirror?.dispose();
     if (widget.online == null) _online?.dispose();
     _consent?.removeListener(_consentChanged);
@@ -495,6 +503,7 @@ class _TrainerAppState extends State<TrainerApp> with WidgetsBindingObserver {
         _day = today;
         _store.clockMoved();
       }
+      _birthdays?.refresh();
       return;
     }
     // Control Center or a call sheet only makes the app inactive.
@@ -547,6 +556,7 @@ class _TrainerAppState extends State<TrainerApp> with WidgetsBindingObserver {
       cleanup: _cleanup,
       child: ChoirScope.live(
         store: _choir,
+        birthdays: _birthdays,
         child: _withOnline(
           MaterialApp(
             title: 'Vocalart',

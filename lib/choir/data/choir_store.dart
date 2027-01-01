@@ -15,14 +15,17 @@ import '../domain/choir_json.dart' show writeTime;
 import '../domain/festival.dart';
 import '../domain/league.dart';
 import '../domain/exam_result.dart';
+import '../domain/member_card.dart';
 import '../domain/range_result.dart';
 import '../domain/part_ladder.dart';
 import '../domain/resource.dart';
 import '../domain/submission.dart';
 import '../domain/work.dart';
+import 'card_repo.dart';
 import 'choir_remote.dart';
 import 'choir_sync.dart';
 import 'quartet_repo.dart';
+import 'roster_repo.dart';
 import 'work_repo.dart';
 
 abstract interface class ChoirPersistence {
@@ -105,6 +108,14 @@ class ChoirStore extends ChangeNotifier {
 
   /// Four voices sung into this phone; never part of the sync.
   late final quartets = QuartetRepo(this);
+
+  /// Singers' own birthdays and pictures: mine, and as the conductor
+  /// everyone's. Kept in step by [cards].
+  final memberCards = <MemberCard>[];
+  late final cards = CardRepo(this);
+
+  /// The conductor's notes on their singers; never part of the sync.
+  late final roster = RosterRepo(this);
 
   /// Online choirs whose server keeps works (KORO-REF-01 F2).
   final workServers = <String>{};
@@ -215,6 +226,7 @@ class ChoirStore extends ChangeNotifier {
     readyMarks.addAll(late('readyMarks').map(ReadyMark.fromJson));
     ranges.addAll(late('ranges').map(SharedRange.fromJson));
     exams.addAll(late('exams').map(SharedExam.fromJson));
+    memberCards.addAll(late('memberCards').map(MemberCard.fromJson));
     for (final l in late('leagues').map(ChoirLeague.fromJson)) {
       leagues[l.choirId] = l;
     }
@@ -272,6 +284,7 @@ class ChoirStore extends ChangeNotifier {
     'readyMarks': [for (final r in readyMarks) r.toJson()],
     'ranges': [for (final r in ranges) r.toJson()],
     'exams': [for (final r in exams) r.toJson()],
+    'memberCards': [for (final c in memberCards) c.toJson()],
     'leagues': [for (final l in leagues.values) l.toJson()],
     'weeks': [for (final w in weeks) w.toJson()],
     'works': [for (final w in works) w.toJson()],
@@ -1010,7 +1023,9 @@ class ChoirStore extends ChangeNotifier {
     final choir = this.choir(choirId);
     onlineChoirIds.remove(choirId);
     if (choir != null) {
-      await forgetChoir(choir);
+      // Signed out or left is not known here: OnlineMirrorSync removes the
+      // conductor's notes when the server says the choir is gone.
+      await forgetChoir(choir, keepNotes: true);
     } else {
       syncedAt.remove(choirId);
       await save();
@@ -1468,8 +1483,9 @@ class ChoirStore extends ChangeNotifier {
     return mySubmission(draft.assignmentId, draft.pieceId)!;
   }
 
-  /// Leaves a choir and removes everything of it from this device.
-  Future<void> forgetChoir(Choir choir) async {
+  /// Leaves a choir and removes everything of it from this device, except
+  /// the conductor's own notes with [keepNotes].
+  Future<void> forgetChoir(Choir choir, {bool keepNotes = false}) async {
     final ids = <String?>[
       ...references.where((r) => r.choirId == choir.id).map((r) => r.id),
       ...resources.where((r) => r.choirId == choir.id).map((r) => r.fileId),
@@ -1498,6 +1514,7 @@ class ChoirStore extends ChangeNotifier {
     readyMarks.removeWhere((r) => r.choirId == choir.id);
     ranges.removeWhere((r) => r.choirId == choir.id);
     exams.removeWhere((r) => r.choirId == choir.id);
+    memberCards.removeWhere((c) => c.choirId == choir.id);
     leagues.remove(choir.id);
     weeks.removeWhere((w) => w.choirId == choir.id);
     works.removeWhere((w) => w.choirId == choir.id);
@@ -1505,6 +1522,8 @@ class ChoirStore extends ChangeNotifier {
     sync.forget(choir.id);
     await Future.wait(ids.map(deleteMedia));
     await quartets.removeChoir(choir.id);
+    await cards.removeChoir(choir.id);
+    keepNotes ? roster.forget(choir.id) : await roster.removeChoir(choir.id);
     await save();
   }
 
@@ -1521,11 +1540,14 @@ class ChoirStore extends ChangeNotifier {
     readyMarks.clear();
     ranges.clear();
     exams.clear();
+    memberCards.clear();
     leagues.clear();
     weeks.clear();
     works.clear();
     workServers.clear();
     sync.forgetAll();
+    roster.forgetAll();
+    cards.forgetAll();
     watchedFestivals.clear();
     ladder.clear();
     onlineChoirIds.clear();

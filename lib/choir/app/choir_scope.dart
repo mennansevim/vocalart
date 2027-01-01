@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../trainer/ui/kit.dart';
 import '../audio/plugin_take_engine.dart';
 import '../audio/take_engine.dart';
+import '../data/birthday_reminders.dart';
 import '../data/choir_bundle.dart';
 import '../data/choir_store.dart';
 import '../domain/choir.dart';
@@ -29,7 +31,47 @@ abstract interface class ChoirFiles {
   Future<bool> open(String path);
 }
 
-class PluginChoirFiles implements ChoirFiles {
+/// A phone that can hand over a picture. Apart from [ChoirFiles]: without it
+/// a screen simply does not offer pictures.
+abstract interface class PhotoFiles {
+  /// The chosen picture's bytes; null when nothing was chosen.
+  Future<Uint8List?> pickPhoto();
+}
+
+/// Deletes the chooser's own copy of an original, and only that: the
+/// plugin's "clear temporary files" empties the whole folder on iOS, other
+/// features' unfinished files too. Nothing outside [temps] is touched, and a
+/// copy that cannot be deleted is left to the system.
+Future<void> dropPickedCopy(String path, Iterable<Directory> temps) async {
+  try {
+    final copy = await File(path).resolveSymbolicLinks();
+    for (final dir in temps) {
+      if (!await dir.exists()) continue;
+      if (copy.startsWith('${await dir.resolveSymbolicLinks()}/')) {
+        await File(copy).delete();
+        return;
+      }
+    }
+  } on FileSystemException {
+    return;
+  }
+}
+
+class PluginChoirFiles implements ChoirFiles, PhotoFiles {
+  /// The system's own picture chooser: the app sees the one picture chosen
+  /// and asks for no access to the library.
+  @override
+  Future<Uint8List?> pickPhoto() async {
+    final path = (await FilePicker.pickFile(type: FileType.image))?.path;
+    if (path == null) return null;
+    final bytes = await File(path).readAsBytes();
+    await dropPickedCopy(path, [
+      Directory.systemTemp,
+      await getTemporaryDirectory(),
+    ]);
+    return bytes;
+  }
+
   @override
   Future<PickedFile?> pick() async {
     final files = await FilePicker.pickFiles();
@@ -63,6 +105,7 @@ class ChoirScope extends InheritedNotifier<ChoirStore> {
     required this.newPlayer,
     required this.newCapture,
     required this.workDirectory,
+    this.birthdays,
     required super.child,
   }) : super(notifier: store);
 
@@ -72,15 +115,20 @@ class ChoirScope extends InheritedNotifier<ChoirStore> {
   final TakeCapture Function() newCapture;
   final Future<Directory> Function() workDirectory;
 
+  /// The conductor's birthday reminders; null where the phone has none.
+  final BirthdayReminders? birthdays;
+
   ChoirStore get store => notifier!;
 
   factory ChoirScope.live({
     Key? key,
     required ChoirStore store,
+    BirthdayReminders? birthdays,
     required Widget child,
   }) => ChoirScope(
     key: key,
     store: store,
+    birthdays: birthdays,
     bundles: ChoirBundles(store, getTemporaryDirectory),
     files: PluginChoirFiles(),
     newPlayer: PluginChoirPlayer.new,

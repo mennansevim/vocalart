@@ -14,7 +14,11 @@ import 'package:resonia/trainer/ui/kit.dart';
 /// test file in a bundle (tool/test_bundles.dart) starts as it would alone.
 /// New app-wide state that a test can change belongs here too.
 void freshAppState() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
+  // A screen size set without a tear-down moves every later layout.
+  for (final view in binding.platformDispatcher.views) {
+    view.reset();
+  }
   rootBundle.clear();
   imageCache
     ..clear()

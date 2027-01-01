@@ -10,7 +10,9 @@ import '../online/online_section.dart';
 import 'assignment_screen.dart';
 import 'choir_scope.dart';
 import 'choir_text.dart';
+import 'identity_text.dart';
 import 'library_screen.dart';
+import 'piece_fit_screen.dart';
 import 'practice_screen.dart';
 import 'quartet_screen.dart';
 import 'quartet_text.dart';
@@ -163,6 +165,14 @@ class WorkScreen extends StatelessWidget {
             title: text.quartet,
             subtitle: text.quartetHint,
             onTap: () => push(QuartetScreen(workId: w.id)),
+          ),
+        if (conductor && midi.any((r) => r.trackParts.isNotEmpty))
+          ChoirRow(
+            key: const Key('work_fit'),
+            icon: Ic.scanLine,
+            title: text.choirFit,
+            subtitle: text.choirFitSub,
+            onTap: () => push(PieceFitScreen(workId: w.id)),
           ),
         if (conductor &&
             store.midiOf(w.choirId).any((r) => !w.midiIds.contains(r.id)))

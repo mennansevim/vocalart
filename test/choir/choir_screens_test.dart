@@ -682,6 +682,8 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('choir_tab_members')));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Koristler').first);
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('members_ayse')), findsOneWidget);
       await tester.tap(find.byKey(const Key('choir_tab_work')));
       await tester.pumpAndSettle();

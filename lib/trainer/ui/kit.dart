@@ -2354,6 +2354,7 @@ class GroupRow extends StatelessWidget {
   const GroupRow({
     super.key,
     required this.title,
+    this.titleMaxLines = 2,
     this.subtitle,
     this.subtitleMaxLines = 2,
     this.leading,
@@ -2364,8 +2365,8 @@ class GroupRow extends StatelessWidget {
   final String title;
   final String? subtitle;
 
-  /// Null keeps explanatory text fully readable, including large text sizes.
-  final int? subtitleMaxLines;
+  /// Null keeps the words fully readable, including large text sizes.
+  final int? titleMaxLines, subtitleMaxLines;
   final Widget? leading;
   final Widget? trailing;
   final VoidCallback? onTap;
@@ -2396,8 +2397,10 @@ class GroupRow extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: titleMaxLines,
+                      overflow: titleMaxLines == null
+                          ? TextOverflow.visible
+                          : TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,

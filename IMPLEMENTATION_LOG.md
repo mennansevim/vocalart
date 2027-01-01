@@ -1,5 +1,51 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-01 — KORO-KIMLIK-01 koro panosu ve eser uyumu
+
+- Kullanıcı isteği: şef doğum günlerini girsin ve hatırlatma alsın; yaş, yetenek ve ses aralığı koro panosunda görünsün; notası verilen eserde zorlanılacak
+  yerler gösterilsin ya da söylenerek canlandırılsın. Kurgu ve eşikler: `docs/product/KORO_KIMLIK_2027-01-01.md`.
+- **Pano (kullanıcının ek isteği: tek ekrana bakınca koro hakkında her şey):** yalnız şefe açık Üyeler sekmesi "Pano" adını aldı; `RosterScreen` Özet,
+  Koristler ve Eserler bölümlerinden oluşur. Özet (`ChoirBoard`) uygulamanın zaten bildiği prova yanıtı, ödev, kayıt ve çalışma günü bilgisini şefin
+  notlarıyla birleştirir; hesapları `choir_board.dart` içindedir. Yanıt vermeyen gelmedi sayılmaz; uygulamada olmayan korist "kimse kalmadı" uyarısını
+  tetiklemez; üçten az biten ödevle kimse için "kayıt göndermiyor" denmez.
+- **Görsel tasarım ve resimler (kullanıcının ek isteği):** panonun başında koro yarım dairede yüzleriyle durur (`ChoirFaces`, yerler `arcSeats`);
+  parti renkleri `lib/app/ui/part_tone.dart` içinde, açık ve koyu için ayrı, renk körlüğü denetiminden geçti. Korist kartında resim ekle, değiştir, kaldır;
+  `FaceCropScreen` ile yüz daireye yerleştirilir, 480 piksellik yeni PNG `choir_media/roster/photos/<koro>/` altında durur. Değişen, silinen, eşleşen
+  ve korosu silinen resmin dosyası da gider. Şefin eklediği resim sunucuya yüklenmez; yeni paket ya da izin yok (`file_picker` zaten vardı).
+- **Koristin kendi bilgisi (kullanıcının ek isteği):** `MyCardScreen`, `CardRepo`, `MemberCard`. Korist doğum gününü ve fotoğrafını girer; "Koroda
+  kullanılacak" kutusu kimin göreceğini düğmeden önce söyler. Panoda şefin notundan önce gelir, şef üzerine yazamaz; kaldırılınca şefin notu geri döner.
+  Sunucu: `20270101130000_member_cards.sql`, **uzak projeye uygulanmadı**; `MEMBER_CARD_SERVER` kapalı. Fotoğraf koronun Drive'ında değil, yalnız iki
+  kişinin okuduğu bir tablodadır; üyelikle birlikte silinir. Eski veli metnine onay verilmiş 13–17 yaş için sunucu reddeder. Gizlilik metni taslak:
+  `docs/product/KORO_KIMLIK_GIZLILIK_TASLAGI_2027-01-01.md`; site değişmedi.
+- SQL denetimi: geçici yerel Postgres 16'da bütün migration'lar ve `member_cards_test.sql` 33/33, Supabase ile pgTAP yerine küçük taklitlerle. Gerçek
+  Supabase/pgTAP koşulmadı.
+- **Örnek koro (KORO-ORNEK-01, kullanıcının ek isteği):** koro girişi, koro listesi, koro seçici ve boş panoda "Örnek koro yükle" düğmesi
+  (`SampleChoirButton`). 18 uydurma korist; yüz, doğum günü, yaş, aralık, yetenek, prova yanıtı, çalışma günü, üç ödev, dinlenecek kayıtlar ve bu iş için
+  yazılmış üç kısa eser. Kendi geçici deposunda ve kendi sayfa yığınında açılır: gerçek korolara, Bugün'e, hatırlatmalara ve sunucuya karışmaz,
+  paylaşılamaz, kapatınca dosyalarıyla silinir; her sayfanın üstünde "Örnek koro, kişiler yapay zekâ ürünü" yazar. Yüzler Canva'nın görsel
+  üreticisiyle yapıldı (`assets/sample_choir/README.md`); kayıtlar uygulamanın yapay "a" sesidir. Simülatörde açıldı, kayıt çaldı; orada
+  bulunan hata düzeltildi: üstteki yazı ve "Kapat" ekran okuyucuya görünmüyordu (testi var). Yarıda kalan örneğin dosyaları sonraki açılışta silinir.
+- **Koristler:** korist kartı ve düzenleme, doğum günlerini tek sayfada
+  girme, uygulamada olmayan koristi ekleme ve sonra üyeyle eşleştirme. Yılı girilmeyen koristin yaşı "bilinmiyor" kalır; her toplam kaç kişiden çıktığını yazar.
+- **Saklama:** `RosterRepo`, koro başına telefonda ayrı dosya. Koro paketine ve eşitlemeye girmez. Çıkışta durur; koro ya da hesap silinince ve "Verilerimi
+  sil" ile silinir. Bu notlar için sunucu yok, yeni paket yok. Hesaptaki doğum yılı kullanılmaz.
+- **Bildirim:** ilk doğum günü girilince bir kez önerilir, izin dokununca istenir; aynı gün, 1 gün önce, 1 hafta önce seçenekleri; saat 09.00; en yakın 24 doğum günü.
+- **Eser uyumu (deneysel):** `fitPiece` MIDI'yi bilinen aralıklarla karşılaştırır: ulaşılamayan ve sınırdaki nota, atlama, uzun cümle, hız, sürtünme, zor
+  giriş, bölünme; ton önerisi −4 ile +3 yarım ses arasında. `renderChoir` eseri telefonda yapay "a" sesiyle söyler; aralığı bilinen korist ulaşamadığı notada
+  susar. Kayıt ya da gerçek ses kullanılmaz, dışarı veri gitmez.
+- Denemelerde bulunup düzeltilen: uzun sayfada zor yere dokunmak hiçbir şey çalmıyordu (oynatıcı artık altta sabit); iki başlık `CT` içindeki aynı adlı eski
+  metni gösteriyordu (adlar ayrıldı, testi var); hesap silindi mesajı not dosyasının silinmesini bekliyordu;
+  çıkıştan sonra yeniden girişte koro listesi beklenmedik bir hatayla yüklenemezse şefin notları silinebiliyordu (artık yalnız sunucunun bu hesap için
+  verdiği listeyle silinir; kilit kaldırılınca iki test düşüyor); oktav sorusuna verilen yanıt geri alınamıyordu; büyük yazıda parti tablosunun sayıları
+  birbirine giriyordu ve uzun uyarı başlığı kesiliyordu; "İpek", "Çiğdem" gibi adlar partinin sonuna düşüyordu; açılamayan resmin uyarısı sonraki
+  sayfanın düğmesini kapatıyordu.
+- **Test düzeni:** `guide_corner_test` ekranı telefon boyuna ayarlayıp bırakıyordu; paket sırası değişince "the dots follow the round" testi 3/3
+  düştü. `freshAppState` artık ekran boyunu da sıfırlıyor. Bu, TEST-HIZ-01'de sebebi bulunamayan düşmenin de olası açıklaması. Testin gösterdiği
+  ayrı bulgu: telefon genişliğinde tek ses ekranında sonuç gelince noktalar 48 piksel kayıyor; bu işte dokunulmadı.
+- Kontrol: `dart tool/quality_check.dart` son kodda geçti: biçim ve analiz temiz, 4150 test geçti, 18 atlandı, hata yok. iOS simülatöründe
+  şefin resim seçmesi, yerleştirmesi ve yeniden açılışta kalması denendi; koristin kendi sayfası simülatörde ve gerçek sunucuda denenmedi.
+- **Sınır:** denemeler örnek koro, örnek MIDI ve sahte çalarla. Gerçek telefon, bildirim, gerçek koro, kulak, eğitimci, VoiceOver ve Android denenmedi.
+
 ## 2027-01-01 · 1.0.84 (84) TestFlight'a yüklendi
 
 - Kullanıcı main'deki her şeyi içeren sonraki sürümü istedi. Kaynak: `main` `2ce8331` + yalnız sürüm artışı, ayrı temiz kopyada derlendi.

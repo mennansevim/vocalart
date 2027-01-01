@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../../trainer/app/scope.dart';
@@ -21,10 +23,13 @@ import 'exam_board_screen.dart';
 import 'festivals_screen.dart';
 import 'home_text.dart';
 import 'league_screen.dart';
+import 'identity_text.dart';
 import 'library_screen.dart';
+import 'my_card_screen.dart';
 import 'range_board_screen.dart';
 import 'review_screen.dart';
 import 'rehearsal_warm_up_screen.dart';
+import 'singer_face.dart';
 import 'works_screen.dart';
 import 'works_text.dart';
 
@@ -262,6 +267,26 @@ class ChoirScreen extends StatelessWidget {
         gap,
         RowGroup(
           children: [
+            if (store.cards.canShare(choirId))
+              GroupRow(
+                key: const Key('choir_my_card'),
+                leading: FaceCircle(
+                  image: switch (store.cards.photoPath(
+                    store.cards.mine(choirId),
+                  )) {
+                    null => null,
+                    final path => FileImage(File(path)),
+                  },
+                  name: me!.displayName,
+                  part: me.part,
+                ),
+                title: text.myCard,
+                subtitle: store.cards.mine(choirId) == null
+                    ? text.myCardEmpty
+                    : text.myCardShared,
+                subtitleMaxLines: null,
+                onTap: () => push(MyCardScreen(choirId: choirId)),
+              ),
             if (conductor && !warmUpInCard)
               GroupRow(
                 key: const Key('choir_warm_up'),

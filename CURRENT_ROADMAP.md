@@ -1,5 +1,16 @@
 # Resonia — Current Roadmap
 
+**2027-01-01 — KORO-ORNEK-01 örnek koro (kodda, `koro-kimlik` dalında; commit edilmedi):** "Örnek koro yükle" düğmesi yapay zekâyla üretilmiş 18
+koristle dolu bir koro açar; gerçek verilere karışmaz, kapatınca silinir. Açık: telefonda bakış, Canva görsellerinin kullanım koşulları.
+
+**2027-01-01 — KORO-KIMLIK-01 koro panosu ve eser uyumu (kodda, `koro-kimlik` dalında; commit edilmedi, yayımlanmadı):** Şefin Üyeler sekmesi **Pano**
+oldu. Özet (ilk açılan) koronun tamamını tek sayfada gösterir: yarım dairede yüzler, parti sayıları, yaş ortalaması, sıradaki prova ve yanıtlar, dinlenecek
+kayıtlar, bakılacak yerler, parti tablosu, herkesin resmi ve adı, ödevler, eserler, aralıklar, iki partide söyleyebilenler, roller, eksikler. Koristler: doğum günleri, telefona bildirim, yaş ve ses
+aralığı; paylaşılan aralık testi kendiliğinden gelir. Eserler (deneysel): MIDI'deki zor ölçüler, ton önerisi, telefonun yapay
+"a" sesiyle dinleme. Korist kartından resim eklenir, değiştirilir, kaldırılır. Çevrimiçi korist doğum gününü ve fotoğrafını kendisi de girebilir, pano oradan alır: **kapalı**, `MEMBER_CARD_SERVER` ister; migration ve gizlilik metni hazır, yayımlanmadı, onay bekliyor. Şefin yazdıkları yalnız onun telefonunda durur; puan ve ses türü kararı yok. Kurgu: `docs/product/KORO_KIMLIK_2027-01-01.md`.
+**Açık:** gerçek telefonda bildirim ve resim seçme, gerçek koro, yapay sesin kulakla denetimi, eğitimci (eşikler taslak), VoiceOver, Android. Yoklama, konser kadrosu,
+ve sözlü koro sesi öneridir, onaylanmadı. 13–17 yaş için veli metni değişmeli.
+
 **2027-01-01 — 1.0.84 (84) TestFlight'a yüklendi:** Sınav sonucunu resim olarak paylaşma ve koro mikrofon düzeltmesi. Koro sonuç listesi kapalı. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 
 **2027-01-01 — 1.0.83 (83) TestFlight'a yüklendi:** Yeni ana ekran: açılan satırlar, dört sekme, Serbest. Yerel main'de, push edilmedi. Telefon denemesi açık; App Store incelemesine gönderilmedi.

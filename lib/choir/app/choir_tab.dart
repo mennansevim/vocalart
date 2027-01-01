@@ -10,6 +10,7 @@ import 'choir_scope.dart';
 import 'choir_screen.dart';
 import 'choir_text.dart';
 import 'home_text.dart';
+import 'sample_choir_screen.dart';
 
 /// Picks a `.resonia` file and routes it: join, update, take or feedback.
 Future<void> openBundleFlow(BuildContext context) async {
@@ -227,6 +228,7 @@ class ChoirTab extends StatelessWidget {
                 for (final choir in here) _DeviceChoirRow(choir: choir),
               ],
               TextLink(text.openPackage, onTap: openFile),
+              const SampleChoirButton(),
             ],
           )
         else if (here.isEmpty)
@@ -250,6 +252,7 @@ class ChoirTab extends StatelessWidget {
                   label: Text(text.setUpChoir),
                 ),
               ),
+              const SampleChoirButton(),
             ],
           )
         else ...[
@@ -264,6 +267,7 @@ class ChoirTab extends StatelessWidget {
             label: Text(text.openInvite),
           ),
           TextLink(text.createChoir, onTap: create),
+          const SampleChoirButton(),
         ],
       ],
     );

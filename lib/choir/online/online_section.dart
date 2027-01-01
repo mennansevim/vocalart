@@ -423,8 +423,12 @@ Future<void> _deleteAccount(
       ) ??
       false;
   if (!ok || !context.mounted) return;
+  final me = online.backend.userId;
+  final notes = ChoirScope.maybeOf(context)?.store.roster;
   final done = await runOnline(context, online.deleteAccount);
   if (done && context.mounted) toast(context, text.accountDeleted);
+  // Signing out keeps a conductor's notes; deleting the account does not.
+  if (done && me != null) await notes?.keepOnly(me, const {});
 }
 
 String _role(CT text, ChoirMember me) {

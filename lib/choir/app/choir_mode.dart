@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../../trainer/ui/kit.dart';
 import '../domain/assignment.dart';
 import '../domain/choir.dart';
-import '../online/online_choir_controller.dart';
-import '../online/online_choir_screen.dart';
 import 'assignment_editor.dart';
 import 'assignment_screen.dart';
 import 'choir_exercises_tab.dart';
@@ -14,7 +12,10 @@ import 'choir_scope.dart';
 import 'choir_screen.dart';
 import 'choir_text.dart';
 import 'events_screen.dart';
+import 'identity_text.dart';
 import 'review_screen.dart';
+import 'roster_screen.dart';
+import 'sample_choir_screen.dart';
 
 /// One destination of a bottom bar: the key the tests and the bar use, its
 /// icon and label, and the page it shows.
@@ -89,9 +90,9 @@ List<ShellTab> choirTabs(
     if (conductor)
       ShellTab(
         'choir_tab_members',
-        Ic.userRound,
-        text.tabMembers,
-        framed('members', ChoirMembersTab(choirId: choir.id)),
+        Ic.layoutGrid,
+        text.boardTab,
+        framed('members', RosterScreen(choirId: choir.id)),
       ),
   ];
 }
@@ -243,68 +244,6 @@ class ChoirListenTab extends StatelessWidget {
   }
 }
 
-/// The conductor's roster: the server's member page for an online choir
-/// (requests, invite, parts, Drive), the singers and the share package for
-/// one kept on this device.
-class ChoirMembersTab extends StatelessWidget {
-  const ChoirMembersTab({super.key, required this.choirId});
-  final String choirId;
-
-  @override
-  Widget build(BuildContext context) {
-    final store = ChoirScope.of(context).store;
-    final text = CT.of(context);
-    final choir = store.choir(choirId);
-    if (choir == null) return const ChoirPage(title: '', children: []);
-    if (store.isOnline(choirId) && OnlineChoirScope.maybeOf(context) != null) {
-      return OnlineChoirScreen(choirId: choirId);
-    }
-    final singers = store.singersOf(choirId);
-    return ChoirPage(
-      title: text.tabMembers,
-      crumb: choir.name,
-      children: [
-        RowGroup(
-          children: [
-            Builder(
-              builder: (context) => GroupRow(
-                key: const Key('members_share'),
-                leading: const HomeIcon(Ic.share2),
-                title: text.shareChoir,
-                subtitle: text.shareChoirSub,
-                onTap: () => shareChoirPackage(context, choir),
-              ),
-            ),
-          ],
-        ),
-        if (singers.isEmpty) ...[
-          const SizedBox(height: 26),
-          HomeSection(text.singers),
-          Text(text.singersEmpty, style: TT.body),
-        ],
-        for (final part in [...ChoirPart.values, null])
-          if (singers.where((s) => s.part == part).toList() case final group
-              when group.isNotEmpty) ...[
-            const SizedBox(height: 26),
-            HomeSection(
-              '${part == null ? text.noPart : text.partName(part)} · '
-              '${group.length}',
-            ),
-            RowGroup(
-              children: [
-                for (final s in group)
-                  GroupRow(
-                    key: Key('members_${s.userId}'),
-                    title: s.displayName,
-                  ),
-              ],
-            ),
-          ],
-      ],
-    );
-  }
-}
-
 /// Picks which choir the choir mode shows, or opens the full choir list to
 /// add or join one.
 Future<void> showChoirPicker(
@@ -343,6 +282,7 @@ Future<void> showChoirPicker(
           onManage();
         },
       ),
+      SampleChoirButton(onOpen: () => Navigator.of(sheet).pop()),
     ],
   );
 });

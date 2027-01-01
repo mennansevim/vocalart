@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:resonia/choir/data/choir_remote.dart';
 import 'package:resonia/choir/domain/assignment.dart';
@@ -10,8 +11,10 @@ import 'package:resonia/choir/domain/choir_access.dart';
 import 'package:resonia/choir/domain/event.dart';
 import 'package:resonia/choir/domain/exam_result.dart';
 import 'package:resonia/choir/domain/league.dart';
+import 'package:resonia/choir/domain/member_card.dart';
 import 'package:resonia/choir/domain/range_result.dart';
 import 'package:resonia/choir/domain/resource.dart';
+import 'package:resonia/choir/domain/singer_profile.dart' show Birthday;
 import 'package:resonia/choir/domain/submission.dart';
 import 'package:resonia/choir/domain/work.dart';
 import 'package:resonia/choir/online/choir_backend.dart';
@@ -34,6 +37,10 @@ class FakeWorkServer {
   final readyMarks = <ReadyMark>[];
   final ranges = <SharedRange>[];
   final exams = <SharedExam>[];
+  final cards = <MemberCard>[];
+
+  /// photo id → PNG.
+  final cardPhotos = <String, Uint8List>{};
 
   final leagues = <String, ChoirLeague>{};
   final weeks = <PracticeWeek>[];
@@ -60,6 +67,7 @@ class FakeWorkServer {
         [for (final x in readyMarks) x.toJson()],
         [for (final x in ranges) x.toJson()],
         [for (final x in exams) x.toJson()],
+        [for (final x in cards) x.toJson()],
         [for (final x in weeks) x.toJson()],
         [for (final x in works) x.toJson()],
         [for (final x in leagues.values) x.toJson()],
@@ -237,6 +245,11 @@ class FakeChoirRemote implements ChoirRemote {
               ))
             r,
       ],
+      cards: [
+        for (final c in work.cards)
+          if (canSeeCard(me, c) && _server.member(choirId, c.memberId) != null)
+            c,
+      ],
       league: work.leagues[choirId],
       weeks: [
         for (final w in work.weeks)
@@ -375,6 +388,57 @@ class FakeChoirRemote implements ChoirRemote {
         (r) => r.choirId == result.choirId && r.memberId == me.userId,
       )
       ..add(result);
+  }
+
+  @override
+  Future<void> saveCard(
+    String choirId, {
+    Birthday? birthday,
+    Uint8List? photo,
+    bool keepPhoto = false,
+  }) async {
+    final me = _me(choirId);
+    if (!canHaveCard(me)) _deny('only a singer has a card');
+    final old = work.cards
+        .where((c) => c.choirId == choirId && c.memberId == me.userId)
+        .firstOrNull;
+    await deleteCard(choirId);
+    final id = photo != null
+        ? work.newMediaId('').substring(0, 32)
+        : keepPhoto
+        ? old?.photoId
+        : null;
+    if (birthday == null && id == null) return;
+    if (photo != null) work.cardPhotos[id!] = photo;
+    work.cards.add(
+      MemberCard(
+        choirId: choirId,
+        memberId: me.userId,
+        birthday: birthday,
+        photoId: id,
+      ),
+    );
+  }
+
+  @override
+  Future<void> deleteCard(String choirId) async {
+    final me = _me(choirId);
+    work.cards.removeWhere(
+      (c) => c.choirId == choirId && c.memberId == me.userId,
+    );
+  }
+
+  /// Pictures asked for so far.
+  var photoReads = 0;
+
+  @override
+  Future<Uint8List?> cardPhoto(String choirId, String photoId) async {
+    photoReads++;
+    final me = _me(choirId);
+    final card = work.cards.where((c) => c.photoId == photoId).firstOrNull;
+    return card != null && canSeeCard(me, card)
+        ? work.cardPhotos[photoId]
+        : null;
   }
 
   @override

@@ -95,6 +95,7 @@ class ChoirSync {
     if (now != seen || !_store.onlineChoirIds.contains(choirId)) return false;
     _store.syncedAt[choirId] = _store.now.toUtc();
     _store.touch();
+    unawaited(_store.cards.fetch(choirId));
     return true;
   }
 
@@ -208,6 +209,9 @@ class ChoirSync {
     _store.exams
       ..removeWhere((r) => r.choirId == id)
       ..addAll(snap.exams);
+    _store.memberCards
+      ..removeWhere((c) => c.choirId == id)
+      ..addAll(snap.cards);
     if (snap.league case final l?) {
       _store.leagues[id] = l;
     } else {
@@ -249,5 +253,6 @@ class ChoirSync {
     }
     _store.syncedAt[id] = _store.now.toUtc();
     await _store.save();
+    unawaited(_store.cards.fetch(id));
   }
 }

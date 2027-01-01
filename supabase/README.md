@@ -33,6 +33,13 @@ RESONIA_FUNCTIONS_URL=<API_URL>/functions/v1 \
 flutter test --no-pub test/choir/online_backend_integration_test.dart
 ```
 
+## Koristin kendi bilgisi (KORO-KIMLIK-01, uzak projede yok)
+
+`member_cards` ve `member_photos`: koristin girdiği doğum günü ve fotoğraf.
+Yalnız kendisi ve şef okur; fotoğraf `member_photo()` ile gelir. Uygulama
+bunu `--dart-define=MEMBER_CARD_SERVER=true` olmadan sormaz. Yayın sırası:
+`docs/product/KORO_KIMLIK_GIZLILIK_TASLAGI_2027-01-01.md`.
+
 ## Edge Functions
 
 - `drive-oauth`: şef tarayıcıda koro hesabıyla Google'a izin verir

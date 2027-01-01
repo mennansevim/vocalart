@@ -115,6 +115,8 @@ flutter:
     - assets/audio/jury/door.mp3
     # The jurors of the mock exam, made with AI (design-exports/juri-sinavi-2026-12-25/UYGULAMA_KLIPLERI.md).
     - assets/jury/
+    # Faces of the sample choir, made with AI (assets/sample_choir/README.md).
+    - assets/sample_choir/
     - assets/mascot/
     - assets/mascot/anim/
     - assets/mascot/clap/

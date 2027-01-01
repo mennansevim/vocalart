@@ -185,6 +185,9 @@ enum BackendProblem {
   /// declared (CONSENT-01): no choir set-up or join request.
   consentRequired,
 
+  /// The parent agreed to a text that does not name birthday and picture.
+  parentTextOutdated,
+
   /// The conductor closed the assignment: it takes no more recordings.
   assignmentClosed,
 
@@ -210,6 +213,8 @@ class ChoirBackendException implements Exception {
       _ when m.contains('conducts a choir') => BackendProblem.conductsChoir,
       _ when m.contains('parental_consent_required') =>
         BackendProblem.consentRequired,
+      _ when m.contains('parent_text_outdated') =>
+        BackendProblem.parentTextOutdated,
       _ when m.contains('assignment is closed') =>
         BackendProblem.assignmentClosed,
       _

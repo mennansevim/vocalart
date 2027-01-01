@@ -2,6 +2,10 @@
 
 **Güncelleme:** 2026-10-11. Bu dosya uygulanmış altyapıyı ve henüz uygulanmamış cihaz işlerini ayırır.
 
+**2027-01-01 — KORO-KIMLIK-01 yapay koro sesi:** Gerçek telefonda, hoparlör ve kulaklıkla: (1) "a" sesi kulağı yormamalı, patlama ve tıklama
+olmamalı; (2) dört parti ayırt edilmeli, partileri kapatıp açınca yalnız seçilen duyulmalı; (3) kimsenin ulaşamadığı notada parti susmalı, azalan kişi
+sayısı duyulmalı; (4) zor yere dokununca doğru ölçü çalmalı; (5) üç dakikalık eserde hazırlama süresi ölçülmeli. Testler sahte çalarla; kulakla karar açık.
+
 **2027-01-01 — Ses aralığı sonuç kartı:** Testler sabit süre yerine
 sahte paylaşım çağrısını bekliyor. Bu, telefonun sistem paylaşım
 ekranını, PNG'nin alıcı uygulamada açılmasını veya teslimi doğrulamaz.

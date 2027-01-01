@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -11,8 +12,10 @@ import '../domain/choir.dart';
 import '../domain/event.dart';
 import '../domain/league.dart';
 import '../domain/exam_result.dart';
+import '../domain/member_card.dart';
 import '../domain/range_result.dart';
 import '../domain/resource.dart';
+import '../domain/singer_profile.dart' show Birthday;
 import '../domain/submission.dart';
 import '../domain/work.dart';
 import 'choir_backend.dart';
@@ -28,6 +31,7 @@ class SupabaseChoirRemote implements ChoirRemote {
     http.Client? httpClient,
     this.requestTimeout = const Duration(seconds: 30),
     this.examBoard = examBoardServerEnabled,
+    this.memberCards = memberCardServerEnabled,
   }) : _http = httpClient ?? http.Client();
 
   final SupabaseClient client;
@@ -43,6 +47,9 @@ class SupabaseChoirRemote implements ChoirRemote {
 
   /// Whether the server keeps exam results; they are not asked for if not.
   final bool examBoard;
+
+  /// Whether the server keeps singers' own cards; not asked for if not.
+  final bool memberCards;
 
   @override
   String? get userId => client.auth.currentUser?.id;
@@ -222,6 +229,11 @@ class SupabaseChoirRemote implements ChoirRemote {
             () => client.from('exam_results').select().eq('choir_id', choirId),
           )
         : const <Map<String, dynamic>>[];
+    final cardRows = memberCards
+        ? await _optional(
+            () => client.from('member_cards').select().eq('choir_id', choirId),
+          )
+        : const <Map<String, dynamic>>[];
     final leagueRows = await _optional(
       () => client.from('choir_league').select().eq('choir_id', choirId),
     );
@@ -341,6 +353,21 @@ class SupabaseChoirRemote implements ChoirRemote {
             overall: (r['overall'] as num).toInt(),
             modelVersion: r['model_version'] as String,
             takenAt: DateTime.parse(r['taken_at'] as String).toUtc(),
+          ),
+      ],
+      cards: [
+        for (final r in cardRows)
+          MemberCard(
+            choirId: choirId,
+            memberId: r['member_id'] as String,
+            birthday: r['birth_day'] == null
+                ? null
+                : Birthday(
+                    day: (r['birth_day'] as num).toInt(),
+                    month: (r['birth_month'] as num).toInt(),
+                    year: (r['birth_year'] as num?)?.toInt(),
+                  ),
+            photoId: r['photo_id'] as String?,
           ),
       ],
       league: leagueRows.isEmpty
@@ -502,6 +529,40 @@ class SupabaseChoirRemote implements ChoirRemote {
       },
     ),
   );
+
+  @override
+  Future<void> saveCard(
+    String choirId, {
+    Birthday? birthday,
+    Uint8List? photo,
+    bool keepPhoto = false,
+  }) => _guard(
+    () => client.rpc(
+      'save_member_card',
+      params: {
+        'c': choirId,
+        'd': birthday?.day,
+        'm': birthday?.month,
+        'y': birthday?.year,
+        'photo': photo == null ? null : base64Encode(photo),
+        'keep_photo': keepPhoto,
+      },
+    ),
+  );
+
+  @override
+  Future<void> deleteCard(String choirId) =>
+      _guard(() => client.rpc('delete_member_card', params: {'c': choirId}));
+
+  @override
+  Future<Uint8List?> cardPhoto(String choirId, String photoId) =>
+      _guard(() async {
+        final data = await client.rpc<Object?>(
+          'member_photo',
+          params: {'c': choirId, 'photo': photoId},
+        );
+        return data is String ? base64Decode(data) : null;
+      });
 
   @override
   Future<void> setLeague(ChoirLeague league) => _guard(

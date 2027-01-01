@@ -4,6 +4,7 @@
 // with no message.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ import 'package:http/testing.dart';
 import 'package:resonia/choir/data/choir_remote.dart';
 import 'package:resonia/choir/domain/assignment.dart';
 import 'package:resonia/choir/domain/choir.dart';
+import 'package:resonia/choir/domain/singer_profile.dart';
 import 'package:resonia/choir/online/choir_backend.dart';
 import 'package:resonia/choir/online/supabase_choir_remote.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -334,5 +336,82 @@ void main() {
         ], on ? [78] : isEmpty);
       },
     );
+  }
+
+  // KORO-KIMLIK-01: nor a member_cards table.
+  for (final on in [false, true]) {
+    test("singers' cards, kept by the server: $on", () async {
+      final asked = <String>[];
+      final sent = <String, Object?>{};
+      final db = SupabaseClient(
+        'http://127.0.0.1:9',
+        'test-key',
+        authOptions: const AuthClientOptions(
+          autoRefreshToken: false,
+          authFlowType: AuthFlowType.implicit,
+        ),
+        httpClient: MockClient((request) async {
+          final table = request.url.pathSegments.last;
+          asked.add(table);
+          if (request.method == 'POST') {
+            sent[table] = jsonDecode(request.body);
+          }
+          final Object? rows = switch (table) {
+            'choirs' => {
+              'id': 'c1',
+              'name': 'Koro',
+              'conductor_id': 'sef',
+              'created_at': '2026-12-01T00:00:00Z',
+            },
+            'member_cards' => [
+              {
+                'choir_id': 'c1',
+                'member_id': 'ece',
+                'birth_day': 29,
+                'birth_month': 2,
+                'birth_year': null,
+                'photo_id': '0f8fad5b-d9cb-469f-a165-70867728950e',
+              },
+            ],
+            'member_photo' => base64Encode([1, 2, 3]),
+            'save_member_card' => null,
+            _ => const <Object>[],
+          };
+          return http.Response(
+            jsonEncode(rows),
+            200,
+            headers: {'content-type': 'application/json'},
+            request: request,
+          );
+        }),
+      );
+      addTearDown(db.dispose);
+      final r = SupabaseChoirRemote(
+        db,
+        functionsUrl: 'http://127.0.0.1:9/functions/v1',
+        apiKey: 'test-key',
+        memberCards: on,
+      );
+      final snapshot = await r.pull('c1');
+      expect(asked.contains('member_cards'), on);
+      expect(snapshot.cards.length, on ? 1 : 0);
+      if (!on) return;
+      final card = snapshot.cards.single;
+      expect(card.birthday, Birthday(day: 29, month: 2));
+      expect(await r.cardPhoto('c1', card.photoId!), [1, 2, 3]);
+      await r.saveCard(
+        'c1',
+        birthday: Birthday(day: 14, month: 3, year: 1998),
+        photo: Uint8List.fromList([1, 2, 3]),
+      );
+      expect(sent['save_member_card'], {
+        'c': 'c1',
+        'd': 14,
+        'm': 3,
+        'y': 1998,
+        'photo': base64Encode([1, 2, 3]),
+        'keep_photo': false,
+      });
+    });
   }
 }

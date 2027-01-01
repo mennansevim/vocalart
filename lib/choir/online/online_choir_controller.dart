@@ -39,6 +39,10 @@ class OnlineChoirController extends ChangeNotifier {
   /// answer and not just the empty start.
   bool settled = false;
 
+  /// Whose list [choirs] is: set only by an answer from the server. An empty
+  /// list without it means "not known", never "no choirs".
+  String? loadedFor;
+
   /// Opens a web page (the Drive consent). Replaced in tests.
   Future<bool> Function(Uri url) openUrl = (url) =>
       launchUrl(url, mode: LaunchMode.externalApplication);
@@ -58,6 +62,7 @@ class OnlineChoirController extends ChangeNotifier {
 
   Future<void> refresh() async {
     if (!signedIn) {
+      loadedFor = null;
       choirs = const [];
       myRequests = const [];
       problem = null;
@@ -66,6 +71,7 @@ class OnlineChoirController extends ChangeNotifier {
       return;
     }
     loading = true;
+    final me = backend.userId;
     notifyListeners();
     try {
       final results = await Future.wait([
@@ -73,6 +79,7 @@ class OnlineChoirController extends ChangeNotifier {
         backend.myJoinRequests(),
       ]);
       choirs = results[0] as List<OnlineChoir>;
+      loadedFor = me;
       myRequests = results[1] as List<JoinRequest>;
       problem = null;
       settled = true;
@@ -129,6 +136,13 @@ class OnlineMirrorSync {
         : const <String>{};
     for (final id in [...store.onlineChoirIds]) {
       if (!keep.contains(id)) await store.forgetOnline(id);
+    }
+    // The conductor's notes exist only here, so they go only on the server's
+    // own answer for this account: a choir left or deleted, also while I was
+    // signed out. A list that failed to load is no such answer.
+    final me = online.backend.userId;
+    if (me != null && online.loadedFor == me) {
+      await store.roster.keepOnly(me, keep);
     }
   }
 

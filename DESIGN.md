@@ -277,6 +277,10 @@ decision 2026-12-24).
   number never depends on the item. The answer lifts them to their pitch.
 - Room for the result is held in advance so nothing moves; with text above
   1.3× it is not, because the page scrolls and the question must stay visible.
+- **Choir parts** (`PartTone`, `lib/app/ui/part_tone.dart`) are not exercise
+  families: soprano plum, alto clay, tenor petrol, bass light blue, only where
+  the four parts stand side by side (the conductor's board). The part is always
+  written as well, and its colour never says how well.
 - No family uses green, amber or red: mint, honey and red carry the verdict.
 - To change a colour, edit `lib/app/ui/stage_tone.dart` only.
 
