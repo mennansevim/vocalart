@@ -1,6 +1,8 @@
 # Resonia — Current Roadmap
 
-**2027-01-01 — SINAV-JURI-01 ses genişliği şeridi krem kâğıt üstünde:** Şeridin arkasından görünen iki kâğıt ve boşluk artık tek düz krem zeminle
+**2027-01-01 — 1.0.81 (81) TestFlight'a yüklendi:** Ses genişliği şeridi krem kâğıt üstünde. Telefon denemesi açık; App Store incelemesine gönderilmedi.
+
+**2027-01-01 — SINAV-JURI-01 ses genişliği şeridi krem kâğıt üstünde (TestFlight 1.0.81'de):** Şeridin arkasından görünen iki kâğıt ve boşluk artık tek düz krem zeminle
 kapanıyor (kullanıcı seçti). Ölçüm ve metinler değişmedi. **Açık:** telefon denemesi.
 
 **2026-12-31 — 1.0.80 (80) TestFlight'a yüklendi:** Jüri sınavında son üç sonuç ve grafik, yalnız kesin ses tespitleri. Telefon denemesi açık; App Store incelemesine gönderilmedi.

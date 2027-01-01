@@ -1,5 +1,15 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-01 · 1.0.81 (81) TestFlight'a yüklendi
+
+- Kullanıcı "TestFlight'a" dedi. Kaynak: `deneme-bugun-ustte` `a49b2dd` + yalnız sürüm artışı, ayrı temiz kopyada derlendi.
+- 1.0.80'den sonra gelen: ses genişliği şeridinin arkasında krem kâğıt (aşağıda). Yenilenen Bugün/Seviyeler/Serbest ekranları
+  (`bugun-acilan-satirlar`) ve commit edilmemiş koro kayıt düzeltmesi bu sürümde yok. Dört ses özelliği yayın derlemesinde kapalı.
+- İlk dışa aktarma Xcode'da hesap açık olmadığı için düştü; kullanıcı giriş yapınca aynı arşivle geçti.
+- `verify_ios_ipa.py` geçti; 41 jüri dosyası ve 25 piyano dosyası kaynakla aynı. `Vocalart.ipa` 83179899 bayt, SHA-256
+  `fc09b1d8a7418dd7140bc9b3a3d2c02b45b47e26e3692f7f5eb99be5031a8b89`; arşiviyle `build/ios/ipa-1.0.81+81/`. Geçici define dosyası silindi.
+- 14:27'de "Upload succeeded"; App Store Connect'te işleniyor. App Store incelemesine gönderilmedi; fiziksel cihaz denemesi açık.
+
 ## 2027-01-01 — SINAV-JURI-01 ses genişliği şeridinin arkasında krem kâğıt
 
 - Kullanıcı isteği: şeridin arkasında piyanonun üstündeki iki kâğıt ve aradaki boşluk görünüyordu; arkası tek renkle kapansın. Üç çizimden
