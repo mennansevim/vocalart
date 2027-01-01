@@ -35,11 +35,16 @@ class RecordingPitchFrame {
     required this.startSample,
     required this.sampleCount,
     required this.estimate,
+    this.quietestDb,
   });
 
   final int startSample;
   final int sampleCount;
   final PitchFrameEstimate estimate;
+
+  /// Level of the quietest 24 ms in the middle half of the window: a rest too
+  /// short to silence a whole window still shows here. Energy only.
+  final double? quietestDb;
 
   Map<String, Object?> toJson() => {
     'startSample': startSample,
@@ -48,6 +53,7 @@ class RecordingPitchFrame {
     'frequencyHz': estimate.frequencyHz,
     'rmsDb': estimate.rmsDb,
     'periodicity': estimate.periodicity,
+    'quietestDb': quietestDb,
   };
 }
 
@@ -115,7 +121,7 @@ class RecordingPitchEvidence {
 /// Schedule in a worker isolate before connecting to capture or UI.
 class RecordingPitchAnalyzer {
   static const version =
-      'recording-pitch-evidence-1/yin-frame-experimental-1/defaults-1';
+      'recording-pitch-evidence-2/${YinPitchFrameAnalyzer.version}/defaults-2';
   static const maxDurationSeconds = 10;
   static const maxFrames = 512;
 
@@ -174,20 +180,39 @@ class RecordingPitchAnalyzer {
     // End-anchor one additional full window when needed; no zero padding,
     // duplicated start, incomplete window or silently discarded tail.
     if (extraTail) starts.add(lastStart);
+    PitchFrameEstimate read(int start, {double? nearHz}) => detector.analyze(
+      samples.sublist(start, start + size),
+      sampleRateHz: sampleRateHz,
+      nearHz: nearHz,
+    );
+    final estimates = [for (final start in starts) read(start)];
+    // A breath inside a held note hides the pitch of a window or two. Next to
+    // a window that is sure of its pitch, a shallower dip at that same pitch is
+    // enough; without such a neighbour the window stays unreliable.
+    void carry(int i, int from) {
+      if (estimates[i].status != PitchFrameStatus.unreliable) return;
+      final near = estimates[from].frequencyHz;
+      if (near != null) estimates[i] = read(starts[i], nearHz: near);
+    }
+
+    for (var i = 1; i < starts.length; i++) {
+      carry(i, i - 1);
+    }
+    for (var i = starts.length - 2; i >= 0; i--) {
+      carry(i, i + 1);
+    }
     final counts = {for (final status in PitchFrameStatus.values) status: 0};
     final frames = <RecordingPitchFrame>[];
     final frequencies = <double>[];
-    for (final start in starts) {
-      final estimate = detector.analyze(
-        samples.sublist(start, start + size),
-        sampleRateHz: sampleRateHz,
-      );
+    for (final (i, start) in starts.indexed) {
+      final estimate = estimates[i];
       counts[estimate.status] = counts[estimate.status]! + 1;
       frames.add(
         RecordingPitchFrame._(
           startSample: start,
           sampleCount: size,
           estimate: estimate,
+          quietestDb: _quietestDb(samples, start, size, sampleRateHz),
         ),
       );
       if (estimate.status == PitchFrameStatus.pitched) {
@@ -229,5 +254,24 @@ class RecordingPitchAnalyzer {
       representativeFrequencyHz: representative,
       pitchDispersionCents: dispersion,
     );
+  }
+
+  static double _quietestDb(List<double> x, int start, int size, int rate) {
+    final block = math.min(size ~/ 2, rate * 24 ~/ 1000);
+    final step = math.max(1, rate * 4 ~/ 1000);
+    final from = start + size ~/ 4, to = start + size - size ~/ 4;
+    var least = double.infinity;
+    for (var at = from; at + block <= to; at += step) {
+      var mean = 0.0, energy = 0.0;
+      for (var i = at; i < at + block; i++) {
+        mean += x[i];
+      }
+      mean /= block;
+      for (var i = at; i < at + block; i++) {
+        energy += (x[i] - mean) * (x[i] - mean);
+      }
+      least = math.min(least, energy / block);
+    }
+    return math.max(-120, 10 * math.log(least + 1e-12) / math.ln10);
   }
 }

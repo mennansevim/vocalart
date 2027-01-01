@@ -665,6 +665,13 @@ ve nonPitched indeksleri ayrı audit; source/analyzer version korunur. No IO,
 VAD/MelodyAnalyzer/scorer bridge. PCM→DSP→segment→symbolic alignment yalnız
 sentetik regresyonda explicit bağlandı; ürün UI başarı akışı değil.
 
+**2027-01-01 (PITCH-MPM-02):** Run anchor ve lower median kalktı. Nota artık
+sesin tuttuğu düzeydir: bütün parça en az sayıda düzeyle açıklanır, vibrato
+düzeyin çevresinde salınır, notaya giriş kayması düzeyi değiştirmez. Aynı notanın
+iki kez söylenmesi ses şiddetindeki çukurdan ayrılır; bu yüzden frame'ler
+`levelDb` ve `quietestDb` taşır. Şiddet bilgisi yoksa perdesiz pencere eskisi gibi
+notayı bitirir. Eşikler `PitchSegmenter` sabitlerindedir, sentetik sesle seçildi.
+
 ## CORE-04a — Puansız ezgi application session (2026-10-12)
 
 `MelodySessionController` bir private `SingleToneSessionController` sahiplenir:

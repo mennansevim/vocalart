@@ -1,5 +1,11 @@
 # Resonia — Current Roadmap
 
+**2027-01-01 — PITCH-MPM-02 perde motoru iyileştirildi:** Tek nota ve ezgi yankısında YIN kalıyor; MPM'e geçmenin kazancı yok.
+YIN yolu iyileştirildi: sentetik öğrencide doğru ezgi %53,8 yerine %99,9 geçiyor, yanlış ezgi geçmiyor. Tolerans ve geçme kuralı aynı.
+Gerçek seste (Agora, 304 oturum, 1216 nota) tek notada iki motor eşit (%96); ezgi kuralında tek nota %50,5 yerine %76,5, eklenmiş dört notalık ezgi
+%14 yerine %43 geçiyor, yanlış ezgi 0/304. En sık kalan neden: notaya kayarak giriş.
+**Açık:** insan etiketli kayıtlar (BENCH-01), telefon denemesi ve hızı. Geniş giriş kayması hata sayılmaya devam eder (kullanıcı kararı).
+
 **2027-01-01 — 1.0.84 (84) TestFlight'a yüklendi:** Sınav sonucunu resim olarak paylaşma ve koro mikrofon düzeltmesi. Koro sonuç listesi kapalı. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 
 **2027-01-01 — 1.0.83 (83) TestFlight'a yüklendi:** Yeni ana ekran: açılan satırlar, dört sekme, Serbest. Yerel main'de, push edilmedi. Telefon denemesi açık; App Store incelemesine gönderilmedi.
