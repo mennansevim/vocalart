@@ -72,7 +72,7 @@ class JuryResultStage extends StatelessWidget {
                       style: TT.h2.copyWith(color: Colors.white, fontSize: 25),
                     )
                   else
-                    _Arc(overall, _part(t, 0)),
+                    JuryArc(overall, _part(t, 0)),
                   const SizedBox(height: 8),
                   Text(
                     notes.opening.join(' '),
@@ -82,7 +82,7 @@ class JuryResultStage extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   for (final (i, s) in JuryResult.measuredSections.indexed)
-                    _Bar(s, _percent(notes, s), _part(t, i + 1)),
+                    JuryBar(s, _percent(notes, s), _part(t, i + 1)),
                 ],
               ),
             ),
@@ -93,7 +93,7 @@ class JuryResultStage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (bounds != null) _Keys(bounds, notation),
+                    if (bounds != null) JuryKeys(bounds, notation),
                     if (bounds != null && piece != null)
                       const SizedBox(height: 12),
                     if (piece != null) _Piece(piece),
@@ -123,8 +123,9 @@ TextStyle get _value => TT.h3.copyWith(
   fontFeatures: const [FontFeature.tabularFigures()],
 );
 
-class _Arc extends StatelessWidget {
-  const _Arc(this.ratio, this.shown);
+/// The overall percentage; [shown] is how far it has been drawn, 1 in full.
+class JuryArc extends StatelessWidget {
+  const JuryArc(this.ratio, this.shown, {super.key});
   final double ratio, shown;
 
   @override
@@ -202,8 +203,8 @@ class _ArcPainter extends CustomPainter {
 
 /// One part: its name, how much of it was right, and the number. A part that
 /// was not measured is only an outline, never an empty bar.
-class _Bar extends StatelessWidget {
-  const _Bar(this.section, this.ratio, this.shown);
+class JuryBar extends StatelessWidget {
+  const JuryBar(this.section, this.ratio, this.shown, {super.key});
   final JurySection section;
   final double? ratio;
   final double shown;
@@ -286,8 +287,8 @@ Widget _apart(Widget name, Widget value) => Wrap(
 );
 
 /// The notes that were reached, lit on a small piano of all that can be asked.
-class _Keys extends StatelessWidget {
-  const _Keys(this.bounds, this.notation);
+class JuryKeys extends StatelessWidget {
+  const JuryKeys(this.bounds, this.notation, {super.key});
   final RangeBounds bounds;
   final NoteNotation notation;
 

@@ -17,6 +17,7 @@ import 'choir_scope.dart';
 import 'choir_tab.dart';
 import 'choir_text.dart';
 import 'events_screen.dart';
+import 'exam_board_screen.dart';
 import 'festivals_screen.dart';
 import 'home_text.dart';
 import 'league_screen.dart';
@@ -323,7 +324,9 @@ class ChoirScreen extends StatelessWidget {
               key: const Key('choir_more'),
               leading: const HomeIcon(Ic.layoutGrid),
               title: text.more,
-              subtitle: text.moreSub,
+              subtitle: store.examBoardOn && store.isOnline(choirId)
+                  ? text.examBoardMore
+                  : text.moreSub,
               subtitleMaxLines: null,
               onTap: () => push(ChoirMoreScreen(choirId: choirId)),
             ),
@@ -381,7 +384,8 @@ class ChoirMoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = CT.of(context);
-    final choir = ChoirScope.of(context).store.choir(choirId);
+    final store = ChoirScope.of(context).store;
+    final choir = store.choir(choirId);
     void push(Widget screen) => Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -395,6 +399,13 @@ class ChoirMoreScreen extends StatelessWidget {
           title: text.rangeBoard,
           onTap: () => push(RangeBoardScreen(choirId: choirId)),
         ),
+        if (store.examBoardOn && store.isOnline(choirId))
+          ChoirRow(
+            key: const Key('choir_exam_board'),
+            icon: Ic.graduationCap,
+            title: text.examBoard,
+            onTap: () => push(ExamBoardScreen(choirId: choirId)),
+          ),
         ChoirRow(
           key: const Key('choir_league'),
           icon: Ic.trophy,

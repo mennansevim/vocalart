@@ -1269,6 +1269,52 @@ class CT {
     'In your part $inPart of $partSize · in the choir $inChoir of $choirSize',
   );
 
+  // Mock exam results (SINAV-YAYIN-01)
+  String get examBoard => _('Deneme sınavı sonuçları', 'Mock exam results');
+  String get examBoardNote => _(
+    'Uygulamadaki otomatik ölçüm. Sorular her sınavda değişir; bir jürinin ya da okulun notu değildir.',
+    'Measured automatically in the app. The questions change every time; it is not a mark from a jury or a school.',
+  );
+  String get examPublishFirst => _(
+    'Diğerlerinin sonucunu görmek için jüri karşısındaki deneme sınavını bitir ve sonuçta “Yayınla”ya dokun.',
+    'To see the others’ results, finish the mock exam in front of the jury and tap “Publish” at the result.',
+  );
+  String get examBoardEmpty =>
+      _('Henüz kimse yayınlamadı.', 'Nobody has published yet.');
+  String get examBoardMore => _(
+    'Ses aralığı, sınav sonuçları, lig, festivaller',
+    'Voice range, exam results, league, festivals',
+  );
+  String get examPublish => _('Koroda yayınla', 'Publish in the choir');
+  String get examWithdraw => _('Yayından kaldır', 'Withdraw');
+  String get examOpenBoard => _('Listeyi aç', 'Open the list');
+  String get examWillSee =>
+      _('Korodakiler şunu görür:', 'The choir will see this:');
+  String get examWhoSees => _(
+    'Şef ve kendi sonucunu yayınlayanlar görür. İstediğin zaman kaldırabilirsin.',
+    'The conductor and members who published theirs can see it. You can withdraw it at any time.',
+  );
+  String get examPublished =>
+      _('Bu sonucun yayında.', 'This result is published.');
+  String examReplaces(int percent, String day) => _(
+    'Şu an $day tarihli %$percent yayında. Yayınlarsan yerini bu sonuç alır.',
+    'Your $percent% of $day is published now. If you publish, this result replaces it.',
+  );
+  String percent(int p) => _('%$p', '$p%');
+  String you(String name) => _('$name (sen)', '$name (you)');
+  String dayMonth(DateTime at) {
+    const trMonths = [
+      'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', //
+      'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+    ];
+    const enMonths = [
+      'January', 'February', 'March', 'April', 'May', 'June', //
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ];
+    final d = at.toLocal();
+    return '${d.day} ${_(trMonths[d.month - 1], enMonths[d.month - 1])}';
+  }
+
   // Festival guide (STRAT-03 Faz 6)
   String get festivals => _('Festivaller', 'Festivals');
   String get festivalsNote => _(

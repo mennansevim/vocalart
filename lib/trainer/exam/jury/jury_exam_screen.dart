@@ -11,6 +11,7 @@ import '../../koro/clap_rhythm.dart';
 import '../../koro/exercise_catalog.dart' show pushExercise;
 import '../../koro/melody_echo.dart';
 import '../../koro/melody_echo_levels.dart';
+import '../../koro/range_ladder.dart' show RangeBounds;
 import '../../prepare/warm_up_screen.dart';
 import '../../sing/sing_note_station_screen.dart';
 import '../../domain/music.dart' show NoteNotation;
@@ -23,6 +24,7 @@ import '../../ui/screen_awake.dart';
 import '../../ui/round_streak.dart' show ratioPercent;
 import '../exam_history.dart';
 import '../exam_progress.dart';
+import '../exam_share.dart';
 import '../mock_exam_screen.dart' show PieceStationScreen;
 import 'jury_controller.dart';
 import 'jury_ear.dart';
@@ -81,9 +83,12 @@ class _JuryExamScreenState extends State<JuryExamScreen>
   JuryPhase _seen = JuryPhase.door;
   bool _restarting = false, _restartFailed = false;
 
-  /// Whether this sitting's result has been looked at for keeping, and was
-  /// kept.
-  bool _settled = false, _kept = false;
+  /// Whether this sitting's result has been looked at for keeping.
+  bool _settled = false;
+
+  /// What was kept of this sitting; null without an overall percentage. It
+  /// is also what "Yayınla" shares, never an older exam.
+  ExamRecord? _record;
 
   /// What the learner says was hard. Their own note, gone with the screen.
   final _hard = <JurySection>{};
@@ -167,16 +172,14 @@ class _JuryExamScreenState extends State<JuryExamScreen>
     if (overall == null) return;
     int part(JurySection s) => ratioPercent(result.sections[s]!.ratio!);
     final store = TrainerScope.read(context).store;
-    _kept = true;
-    store.addExamResult(
-      ExamRecord(
-        at: store.now,
-        overall: ratioPercent(overall),
-        singleTone: part(JurySection.singleTone),
-        melody: part(JurySection.melody),
-        rhythm: part(JurySection.rhythm),
-      ),
+    final record = _record = ExamRecord(
+      at: store.now,
+      overall: ratioPercent(overall),
+      singleTone: part(JurySection.singleTone),
+      melody: part(JurySection.melody),
+      rhythm: part(JurySection.rhythm),
     );
+    store.addExamResult(record);
   }
 
   @override
@@ -219,7 +222,8 @@ class _JuryExamScreenState extends State<JuryExamScreen>
     _listening = null;
     setState(() {
       _hard.clear();
-      _settled = _kept = false;
+      _settled = false;
+      _record = null;
       _seen = JuryPhase.door;
       _controller = _newSitting(octave: old.octave)
         ..holdLines = MediaQuery.accessibleNavigationOf(context);
@@ -271,8 +275,8 @@ class _JuryExamScreenState extends State<JuryExamScreen>
         'You rehearse how a real exam goes. When all of an answer is right the jury says so at once; about a slip they say nothing. After the single notes comes your vocal range: the piano plays one note at a time, first going up, then down; at a note you cannot sing, stay silent or tap “That is my limit”. Meanwhile the screen shows live which note you sing and how close it is; that is a guide, the result is measured apart from all of your answer. Melody and rhythm come in three levels, each longer than the last. Your piece comes last. You read their notes when the exam is over.',
       ),
       tr(
-        'Mikrofon kapıdaki denemede ve sıra sendeyken açılır; jüri konuşurken, piyano çalarken ve kapıdaki müzikte kapalıdır. Adını ve eserinin adını söylerken yalnız ses düzeyine bakılır; söylediğin ölçülmez, sıran bitince silinir. Sesin telefonda ölçülür, hiçbir yere gönderilmez. Piyanoya verdiğin cevaplar, sonuçta dinleyebilmen için sonucu kapatana kadar telefonda tutulur, sonra silinir. Son üç sınavın yüzdeleri, gelişimini görebilmen için telefonda kalır.',
-        'The microphone opens for the test at the door and on your turn; it is off while the jury speaks, the piano plays and the music at the door sounds. While you say your name and the name of the piece only the loudness is looked at; what you say is not measured and is deleted when your turn ends. Your voice is measured on the phone and not sent anywhere. Your answers to the piano stay on the phone until you close the result, so you can listen to them there; then they are deleted. The percentages of your last three exams stay on the phone so that you can follow your progress.',
+        'Mikrofon kapıdaki denemede ve sıra sendeyken açılır; jüri konuşurken, piyano çalarken ve kapıdaki müzikte kapalıdır. Adını ve eserinin adını söylerken yalnız ses düzeyine bakılır; söylediğin ölçülmez, sıran bitince silinir. Sesin telefonda ölçülür, hiçbir yere gönderilmez. Piyanoya verdiğin cevaplar, sonuçta dinleyebilmen için sonucu kapatana kadar telefonda tutulur, sonra silinir. Son üç sınavın yüzdeleri, gelişimini görebilmen için telefonda kalır. Sonucun ancak sen “Yayınla”dan paylaşırsan telefondan çıkar; ses kaydın paylaşılmaz.',
+        'The microphone opens for the test at the door and on your turn; it is off while the jury speaks, the piano plays and the music at the door sounds. While you say your name and the name of the piece only the loudness is looked at; what you say is not measured and is deleted when your turn ends. Your voice is measured on the phone and not sent anywhere. Your answers to the piano stay on the phone until you close the result, so you can listen to them there; then they are deleted. The percentages of your last three exams stay on the phone so that you can follow your progress. Your result leaves the phone only if you share it with “Publish”; your recordings are never shared.',
       ),
       tr(
         'Sonuç bir denemedir: gerçek seslerle henüz doğrulanmadı. Sınav kararı yerine geçmez.',
@@ -323,11 +327,25 @@ class _JuryExamScreenState extends State<JuryExamScreen>
             ),
       below: [
         if (!waiting) ...[
+          if (_record case final record?)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: SoftButton(
+                key: const Key('jury_publish'),
+                label: tr('Yayınla', 'Publish'),
+                onPressed: _restarting || _restartFailed
+                    ? null
+                    : () => _publish(
+                        record,
+                        notes.cards[JurySection.range]?.range?.bounds,
+                      ),
+              ),
+            ),
           if (store.examResults.isNotEmpty)
             ExamProgressCard(
               store.examResults,
               key: const Key('jury_progress'),
-              missing: !_kept,
+              missing: _record == null,
             ),
           for (final s in JurySection.asked)
             JuryNoteCard(
@@ -369,11 +387,23 @@ class _JuryExamScreenState extends State<JuryExamScreen>
           ),
         ResultRule(
           tr(
-            'Tını, diksiyon, yorum ve duruş ölçülmez; onları öğretmenin değerlendirir. Taslak: sorular eğitimci onayı bekliyor. Ses kayıtların, jürinin notları ve işaretlerin sen çıkınca silinir; yalnız son üç sınavın yüzdeleri telefonda kalır.',
-            'Tone, diction, interpretation and posture are not measured; your teacher judges those. Draft: the questions await educator approval. Your recordings, the jury’s notes and your ticks are deleted when you leave; only the percentages of the last three exams stay on the phone.',
+            'Tını, diksiyon, yorum ve duruş ölçülmez; onları öğretmenin değerlendirir. Taslak: sorular eğitimci onayı bekliyor. Ses kayıtların, jürinin notları ve işaretlerin sen çıkınca silinir; yalnız son üç sınavın yüzdeleri telefonda kalır. “Yayınla”dan paylaştığın sonuç, paylaştığın yerde kalır.',
+            'Tone, diction, interpretation and posture are not measured; your teacher judges those. Draft: the questions await educator approval. Your recordings, the jury’s notes and your ticks are deleted when you leave; only the percentages of the last three exams stay on the phone. A result you shared with “Publish” stays where you shared it.',
           ),
         ),
       ],
+    );
+  }
+
+  void _publish(ExamRecord record, RangeBounds? range) {
+    _listening?.stop();
+    unawaited(
+      showExamShareSheet(
+        context,
+        record: record,
+        range: range,
+        notation: TrainerScope.read(context).store.notation,
+      ),
     );
   }
 

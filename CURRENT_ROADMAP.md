@@ -38,6 +38,11 @@ VoiceOver, Android, kullanıcı denemesi.
 hata verse bile durdurma, iptal ve çıkış işlemleri mikrofonu kapatmayı
 dener. Sahte eklenti testleri geçti; fiziksel cihaz kabulü açık.
 
+**2027-01-01 — SINAV-YAYIN-01 sınav sonucunu yayınlama (2027-01-01'de main'e birleştirildi):** Jüri sınavının sonucunda "Yayınla". Herkes sonucu
+1080 × 1920 resim olarak telefonun paylaşım menüsünden gönderebilir. Çevrimiçi koro üyesi genel yüzdesini ve tarihi korosunun "Deneme sınavı sonuçları"
+listesine koyup geri alabilir. Koro kısmı `EXAM_BOARD_SERVER` ile **kapalı**: migration uzak projede yok.
+**Açık (sırayla):** site gizlilik metni, migration dağıtımı, bayrağın açılması; telefonda WhatsApp ve Instagram denemesi, iki hesapla koro akışı, Android.
+
 **2026-12-31 — 1.0.80 (80) TestFlight'a yüklendi:** Jüri sınavında son üç sonuç ve grafik, yalnız kesin ses tespitleri. Telefon denemesi açık; App Store incelemesine gönderilmedi.
 
 **2026-12-31 — SINAV-GECMIS-01 son üç sınav, eser ve ezgi denetimi (TestFlight 1.0.80'de):** Genel yüzdesi olan son üç

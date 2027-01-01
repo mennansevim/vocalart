@@ -277,4 +277,62 @@ void main() {
     );
     expect(await problemOf(r), BackendProblem.offline);
   });
+
+  // SINAV-YAYIN-01: the remote project has no exam_results table yet.
+  for (final on in [false, true]) {
+    test(
+      'exam results are ${on ? '' : 'not '}asked for, list on: $on',
+      () async {
+        final asked = <String>[];
+        final db = SupabaseClient(
+          'http://127.0.0.1:9',
+          'test-key',
+          authOptions: const AuthClientOptions(
+            autoRefreshToken: false,
+            authFlowType: AuthFlowType.implicit,
+          ),
+          httpClient: MockClient((request) async {
+            final table = request.url.pathSegments.last;
+            asked.add(table);
+            final Object rows = switch (table) {
+              'choirs' => {
+                'id': 'c1',
+                'name': 'Koro',
+                'conductor_id': 'sef',
+                'created_at': '2026-12-01T00:00:00Z',
+              },
+              'exam_results' => [
+                {
+                  'choir_id': 'c1',
+                  'member_id': 'ece',
+                  'overall': 78,
+                  'model_version': 'jury-1',
+                  'taken_at': '2027-01-01T09:00:00Z',
+                },
+              ],
+              _ => const <Object>[],
+            };
+            return http.Response(
+              jsonEncode(rows),
+              200,
+              headers: {'content-type': 'application/json'},
+              request: request,
+            );
+          }),
+        );
+        addTearDown(db.dispose);
+        final snapshot = await SupabaseChoirRemote(
+          db,
+          functionsUrl: 'http://127.0.0.1:9/functions/v1',
+          apiKey: 'test-key',
+          examBoard: on,
+        ).pull('c1');
+        expect(asked, contains('range_results'));
+        expect(asked.contains('exam_results'), on);
+        expect([
+          for (final e in snapshot.exams) e.overall,
+        ], on ? [78] : isEmpty);
+      },
+    );
+  }
 }

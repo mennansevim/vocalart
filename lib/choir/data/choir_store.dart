@@ -14,6 +14,7 @@ import '../domain/event.dart';
 import '../domain/choir_json.dart' show writeTime;
 import '../domain/festival.dart';
 import '../domain/league.dart';
+import '../domain/exam_result.dart';
 import '../domain/range_result.dart';
 import '../domain/part_ladder.dart';
 import '../domain/resource.dart';
@@ -115,6 +116,13 @@ class ChoirStore extends ChangeNotifier {
   /// Range results shared with my choirs (mine and those I may see).
   final ranges = <SharedRange>[];
 
+  /// Mock exam results published to my online choirs (mine and those I may
+  /// see).
+  final exams = <SharedExam>[];
+
+  /// Whether the server keeps exam results ([examBoardServerEnabled]).
+  bool examBoardOn = examBoardServerEnabled;
+
   /// The weekly league of each choir that has one, and the reports I see.
   final leagues = <String, ChoirLeague>{};
 
@@ -206,6 +214,7 @@ class ChoirStore extends ChangeNotifier {
     rsvps.addAll(late('rsvps').map(EventRsvp.fromJson));
     readyMarks.addAll(late('readyMarks').map(ReadyMark.fromJson));
     ranges.addAll(late('ranges').map(SharedRange.fromJson));
+    exams.addAll(late('exams').map(SharedExam.fromJson));
     for (final l in late('leagues').map(ChoirLeague.fromJson)) {
       leagues[l.choirId] = l;
     }
@@ -262,6 +271,7 @@ class ChoirStore extends ChangeNotifier {
     'rsvps': [for (final r in rsvps) r.toJson()],
     'readyMarks': [for (final r in readyMarks) r.toJson()],
     'ranges': [for (final r in ranges) r.toJson()],
+    'exams': [for (final r in exams) r.toJson()],
     'leagues': [for (final l in leagues.values) l.toJson()],
     'weeks': [for (final w in weeks) w.toJson()],
     'works': [for (final w in works) w.toJson()],
@@ -697,6 +707,83 @@ class ChoirStore extends ChangeNotifier {
       modelVersion: modelVersion,
       sort: sort,
       part: part,
+    );
+  }
+
+  // Mock exam results (SINAV-YAYIN-01)
+
+  /// Choirs I may publish an exam result to. Online ones only: in a choir on
+  /// this device there is nobody else to see it.
+  List<Choir> examChoirs() => [
+    if (examBoardOn)
+      for (final c in choirs)
+        if (isOnline(c.id))
+          if (meIn(c.id) case final me?
+              when accessIn(c.id).canShareExam(c.id, me))
+            c,
+  ];
+
+  /// My published result in [choirId], if any.
+  SharedExam? myExam(String choirId) => exams
+      .where((r) => r.choirId == choirId && r.memberId == meId(choirId))
+      .firstOrNull;
+
+  /// Publishes my result to [choirId]; it replaces an earlier one, also a
+  /// higher one.
+  Future<void> shareExam(
+    String choirId, {
+    required int overall,
+    required String modelVersion,
+    required DateTime takenAt,
+  }) async {
+    final me = meIn(choirId);
+    if (me == null || !examChoirs().any((c) => c.id == choirId)) return;
+    final result = SharedExam(
+      choirId: choirId,
+      memberId: me.userId,
+      overall: overall,
+      modelVersion: modelVersion,
+      takenAt: takenAt.toUtc(),
+    );
+    await remote!.shareExam(result);
+    await _examChanged(choirId, me.userId, result);
+  }
+
+  /// Takes my result off [choirId]'s list.
+  Future<void> unshareExam(String choirId) async {
+    if (!isOnline(choirId)) return;
+    final me = meId(choirId);
+    await remote!.unshareExam(choirId);
+    await _examChanged(choirId, me, null);
+  }
+
+  /// The server has taken it: this device says so at once, whether or not
+  /// the read that follows (publishing opens the others' results) succeeds.
+  Future<void> _examChanged(String choirId, String me, SharedExam? now) async {
+    exams
+      ..removeWhere((r) => r.choirId == choirId && r.memberId == me)
+      ..addAll([?now]);
+    await save();
+    await sync.refresh(choirId, force: true);
+  }
+
+  /// The list as I may see it.
+  List<ExamStanding> examBoardOf(
+    String choirId, {
+    required String modelVersion,
+  }) {
+    final me = meIn(choirId);
+    if (me == null) return const [];
+    final access = accessIn(choirId);
+    final shared = myExam(choirId) != null;
+    return examBoard(
+      results: exams.where(
+        (r) =>
+            r.choirId == choirId &&
+            access.canSeeExam(me, r, viewerShared: shared),
+      ),
+      members: members,
+      modelVersion: modelVersion,
     );
   }
 
@@ -1410,6 +1497,7 @@ class ChoirStore extends ChangeNotifier {
     rsvps.removeWhere((r) => r.choirId == choir.id);
     readyMarks.removeWhere((r) => r.choirId == choir.id);
     ranges.removeWhere((r) => r.choirId == choir.id);
+    exams.removeWhere((r) => r.choirId == choir.id);
     leagues.remove(choir.id);
     weeks.removeWhere((w) => w.choirId == choir.id);
     works.removeWhere((w) => w.choirId == choir.id);
@@ -1432,6 +1520,7 @@ class ChoirStore extends ChangeNotifier {
     rsvps.clear();
     readyMarks.clear();
     ranges.clear();
+    exams.clear();
     leagues.clear();
     weeks.clear();
     works.clear();

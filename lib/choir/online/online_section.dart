@@ -20,11 +20,16 @@ import 'online_join.dart';
 
 /// Runs a server call; shows the refusal as a toast. True when it worked.
 /// Never throws: every caller resets its busy state on the result.
+///
+/// [say] shows the problem in place of a toast, where one would be hidden
+/// (behind a bottom sheet).
 Future<bool> runOnline(
   BuildContext context,
-  Future<void> Function() call,
-) async {
+  Future<void> Function() call, {
+  ValueChanged<String>? say,
+}) async {
   final text = CT.of(context);
+  final tell = say ?? (String problem) => toast(context, problem);
   try {
     await call();
     return true;
@@ -34,7 +39,7 @@ Future<bool> runOnline(
       // shows the consent step next time.
       AccountConsentScope.read(context)?.refresh();
     }
-    if (context.mounted) toast(context, text.backendProblem(e.problem));
+    if (context.mounted) tell(text.backendProblem(e.problem));
     return false;
   } catch (error, stack) {
     // Not a refusal the server model knows (a file error, a malformed
@@ -48,7 +53,7 @@ Future<bool> runOnline(
       ),
     );
     if (context.mounted) {
-      toast(context, text.backendProblem(BackendProblem.unknown));
+      tell(text.backendProblem(BackendProblem.unknown));
     }
     return false;
   }

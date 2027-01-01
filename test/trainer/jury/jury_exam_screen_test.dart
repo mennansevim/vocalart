@@ -14,6 +14,7 @@ import 'package:resonia/domain/models/measurement_provenance.dart';
 import 'package:resonia/trainer/app/scope.dart';
 import 'package:resonia/trainer/audio/trainer_audio.dart';
 import 'package:resonia/trainer/exam/exam_history.dart';
+import 'package:resonia/trainer/exam/exam_share.dart';
 import 'package:resonia/trainer/exam/jury/jury_exam_screen.dart';
 import 'package:resonia/trainer/exam/jury/jury_lines.dart';
 import 'package:resonia/trainer/exam/jury/jury_marks.dart';
@@ -572,6 +573,60 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect([for (final r in store.examResults) r.overall], [60, 65, 65]);
     expect(words('exam_progress_change'), contains('aynı'));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the exam just sat can be shared, and survives the way out', (
+    tester,
+  ) async {
+    await show(tester, measure: slips, hears: heard);
+    store.addExamResult(
+      ExamRecord(
+        at: DateTime(2026, 12, 1),
+        overall: 90,
+        singleTone: 90,
+        melody: 90,
+        rhythm: 90,
+      ),
+    );
+    await sitThrough(tester);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tap(tester, 'jury_publish');
+    await tester.pump(const Duration(seconds: 1));
+    final sheet = tester.widget<ExamShareView>(find.byType(ExamShareView));
+    expect(sheet.record.overall, 65);
+    expect(sheet.range, isNotNull);
+    // Another app comes to the front while the picture is sent.
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+      await tester.pump();
+    }
+    Navigator.of(tester.element(find.byType(ExamShareView))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.byType(ExamShareView), findsNothing);
+    expect(words('jury_summary'), '%65');
+    expect(key('jury_publish'), findsOneWidget);
+    expect(store.examResults, hasLength(2));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('without an overall percentage there is nothing to share', (
+    tester,
+  ) async {
+    await show(tester);
+    await sitThrough(tester);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(key('jury_summary'), findsOneWidget);
+    expect(key('jury_publish'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

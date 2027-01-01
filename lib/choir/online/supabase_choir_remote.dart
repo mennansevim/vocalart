@@ -10,6 +10,7 @@ import '../domain/assignment.dart';
 import '../domain/choir.dart';
 import '../domain/event.dart';
 import '../domain/league.dart';
+import '../domain/exam_result.dart';
 import '../domain/range_result.dart';
 import '../domain/resource.dart';
 import '../domain/submission.dart';
@@ -26,6 +27,7 @@ class SupabaseChoirRemote implements ChoirRemote {
     required this.apiKey,
     http.Client? httpClient,
     this.requestTimeout = const Duration(seconds: 30),
+    this.examBoard = examBoardServerEnabled,
   }) : _http = httpClient ?? http.Client();
 
   final SupabaseClient client;
@@ -38,6 +40,9 @@ class SupabaseChoirRemote implements ChoirRemote {
   /// Longest wait for one of the function's short JSON answers. File bytes
   /// (upload and download) are not bounded by it: their size varies.
   final Duration requestTimeout;
+
+  /// Whether the server keeps exam results; they are not asked for if not.
+  final bool examBoard;
 
   @override
   String? get userId => client.auth.currentUser?.id;
@@ -212,6 +217,11 @@ class SupabaseChoirRemote implements ChoirRemote {
     final rangeRows = await _optional(
       () => client.from('range_results').select().eq('choir_id', choirId),
     );
+    final examRows = examBoard
+        ? await _optional(
+            () => client.from('exam_results').select().eq('choir_id', choirId),
+          )
+        : const <Map<String, dynamic>>[];
     final leagueRows = await _optional(
       () => client.from('choir_league').select().eq('choir_id', choirId),
     );
@@ -321,6 +331,16 @@ class SupabaseChoirRemote implements ChoirRemote {
             matchScore: (r['match_score'] as num).toInt(),
             modelVersion: r['model_version'] as String,
             measuredAt: DateTime.parse(r['measured_at'] as String).toUtc(),
+          ),
+      ],
+      exams: [
+        for (final r in examRows)
+          SharedExam(
+            choirId: choirId,
+            memberId: r['member_id'] as String,
+            overall: (r['overall'] as num).toInt(),
+            modelVersion: r['model_version'] as String,
+            takenAt: DateTime.parse(r['taken_at'] as String).toUtc(),
           ),
       ],
       league: leagueRows.isEmpty
@@ -525,6 +545,23 @@ class SupabaseChoirRemote implements ChoirRemote {
   @override
   Future<void> unshareRange(String choirId) =>
       _guard(() => client.rpc('unshare_range', params: {'c': choirId}));
+
+  @override
+  Future<void> shareExam(SharedExam result) => _guard(
+    () => client.rpc(
+      'share_exam',
+      params: {
+        'c': result.choirId,
+        'percent': result.overall,
+        'model': result.modelVersion,
+        'taken': result.takenAt.toUtc().toIso8601String(),
+      },
+    ),
+  );
+
+  @override
+  Future<void> unshareExam(String choirId) =>
+      _guard(() => client.rpc('unshare_exam', params: {'c': choirId}));
 
   @override
   Future<void> submitTake(Submission take) => _guard(
