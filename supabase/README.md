@@ -120,7 +120,8 @@ okunur adres. Sıra önemli, yoksa bağlama bozulur:
 
 1. `drive-oauth` deploy (uygulamaya dönüş bağlantısı; eski uygulama site sayfasını görür).
 2. `site/` yayını: `/drive-izin`, `site/_redirects` ile fonksiyona gider.
-3. Google Cloud'da `Vocalart Supabase` istemcisine `https://vocalart.app/drive-izin`
+3. Google Cloud'da `Vocalart Drive` istemcisine (geliştirici
+   hesabının `vocalart` projesi) `https://vocalart.app/drive-izin`
    yönlendirme adresi eklenir; eskisi kalır. `vocalart.app` OAuth
    uygulamasının yetkili alan adlarında da olmalı.
 4. `supabase secrets set DRIVE_REDIRECT_URI=https://vocalart.app/drive-izin`.

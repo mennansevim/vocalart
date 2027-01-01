@@ -91,7 +91,16 @@
   2× yazıda görüntüye alınıp bakıldı. iOS simülatöründe (iPhone 17) yerel bir sahte izin sayfasıyla: izin ve ret sonrası sayfa kendi kapandı,
   sistem sorusunda vazgeçmek takılmadı. İzin sayfası her açıldığında iOS önce "Vocalart … ile giriş yapmak istiyor" diye sorar; bu sistem sorusu kaldırılamaz.
 - Android: birleşen manifestte `drive` dönüş bağlantısı var; APK derlemesi uzun sürdüğü için tamamlanmadan durduruldu.
-- **Sınır:** sunucu ve site dağıtımı yapılmadı. Gerçek Google hesabıyla bağlama, telefon, Android, VoiceOver, kulak ve eğitimci
+- Sunucu: kullanıcı onayıyla `drive-oauth` uzak projeye dağıtıldı (2027-01-01, sürüm 2 → 3; `media`, `account`, `coach` değişmedi). Canlı denemede
+  geçersiz dönüş 303 ile `vocalart.app/drive` sayfasına gidiyor (önce 400 ve düz metin HTML); oturumsuz başlatma 401.
+- Site: kullanıcı isteğiyle yayınlandı (Cloudflare Pages, `966ca760`). Canlıyla tek farkı `/drive-izin` ve "İzin verilmedi" metniydi;
+  `/drive-izin` soru parçasını koruyarak fonksiyona gidiyor.
+- Okunur adres: kullanıcı `Vocalart Supabase` istemcisine `https://vocalart.app/drive-izin` ekledi; Google yeni ve eski adresi kabul, uydurma
+  adresi reddetti. Sonra `DRIVE_REDIRECT_URI` sırrı girildi. Gerçek hesapla uçtan uca bağlama bu adresle henüz denenmedi.
+- Drive kaydı geliştirici hesabına taşındı (kullanıcı kararı: ortak kayıt bir koronun hesabında durmasın): `vocalart` projesinde web istemcisi
+  `225197160538-ppvi…`. `GOOGLE_CLIENT_ID` ve `GOOGLE_CLIENT_SECRET` değerlerini kullanıcı girdi; kimlik doğrulandı, Google dönüş adresini kabul
+  ediyor. Eski istemciyle kurulmuş tek bağlantı, kullanıcı onayıyla Vault anahtarıyla birlikte silindi (yüklenmiş dosya yoktu).
+- **Sınır:** Gerçek Google hesabıyla bağlama, telefon, Android, VoiceOver, kulak ve eğitimci
   denemeleri açık. `online_backend_integration_test` yerel Supabase istediği için çalıştırılmadı.
 
 ## 2027-01-01 · 1.0.84 (84) TestFlight'a yüklendi
