@@ -7,6 +7,13 @@ read-only format (lib/test/tool/integration_test) → no-pub analyze → no-pub 
 İlk hata exit code'u korunur, sonrakiler çalışmaz; eksik SDK otomatik kurulmaz.
 Bu komut build, cihaz testi, API, upload, push veya deployment yapmaz.
 
+**2027-01-01 TEST-HIZ-01:** Test dosyaları tek tek değil, `.dart_tool/test_bundles`
+altında o anda üretilen 7 pakette çalışır (4 ekranlı, 3 ekransız); her dosya paylaşılan
+uygulama durumu sıfırlanarak başlar (`test/support/fresh_app_state.dart`). Süreç
+paylaşamayan dosyalar yalnız çalışır (`aloneTestFiles`, `tool/test_bundles.dart`).
+`--isolated` her dosyayı eskisi gibi kendi sürecinde çalıştırır: paketteki bir test
+düşüp tek başına geçiyorsa sebep paylaşılan durumdur.
+
 `--plan` yalnız komutları gösterir. Varsayılan bağımlılık fetch yapmaz; hazır
 SDK ve `.dart_tool/package_config.json` gerekir. Temiz checkout için açık
 `--fetch` seçeneği önce `flutter pub get --enforce-lockfile` çalıştırır; network

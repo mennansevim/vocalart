@@ -1,5 +1,23 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-01 — TEST-HIZ-01 testler paket hâlinde
+
+- Kullanıcı testlerin neden uzun sürdüğünü sorup hızlandırılmasını istedi. Ölçülen sebep: 393 test dosyasının her biri ayrı derlenip ayrı süreçte
+  açılıyordu. 16 küçük dosyada testler 7 sn, açılışları toplam 36 sn sürdü. Makine doluyken (üç simülatör, başka oturumun testleri) ağır dosyalar üç dört
+  kat uzuyordu: jüri sınavı ekranı tek başına 31 sn, dolu makinede 117 sn.
+- `tool/test_bundles.dart`: `quality_check` dosyaları `.dart_tool/test_bundles` altında üretilen 7 pakette çalıştırır (4 ekranlı, 3 ekransız). Aynı pakette
+  dosyalar sırayla koşar; her dosyadan önce `test/support/fresh_app_state.dart` ortak durumu (dil, nota adı, tema, resim önbelleği, test kancaları) sıfırlar.
+  Gerçek yazı tipi yükleyen dosyalar paketin sonundadır, çünkü yüklenen yazı tipi süreç bitene kadar kalır.
+- Yalnız çalışanlar: `jury_exam_screen`, `jury_crowd`, `answer_layout` (uzun), `mascot_clip` (önceki dosyanın bitmeyen resmini bekliyor), `welcome_sign_in`
+  (bir testi gerçek yazı tipi yükler), süreç veya ağ kullanan dosyalar.
+- Hiçbir test çıkarılmadı, kısaltılmadı; yeniden deneme yok. Her dosyanın tam bir kez çalıştığını `test/tool/test_bundles_test.dart` denetler (8 yeni test).
+- `--isolated` eski yöntemdir. Sınır: pakette unutulmuş bir ortak durum bir testi düşürebilir ya da yanlışlıkla geçirebilir; kuşkuda `--isolated` çalıştırılır.
+- `choir_lab.dart`: geçici klasörü silerken uygulamanın aynı anda sildiği bir dosya testi düşürebiliyordu; silme artık yeniden deniyor.
+- Denenip bırakılan: Flutter'ın `--experimental-faster-testing` modu. Her şeyi tek çekirdekte iç içe çalıştırıyor, gerçek saatle ölçen bir testi düşürdü.
+- Açık: `sing_note_station_screen_test` ("the dots follow the round") deneme koşularından birinde düştü (noktaların yeri 48 piksel kaydı), sonra 80 kez
+  üst üste ve iki tam koşuda geçti. Sebebi bulunamadı.
+- Sonuç: aynı makinede art arda, biçim ve analiz dahil: eski yöntem 5 dk 4 sn, yeni yöntem 2 dk 17 sn; ikisinde de 4014 test geçti, 17 atlandı.
+
 ## 2027-01-01 — SEKME-DORT-01 dört sekme ve Seviyeler
 
 - Kullanıcı "Dört sekmeye geç" dedi: "Açılan satırlar" tasarımının ikinci dilimi. Onaylı çizim: `design-exports/kullanim-mimarisi-2026-12-31/`

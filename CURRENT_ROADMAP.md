@@ -1,5 +1,8 @@
 # Resonia — Current Roadmap
 
+**2027-01-01 — TEST-HIZ-01 tam kontrol hızlandı (`bugun-acilan-satirlar` dalında; main'e alınmadı):** `dart tool/quality_check.dart` test dosyalarını tek tek
+değil 7 pakette çalıştırır. Test sayısı aynı; `--isolated` eski yöntem. Ayrıntı: `IMPLEMENTATION_LOG.md`, `docs/ci/README.md`.
+
 **2027-01-01 — SEKME-DORT-01 dört sekme ve Seviyeler (kodda, `bugun-acilan-satirlar` dalında; main'e alınmadı):** Alt çubukta Bugün, Seviyeler, Serbest,
 Gelişim. Ortadaki oynat düğmesi kalktı; profil her sekmede sağ üstte. Seviyeler: geçilenler tek satır, bulunulan seviye çalışmalarıyla açık, sonrakiler kapalı.
 Tekrar günü başka seviyenin çalışması ayrı kartta durur, bulunulan seviye değişmez. Kontrol kuralı (iki çalışma iki ayrı gün) aynı. Serbest ve Gelişim'in

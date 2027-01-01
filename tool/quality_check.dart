@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'test_bundles.dart';
+
 /// Local code checks only. No build, upload, deployment or device acceptance.
 class QualityStep {
   QualityStep(this.name, this.executable, List<String> arguments)
@@ -8,33 +10,37 @@ class QualityStep {
   final List<String> arguments;
 }
 
-List<QualityStep> qualityPlan({bool fetchDependencies = false}) =>
-    List.unmodifiable([
-      if (fetchDependencies)
-        QualityStep('Locked dependencies', 'flutter', [
-          'pub',
-          'get',
-          '--enforce-lockfile',
-        ]),
-      QualityStep('Format (read-only)', 'dart', [
-        'format',
-        '--output=none',
-        '--set-exit-if-changed',
-        'lib',
-        'test',
-        'tool',
-        'integration_test',
-      ]),
-      QualityStep('Static analysis', 'flutter', ['analyze', '--no-pub']),
-      QualityStep('Code tests (not device QA)', 'flutter', [
-        'test',
-        '--no-pub',
-        '--concurrency',
-        '4',
-        '--reporter',
-        'expanded',
-      ]),
-    ]);
+/// [testPaths] is what the test step runs; empty means every file on its own.
+List<QualityStep> qualityPlan({
+  bool fetchDependencies = false,
+  List<String> testPaths = const [],
+}) => List.unmodifiable([
+  if (fetchDependencies)
+    QualityStep('Locked dependencies', 'flutter', [
+      'pub',
+      'get',
+      '--enforce-lockfile',
+    ]),
+  QualityStep('Format (read-only)', 'dart', [
+    'format',
+    '--output=none',
+    '--set-exit-if-changed',
+    'lib',
+    'test',
+    'tool',
+    'integration_test',
+  ]),
+  QualityStep('Static analysis', 'flutter', ['analyze', '--no-pub']),
+  QualityStep('Code tests (not device QA)', 'flutter', [
+    'test',
+    '--no-pub',
+    '--concurrency',
+    '4',
+    '--reporter',
+    'expanded',
+    ...testPaths,
+  ]),
+]);
 
 typedef StepExecutor = Future<int> Function(QualityStep step);
 
@@ -65,14 +71,17 @@ bool isResoniaPubspec(String contents) =>
 Future<void> main(List<String> args) async {
   if (args.contains('--help')) {
     stdout.writeln(
-      'dart tool/quality_check.dart [--plan] [--fetch]\n'
+      'dart tool/quality_check.dart [--plan] [--fetch] [--isolated]\n'
       'Default: format + analyze + tests; no implicit pub/network fetch.\n'
       '--plan: show commands without executing.\n'
-      '--fetch: explicit locked pub get (may access network/cache).',
+      '--fetch: explicit locked pub get (may access network/cache).\n'
+      '--isolated: every test file in a process of its own (slower).',
     );
     return;
   }
-  if (args.any((arg) => arg != '--plan' && arg != '--fetch')) {
+  if (args.any(
+    (arg) => !const {'--plan', '--fetch', '--isolated'}.contains(arg),
+  )) {
     stderr.writeln('Unknown option. Use --help.');
     exitCode = 64;
     return;
@@ -86,10 +95,24 @@ Future<void> main(List<String> args) async {
     exitCode = 64;
     return;
   }
-  final steps = qualityPlan(fetchDependencies: args.contains('--fetch'));
+  final isolated = args.contains('--isolated');
+  final steps = qualityPlan(
+    fetchDependencies: args.contains('--fetch'),
+    testPaths: isolated || args.contains('--plan')
+        ? const []
+        : writeTestBundles(root),
+  );
   if (args.contains('--plan')) {
     for (final step in steps) {
       stdout.writeln('${step.executable} ${step.arguments.join(' ')}');
+    }
+    if (!isolated) {
+      final plan = planTests(readTestFiles(root));
+      stdout.writeln(
+        '  ${plan.bundles.length} bundles '
+        '(${plan.bundles.fold(0, (n, b) => n + b.length)} files), '
+        '${plan.alone.length} files on their own',
+      );
     }
     return;
   }
@@ -107,4 +130,11 @@ Future<void> main(List<String> args) async {
         ? 'Code checks passed. Device/voice/teaching/release gates remain separate.'
         : 'Code checks failed; release acceptance is not granted.',
   );
+  if (exitCode != 0 && !isolated) {
+    stdout.writeln(
+      'If a test failed: run its file alone (flutter test <path>). If it '
+      'passes there, the bundle is the cause: use --isolated, or see '
+      'aloneTestFiles in tool/test_bundles.dart.',
+    );
+  }
 }
