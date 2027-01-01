@@ -1,5 +1,14 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-02 · 1.0.88 (88) TestFlight'a yüklendi
+
+- Kullanıcı "Sil ve yükle" dedi. Kaynak: yerel `main` `53a1837` + yalnız sürüm artışı, `koro-pano-sade` çalışma kopyasında derlendi. Commit edilmemiş dört ses düzeltmeleri bu sürümde yok.
+- 1.0.87'den sonra gelen: KORO-PANO-SADE-01. `HIDDEN_WORKS_SERVER=true` ile derlendi.
+- `quality_check.dart` (etkilenen dosyalar) geçti: 151 dosya, 2007 test, 11 atlanan; değişmeyen 259 dosya yeniden koşulmadı. `verify_ios_ipa.py` geçti; 64 jüri ve koro dosyası kaynakla aynı.
+- `Vocalart.ipa` 85474563 bayt, SHA-256 `854f3eab597ba7b9e1b65d41d773b44b2c884be54c9cd5a208e5a3de7f4598c6`; arşiviyle `build/ios/ipa-1.0.88+88/`. Geçici define dosyası silindi.
+- 02:11'de yükleme başarıyla bitti; App Store Connect'te işleniyor. App Store incelemesine gönderilmedi.
+- Disk dolduğu için kullanıcı onayıyla `koro-kimlik` ve `bugun-satirlar` kopyalarının `build` klasörleri ile 1.0.87'nin Xcode ara dosyaları silindi.
+
 ## 2027-01-02 — KORO-PANO-SADE-01 koro panosu sadeleşti
 
 - Kullanıcı isteği: "koro modülü çok kalabalık olmuş, ekrandaki bölümleri ux design olarak refactor et."

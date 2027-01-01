@@ -1,5 +1,8 @@
 # Resonia — Current Roadmap
 
+**2027-01-02 — 1.0.88 (88) TestFlight'a yüklendi:** Dört sekmeli koro panosu, kadın/erkek sesi ayrımı. Telefonda 1.0.88 denemesi, VoiceOver ve Android açık; App Store
+incelemesine gönderilmedi.
+
 **2027-01-01 — 1.0.87 (87) TestFlight'a yüklendi:** Yalnız şefin gördüğü eser, çevrimiçi korolarda da açık. İki gerçek hesapla telefon denemesi açık; App Store incelemesine gönderilmedi.
 
 **2027-01-01 — KORO-GIZLI-01 yalnız şefin gördüğü eser (main'de):** Yeni eser ve dosyaları önce yalnız şefe görünür; şef "Koroya aç" deyince ya da
