@@ -1,5 +1,13 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-01 — KORO-ORNEK-01 örnek koroya nota ve parti kayıtları
+
+- Kullanıcı isteği: örnek paket notaları, MIDI'leri ve partilerin ses kayıtlarını da kapsasın. Üç eserin her birinde artık dört sesli basılı
+  partisyon (PDF), MIDI, bütün koronun kaydı ve dört partinin ayrı kaydı var; eser sayfasında ve arşivde görünür.
+- Partisyonlar MIDI ile aynı veriden üretilen MusicXML'den MuseScore 4 ile basıldı (`tool/sample_choir/`); kaynak değişirse test düşer.
+  Kayıtlar insan sesi değil: örnek açılırken uygulamanın yapay "a" sesiyle üretilir, kapatınca silinir.
+- `dart tool/quality_check.dart` temiz: 4181 test geçti, 18 atlandı. PDF'in telefonda açılması ve kayıtların kulakla dinlenmesi denenmedi.
+
 ## 2027-01-01 — KORO-KIMLIK-01 koro panosu ve eser uyumu
 
 - Kullanıcı isteği: şef doğum günlerini girsin ve hatırlatma alsın; yaş, yetenek ve ses aralığı koro panosunda görünsün; notası verilen eserde zorlanılacak

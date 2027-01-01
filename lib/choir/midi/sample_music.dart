@@ -78,20 +78,29 @@ const _lullaby = <_Chord>[
   ([67, 62, 59, 43], 4),
 ];
 
+/// Chords, quarters a minute, and sharps in the key signature (all major).
+(List<_Chord>, int, int) _written(SamplePiece piece) => switch (piece) {
+  SamplePiece.chorale => (_chorale, 84, 0),
+  SamplePiece.concert => (_concert, 116, 2),
+  SamplePiece.lullaby => (_lullaby, 72, 1),
+};
+
+/// What [part] (0 soprano … 3 bass) sings: each key with its length in
+/// eighths.
+List<(int key, int eighths)> _line(SamplePiece piece, int part) => [
+  for (final (bar, (keys, quarters)) in _written(piece).$1.indexed)
+    if (piece == SamplePiece.concert && part == 1 && _runs[bar] != null)
+      for (final key in _runs[bar]!) (key, 1)
+    else
+      (keys[part], quarters * 2),
+];
+
 /// [piece] as a MIDI file with one named track for each part.
 Uint8List sampleSmf(SamplePiece piece) {
-  final (chords, bpm) = switch (piece) {
-    SamplePiece.chorale => (_chorale, 84),
-    SamplePiece.concert => (_concert, 116),
-    SamplePiece.lullaby => (_lullaby, 72),
-  };
-  final tempo = 60000000 ~/ bpm;
+  final tempo = 60000000 ~/ _written(piece).$2;
   List<(int, int)> line(int part) => [
-    for (final (bar, (keys, quarters)) in chords.indexed)
-      if (piece == SamplePiece.concert && part == 1 && _runs[bar] != null)
-        for (final key in _runs[bar]!) (key, _quarter ~/ 2)
-      else
-        (keys[part], quarters * _quarter),
+    for (final (key, eighths) in _line(piece, part))
+      (key, eighths * _quarter ~/ 2),
   ];
   return Uint8List.fromList([
     ..._chunk('MThd', [0, 1, 0, 5, _quarter >> 8, _quarter & 255]),
@@ -126,3 +135,99 @@ List<int> _length(int ticks) => [
   if (ticks > 0x7F) ticks >> 7 & 0x7F | 0x80,
   ticks & 0x7F,
 ];
+
+/// [piece] as a four-stave score in MusicXML, from the same notes as
+/// [sampleSmf]. The printed pages in assets/sample_choir are made from it
+/// (assets/sample_choir/README.md).
+String sampleMusicXml(SamplePiece piece, String title) {
+  final (_, bpm, sharps) = _written(piece);
+  const names = ['Soprano', 'Alto', 'Tenor', 'Bas'];
+  const steps = [
+    'C',
+    'C#',
+    'D',
+    'D#',
+    'E',
+    'F',
+    'F#',
+    'G',
+    'G#',
+    'A',
+    'A#',
+    'B',
+  ];
+  final out = StringBuffer(
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<score-partwise version="4.0">\n'
+    '<work><work-title>$title</work-title></work>\n'
+    '<identification><creator type="composer">Vocalart</creator>'
+    '</identification>\n<part-list>\n'
+    '<part-group type="start" number="1"><group-symbol>bracket'
+    '</group-symbol></part-group>\n',
+  );
+  for (final (i, name) in names.indexed) {
+    out.writeln(
+      '<score-part id="P${i + 1}"><part-name>$name</part-name>'
+      '<part-abbreviation>${name[0]}.</part-abbreviation></score-part>',
+    );
+  }
+  out.writeln('<part-group type="stop" number="1"/>\n</part-list>');
+  for (var part = 0; part < names.length; part++) {
+    out.writeln('<part id="P${part + 1}">');
+    var at = 0;
+    final line = _line(piece, part);
+    final length = line.fold(0, (sum, n) => sum + n.$2);
+    for (final (key, eighths) in line) {
+      if (at % 8 == 0) {
+        out.writeln('<measure number="${at ~/ 8 + 1}">');
+        if (at == 0) {
+          final (sign, on, down) = switch (part) {
+            2 => ('G', 2, '<clef-octave-change>-1</clef-octave-change>'),
+            3 => ('F', 4, ''),
+            _ => ('G', 2, ''),
+          };
+          out.writeln(
+            '<attributes><divisions>2</divisions><key><fifths>$sharps'
+            '</fifths></key><time><beats>4</beats><beat-type>4</beat-type>'
+            '</time><clef><sign>$sign</sign><line>$on</line>$down</clef>'
+            '</attributes>',
+          );
+          if (part == 0) {
+            out.writeln(
+              '<direction placement="above"><direction-type><metronome>'
+              '<beat-unit>quarter</beat-unit><per-minute>$bpm</per-minute>'
+              '</metronome></direction-type><sound tempo="$bpm"/></direction>',
+            );
+          }
+        }
+      }
+      final step = steps[key % 12];
+      final type = switch (eighths) {
+        1 => 'eighth',
+        4 => 'half',
+        _ => 'whole',
+      };
+      out.writeln(
+        '<note><pitch><step>${step[0]}</step>'
+        '${step.length > 1 ? '<alter>1</alter>' : ''}'
+        '<octave>${key ~/ 12 - 1}</octave></pitch><duration>$eighths'
+        '</duration><type>$type</type>'
+        '${at == 0 ? '<lyric><syllabic>single</syllabic><text>a</text></lyric>' : ''}'
+        '</note>',
+      );
+      at += eighths;
+      if (at % 8 == 0) {
+        if (at == length) {
+          out.writeln(
+            '<barline location="right"><bar-style>light-heavy</bar-style>'
+            '</barline>',
+          );
+        }
+        out.writeln('</measure>');
+      }
+    }
+    out.writeln('</part>');
+  }
+  out.writeln('</score-partwise>');
+  return out.toString();
+}

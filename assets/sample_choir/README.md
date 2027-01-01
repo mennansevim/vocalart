@@ -1,4 +1,6 @@
-# Örnek koronun yüzleri (KORO-ORNEK-01)
+# Örnek koronun yüzleri ve notaları (KORO-ORNEK-01)
+
+## Yüzler
 
 18 portre, `lib/choir/app/sample_choir.dart` içindeki uydurma koristler için.
 Gerçek kişilerin fotoğrafı değildir: 2027-01-01'de Canva'nın görsel
@@ -12,3 +14,16 @@ kullanılmadı.
 
 Mağaza yayınından önce Canva'nın yapay zekâ görselleri için kullanım
 koşullarına bakılmalı.
+
+## Notalar
+
+`chorale.pdf`, `concert.pdf`, `lullaby.pdf`: bu örnek için yazılan üç eserin
+dört sesli partisyonu. Notalar MIDI ile aynı kaynaktan gelir
+(`lib/choir/midi/sample_music.dart`). Eser değişirse:
+
+1. `dart tool/sample_choir/write_scores.dart` MusicXML dosyalarını yazar.
+2. Her biri MuseScore 4 ile basılır: `mscore -o assets/sample_choir/chorale.pdf
+   tool/sample_choir/chorale.musicxml`.
+
+Parti kayıtları dosya olarak saklanmaz; örnek açılırken uygulamanın yapay "a"
+sesiyle MIDI'den üretilir.

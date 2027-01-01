@@ -12,6 +12,7 @@ import '../domain/choir.dart';
 import '../domain/event.dart';
 import '../domain/league.dart';
 import '../domain/range_result.dart';
+import '../domain/resource.dart';
 import '../domain/singer_profile.dart';
 import '../domain/submission.dart';
 import '../midi/choir_voice.dart';
@@ -358,6 +359,8 @@ Future<String> _fill(
       composer: 'Vocalart',
       midiIds: [asset.id],
     );
+    final files = await _addFiles(store, home, cid, piece, titles[piece]!, say);
+    await store.workRepo.update(work, (now) => now.revised(resourceIds: files));
     works[piece] = work.id;
   }
 
@@ -472,6 +475,97 @@ Future<String> _fill(
   await store.save();
   return cid;
 }
+
+/// The printed score of [piece], and what each part and the whole choir sing
+/// in it, by the app's own artificial voice. Returns their ids.
+Future<List<String>> _addFiles(
+  ChoirStore store,
+  Directory home,
+  String cid,
+  SamplePiece piece,
+  String title,
+  String Function(String tr, String en) say,
+) async {
+  final pdf = await rootBundle.load('assets/sample_choir/${piece.name}.pdf');
+  final sung = await _singWhole(sampleSmf(piece));
+  final ids = <String>[];
+  // The library lists the newest first: the score, the choir, then the parts.
+  final at = store.now.toUtc().subtract(Duration(days: 60 + piece.index));
+  Future<void> add(
+    ResourceKind kind,
+    String name,
+    String extension,
+    Uint8List bytes,
+  ) async {
+    final fileName = '$title · $name.$extension';
+    final file = File('${home.path}/${piece.name}-${ids.length}.$extension');
+    await file.writeAsBytes(bytes);
+    final resource = ChoirResource(
+      id: store.newHex(),
+      choirId: cid,
+      kind: kind,
+      title: '$title · $name',
+      authorId: store.meId(cid),
+      createdAt: at.subtract(Duration(minutes: ids.length)),
+      fileId: await store.addMedia(file.path, fileName),
+      fileName: fileName,
+    );
+    await file.delete();
+    await store.addResource(resource);
+    ids.add(resource.id);
+  }
+
+  await add(
+    ResourceKind.score,
+    say('Nota', 'Score'),
+    'pdf',
+    pdf.buffer.asUint8List(pdf.offsetInBytes, pdf.lengthInBytes),
+  );
+  for (final (part, wav) in sung) {
+    await add(
+      ResourceKind.rehearsalRecording,
+      switch (part) {
+        null => say('Bütün koro', 'Whole choir'),
+        ChoirPart.soprano => 'Soprano',
+        ChoirPart.alto => 'Alto',
+        ChoirPart.tenor => 'Tenor',
+        ChoirPart.bass => say('Bas', 'Bass'),
+      },
+      'wav',
+      wav,
+    );
+  }
+  return ids;
+}
+
+/// The whole piece by all four parts (null), then by each of them alone.
+Future<List<(ChoirPart?, Uint8List)>> _singWhole(Uint8List smf) =>
+    Isolate.run(() {
+      final file = readSmf(smf);
+      final section = MidiSection.of(
+        file,
+        from: 1,
+        to: file.measureStarts().length,
+      );
+      return [
+        for (final part in <ChoirPart?>[null, ...ChoirPart.values])
+          (
+            part,
+            () {
+              final sound = renderChoir(
+                file: file,
+                section: section,
+                trackParts: samplePieceParts,
+                voices: [
+                  for (final p in part == null ? ChoirPart.values : [part])
+                    ChoirVoice(p),
+                ],
+              );
+              return encodeWav(sound.samples, sound.sampleRateHz);
+            }(),
+          ),
+      ];
+    });
 
 /// One assignment on its way with takes to hear, two that are done. The
 /// takes are sung by the app's own artificial voice.

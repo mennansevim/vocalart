@@ -1,9 +1,9 @@
 # Resonia — Current Roadmap
 
-**2027-01-01 — KORO-ORNEK-01 örnek koro (yerel main'de; push edilmedi):** "Örnek koro yükle" düğmesi yapay zekâyla üretilmiş 18
-koristle dolu bir koro açar; gerçek verilere karışmaz, kapatınca silinir. Açık: telefonda bakış, Canva görsellerinin kullanım koşulları.
+**2027-01-01 — KORO-ORNEK-01 örnek koro (main'de):** "Örnek koro yükle" düğmesi yapay zekâyla üretilmiş 18
+koristle dolu bir koro açar; üç eserin her birinde basılı partisyon (PDF), MIDI, bütün koronun ve dört partinin kaydı (yapay ses) var; gerçek verilere karışmaz, kapatınca silinir. Açık: telefonda bakış, Canva görsellerinin kullanım koşulları.
 
-**2027-01-01 — KORO-KIMLIK-01 koro panosu ve eser uyumu (yerel main'de; push edilmedi, yayımlanmadı):** Şefin Üyeler sekmesi **Pano**
+**2027-01-01 — KORO-KIMLIK-01 koro panosu ve eser uyumu (main'de):** Şefin Üyeler sekmesi **Pano**
 oldu. Özet (ilk açılan) koronun tamamını tek sayfada gösterir: yarım dairede yüzler, parti sayıları, yaş ortalaması, sıradaki prova ve yanıtlar, dinlenecek
 kayıtlar, bakılacak yerler, parti tablosu, herkesin resmi ve adı, ödevler, eserler, aralıklar, iki partide söyleyebilenler, roller, eksikler. Koristler: doğum günleri, telefona bildirim, yaş ve ses
 aralığı; paylaşılan aralık testi kendiliğinden gelir. Eserler (deneysel): MIDI'deki zor ölçüler, ton önerisi, telefonun yapay

@@ -13,6 +13,7 @@ import 'package:resonia/choir/app/singer_face.dart';
 import 'package:resonia/choir/data/choir_bundle.dart';
 import 'package:resonia/choir/data/choir_store.dart';
 import 'package:resonia/choir/domain/choir_identity.dart';
+import 'package:resonia/choir/domain/resource.dart';
 import 'package:resonia/choir/midi/sample_music.dart';
 import 'package:resonia/choir/midi/smf_reader.dart';
 import 'package:resonia/domain/audio/capture_quality.dart';
@@ -59,6 +60,22 @@ void main() {
       // No octave question is left open: the works show their result at once.
       for (final w in store.workRepo.of(sample.choirId)) {
         expect(store.roster.octaves(sample.choirId, w.midiIds.single), isEmpty);
+        // Its score, the whole choir and each part: real files to open.
+        final files = store.workRepo.resourcesOf(w);
+        expect(
+          [for (final r in files) r.title.split(' · ').last],
+          ['Nota', 'Bütün koro', 'Soprano', 'Alto', 'Tenor', 'Bas'],
+        );
+        for (final r in files) {
+          final bytes = File(
+            await store.ensureMedia(r.fileId!),
+          ).readAsBytesSync();
+          expect(
+            String.fromCharCodes(bytes.take(4)),
+            r.kind == ResourceKind.score ? '%PDF' : 'RIFF',
+          );
+          expect(bytes.length, greaterThan(10000), reason: r.title);
+        }
       }
       // A take to hear is a real file.
       final take = store.reviewQueue(sample.choirId).first;
@@ -77,6 +94,21 @@ void main() {
       expect(
         file.measureStarts().length,
         piece == SamplePiece.concert ? 12 : 8,
+      );
+    }
+  });
+
+  test('the scores were printed from the same notes', () {
+    const titles = {
+      SamplePiece.chorale: 'Örnek Koral',
+      SamplePiece.concert: 'Örnek Konser Parçası',
+      SamplePiece.lullaby: 'Örnek Ninni',
+    };
+    for (final MapEntry(key: piece, value: title) in titles.entries) {
+      expect(
+        File('tool/sample_choir/${piece.name}.musicxml').readAsStringSync(),
+        sampleMusicXml(piece, title),
+        reason: 'write it again and print the PDF again',
       );
     }
   });
