@@ -1,5 +1,8 @@
 # Resonia — Current Roadmap
 
+**2027-01-02 — 1.0.90 (90) TestFlight'a yüklendi:** Tasarım bütünlüğü, yaprak gölgeli açılış ve nefeste Ses Koçu. Telefonda 1.0.90 denemesi açık; App Store
+incelemesine gönderilmedi.
+
 **2027-01-02 — TASARIM-SADE-02 tasarım bütünlüğü (main'de):** Tek kart köşesi, tek seçili hâl, tek geri düğmesi, tek kenar boşluğu; süs gölge ve geçişler azaldı, tekrar eden
 yazılar silindi, koro listeleri tek kutuda toplandı. **Açık:** gerçek telefon, Android, VoiceOver, kullanıcı onayı.
 

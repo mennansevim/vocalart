@@ -1,5 +1,13 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-02 — 1.0.90 (90) TestFlight'a yüklendi
+
+- Kullanıcı isteğiyle. Kaynak: yerel `main` `0a856d3` + yalnız sürüm artışı, `tasarim-sade-2` çalışma ağacında derlendi; `HIDDEN_WORKS_SERVER=true`. Commit edilmemiş dört ses düzeltmeleri bu sürümde yok.
+- 1.0.89'dan sonra gelen: TASARIM-SADE-02, yaprak gölgeli açılış (ACILIS-02), nefeste Ses Koçu (SES-KOCU-01).
+- Test: birleşmiş kodda 412 dosyanın hepsi koştu (4221 geçti, 19 atlandı); sonrasında yalnız belge ve sürüm numarası değiştiği için `--all` yeniden koşulmadı.
+- `verify_ios_ipa.py` geçti; paketteki 70 jüri, örnek koro, Ses Koçu ve açılış dosyası kaynakla aynı. `Vocalart.ipa` 85957540 bayt, SHA-256 `9b2380e4381def0a8e5e24a2f9fffb512340684cd3da116d90e57eef402174b2`; arşiviyle `build/ios/ipa-1.0.90+90/`. Geçici define dosyası silindi.
+- 04:13'te "Upload succeeded"; App Store Connect'te işleniyor. App Store incelemesine gönderilmedi; fiziksel cihaz denemesi açık. Ses Koçu ve açılış görsellerinin ElevenLabs kullanım koşullarına mağaza yayınından önce bakılmalı.
+
 ## 2027-01-02 — TASARIM-SADE-02, ACILIS-02 ve SES-KOCU-01 main'e birleştirildi
 
 - Kullanıcı isteğiyle yerel `main`'e alındı; push ve TestFlight yok. Kod çakışması çıkmadı.
