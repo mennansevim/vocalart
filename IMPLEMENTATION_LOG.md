@@ -1,5 +1,11 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-02 — TASARIM-SADE-02, ACILIS-02 ve SES-KOCU-01 main'e birleştirildi
+
+- Kullanıcı isteğiyle yerel `main`'e alındı; push ve TestFlight yok. Kod çakışması çıkmadı.
+- Birleşmiş kodda `dart tool/quality_check.dart`: 412 dosyanın hepsi koştu, 4221 geçti, 19 test kendi koşuluyla atlandı, kırık yok. 390/320 pt, iki kat yazı ve koyu çizimde taşma yok.
+- Ses Koçu'nun ham üretim resimleri (`design-exports/ses-kocu-2027-01-02/`) commit edilmedi, yalnız `ses-kocu` çalışma ağacında. Dört ses mikseri düzeltmesi main klasöründe hâlâ commit'siz.
+
 ## 2027-01-02 — TASARIM-SADE-02 tasarım bütünlüğü, yazı ve oran düzeltmesi
 
 Kullanıcı isteği: tasarım bütünlüğünü yeniden gözden geçir, yapay duran tasarımı gider, gereksiz yazıyı sil, oranları kontrol et.
