@@ -122,11 +122,12 @@ flutter:
     - assets/mascot/clap/
     - assets/today/
     - assets/brand/app_icon.png
-    # Launch scene (ACILIS-01), baked by design-exports/acilis-logo-2026-12-24/
-    # kaynak/pisir.html.
+    # Launch scene (ACILIS-02): logo data baked by design-exports/
+    # acilis-logo-2026-12-24/kaynak/pisir.html; leaves.webp is the wall film
+    # (IMPLEMENTATION_LOG.md, ACILIS-02).
     - assets/launch/
   shaders:
-    - shaders/launch_score.frag
+    - shaders/launch_light.frag
 
   # SIL OFL 1.1: licences in assets/fonts/OFL-*.txt. Static Latin subsets cut
   # from the Google Fonts variable sources so FontWeight selects them reliably.

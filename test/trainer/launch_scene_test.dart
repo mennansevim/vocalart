@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:resonia/application/result_history.dart';
 import 'package:resonia/infrastructure/audio/orphan_audio_cleaner.dart';
@@ -166,5 +167,109 @@ void main() {
     await open(tester, await learner(), welcome: _Welcome());
     expect(scene, findsNothing);
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  // Without runAsync no further picture of the film is ever decoded.
+  testWidgets('the scene ends on time when its film stands still', (
+    tester,
+  ) async {
+    final art = (await tester.runAsync(LaunchArt.load))!;
+    var ended = false;
+    await tester.pumpWidget(
+      LaunchScene(art: art, cut: LaunchCut.long, onDone: () => ended = true),
+    );
+    await tester.pump(const Duration(milliseconds: 4700));
+    expect(art.blend, 1, reason: 'rests on the last picture it has');
+    expect(ended, isFalse);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(ended, isTrue);
+    await tester.pumpWidget(const SizedBox());
+    art.dispose();
+  });
+
+  testWidgets('the film plays to its end and can close at any point', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      Future<void> settle(LaunchArt art) async {
+        final late = DateTime.now().add(const Duration(seconds: 10));
+        while (art.blend == 1 && DateTime.now().isBefore(late)) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+      }
+
+      final art = (await LaunchArt.load())!;
+      expect(art.blend, 0);
+      art.playTo(4.8);
+      await settle(art);
+      expect(art.blend, closeTo(.6, .001), reason: 'caught up at 4.8 s');
+      art.playTo(60);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(art.blend, 1, reason: 'past its end it rests');
+      art
+        ..dispose()
+        ..dispose();
+
+      // A picture still on its way finds the film gone.
+      (await LaunchArt.load())!
+        ..playTo(2)
+        ..dispose()
+        ..playTo(3);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+  });
+
+  testWidgets('the wall fills every screen', (tester) async {
+    addTearDown(tester.view.reset);
+    for (final size in const [
+      Size(390, 845),
+      Size(375, 667),
+      Size(820, 1180),
+    ]) {
+      tester.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1;
+      final art = (await tester.runAsync(LaunchArt.load))!;
+      const key = Key('shot');
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: ColoredBox(
+            color: const Color(0xFF000000),
+            child: LaunchScene(art: art, cut: LaunchCut.long, onDone: () {}),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      final data = await tester.runAsync(() async {
+        final image = await tester
+            .renderObject<RenderRepaintBoundary>(find.byKey(key))
+            .toImage();
+        final bytes = await image.toByteData();
+        image.dispose();
+        return bytes!;
+      });
+      final w = size.width.toInt(), h = size.height.toInt();
+      int at(int x, int y, int channel) =>
+          data!.getUint8((y * w + x) * 4 + channel);
+      // Pale wall in all four corners; the yellow note in the middle.
+      for (final (x, y) in [(2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)]) {
+        expect(at(x, y, 2), greaterThan(110), reason: '$size $x,$y');
+      }
+      final unit = size.width < size.height / 2.1667
+          ? size.width
+          : size.height / 2.1667;
+      final note = (
+        x: w ~/ 2 - (unit * .1).round(),
+        y: (h / 2 + unit * .16).round(),
+      );
+      expect(
+        at(note.x, note.y, 0) - at(note.x, note.y, 2),
+        greaterThan(80),
+        reason: '$size note',
+      );
+      await tester.pumpWidget(const SizedBox());
+      art.dispose();
+    }
   });
 }
