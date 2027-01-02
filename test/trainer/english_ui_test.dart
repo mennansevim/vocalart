@@ -10,6 +10,7 @@ import 'package:resonia/trainer/learn/lesson_flow.dart';
 import 'package:resonia/trainer/learn/skill_screen.dart';
 import 'package:resonia/trainer/practice/practice_setup.dart';
 import 'package:resonia/trainer/prepare/breath_screen.dart';
+import 'package:resonia/trainer/prepare/voice_coach_guide_screen.dart';
 import 'package:resonia/trainer/settings/membership_screen.dart';
 import 'package:resonia/trainer/stats/stats_tab.dart';
 import 'package:resonia/trainer/ui/kit.dart';
@@ -176,6 +177,7 @@ void main() {
       await visit('${last.id} lesson', LessonFlow(node: last));
     }
     await visit('breath', const BreathScreen(totalSeconds: 60));
+    await visit('voice coach', const VoiceCoachGuideScreen());
     await visit('membership', const MembershipScreen());
     await visit('range test', const RangeTestScreen());
     await visit('voice count', const VoiceCountScreen());

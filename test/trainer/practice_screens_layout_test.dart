@@ -16,6 +16,7 @@ import 'package:resonia/trainer/koro/range_test.dart';
 import 'package:resonia/trainer/koro/voice_count.dart';
 import 'package:resonia/trainer/practice/practice_setup.dart';
 import 'package:resonia/trainer/prepare/breath_screen.dart';
+import 'package:resonia/trainer/prepare/voice_coach_guide_screen.dart';
 import 'package:resonia/trainer/settings/membership_screen.dart';
 import 'package:resonia/trainer/state/trainer_store.dart';
 
@@ -114,6 +115,7 @@ void main() {
         for (final (label, widget) in <(String, Widget)>[
           ('aralik', RangeTestScreen(probe: _DeniedProbe())),
           ('nefes', const BreathScreen()),
+          ('ses-kocu', const VoiceCoachGuideScreen()),
           ('ses-sayisi', const VoiceCountScreen()),
           ('uyelik', const MembershipScreen()),
           ('pratik', const PracticeSetupScreen(trainer: TrainerKind.pitch)),

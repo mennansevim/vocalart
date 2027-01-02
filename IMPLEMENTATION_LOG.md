@@ -1,5 +1,21 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-02 — SES-KOCU-01 nefes çalışmasında Ses Koçu
+
+- Kullanıcı isteği: koronun resmî ürünü olan Vocalization Ses Koçu nefes egzersizinde seçenek olsun; kullanımı videodan araştırılıp ayrı ekranda, animasyonla anlatılsın.
+- `BreathScreen`: başlamadan önce "Aparatsız / Ses Koçu ile" (`answers['breathVoiceCoach']`, hatırlanır). Aparatla 4·2·6 düzeni aynı; düğmeler hepsi açıktan
+  seçilen sayıya (`voiceCoachButtons`, ilk değeri 3) eşit aralıklarla, dudağa en uzak olandan başlayarak kapatılır. Seçim nefesin açıldığı her yerde vardır (Bugün, Serbest, koro).
+- `VoiceCoachGuideScreen` ve `voice_coach_figure.dart`: yandan şarkıcı, dudağında gerçek oranında aparat ve altında aparatın büyük kesiti; açık düğmelerden, dördü kapalıyken burundan çıkan nefes. Hareketi azalt açıksa durur, durdurma düğmesi var.
+- Videodaki kanıtı görülmeyen iddialar (süre, oktav, sinüzit, nodül) ekrana alınmadı; satıcının ürün fotoğrafı ve logosu kullanılmadı. Kaynak ve çıkarımlar: `docs/product/SES_KOCU_2027-01-02.md`.
+- Testler: `voice_coach_test.dart` (13 test), yerleşim ve İngilizce testlerine yeni ekran eklendi. Mikrofon kapalı, ölçüm ve puan yok.
+- "Zorlanırsan… dur" satırı kaydırılan alandan çıkarılıp düğmenin üstüne sabitlendi: yeni seçim satırı onu adım çubuğu açıkken ekranın altına itiyordu (simülatörde görüldü).
+- Simülatörde (iPhone 17 Pro) tanıtım ekranına ve ilk düğmenin kapanmasına kadar çalışmaya bakıldı.
+- Kullanıcı ilk kod çizimini beğenmedi, sonra gerçek aparatın fotoğraflarını gönderdi (2027-01-02). Şarkıcı ElevenLabs'ta üretildi (iki resim, 268 + 498 kredi
+  fiyat bildirildi; ilk kesitli istek filtreye takıldı). Aparat fotoğraflardan ölçülüp çizildi; "Aparatı tanı" bölümünde kullanıcının kendi fotoğrafından kesilmiş hâli var.
+  Düğme gövdeyi geçen bir pimdir: kapanınca alttan çıkar. Sayı seçicisi de gerçek düğme gibi (`VoiceCoachKeys`): 1'den seçilen sayıya kadar hepsi basılı kalır.
+  Bugün başlığına, serinin soluna çizilmiş aparat simgesi kondu (`VoiceCoachButton`): tanıtım, oradan aparatla nefes. Kullanıcının fotoğrafları ElevenLabs'a yüklenmedi. Kaynak: `assets/voice_coach/README.md`.
+- Sınır: gerçek aparat, gerçek telefon, VoiceOver, Android ve eğitimci denemesi yapılmadı.
+
 ## 2027-01-01 · 1.0.87 (87) TestFlight'a yüklendi
 
 - Kullanıcı "Hazırla ve yükle" dedi. Kaynak: `main` `52014ee` + yalnız sürüm artışı, ayrı temiz kopyada derlendi. Commit edilmemiş dört ses mikseri düzeltmesi bu sürümde yok.

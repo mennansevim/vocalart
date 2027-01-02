@@ -1,5 +1,9 @@
 # Resonia — Current Roadmap
 
+**2027-01-02 — SES-KOCU-01 nefes çalışmasında Ses Koçu (kodda, `ses-kocu` dalında):** Nefes çalışmasında "Aparatsız / Ses Koçu ile" seçimi var; aparatla
+çalışınca rehber dört düğmeyi sırayla kapattırır. Bugün başlığındaki aparat simgesi ayrı ekranı açar; ekran gerçek aparatı, düğmeleri ve üflemeyi animasyonla anlatır. Aparatsız rehber aynı, hiçbir şey
+ölçülmez. Ayrıntı: `docs/product/SES_KOCU_2027-01-02.md`. **Açık:** eğitimci onayı, gerçek aparat ve telefon, VoiceOver, Android.
+
 **2027-01-01 — 1.0.87 (87) TestFlight'a yüklendi:** Yalnız şefin gördüğü eser, çevrimiçi korolarda da açık. İki gerçek hesapla telefon denemesi açık; App Store incelemesine gönderilmedi.
 
 **2027-01-01 — KORO-GIZLI-01 yalnız şefin gördüğü eser (main'de):** Yeni eser ve dosyaları önce yalnız şefe görünür; şef "Koroya aç" deyince ya da

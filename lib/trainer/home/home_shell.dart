@@ -25,6 +25,7 @@ import '../koro/range_test.dart';
 import '../koro/voice_count.dart';
 import '../learn/review_cards.dart';
 import '../prepare/breath_screen.dart';
+import '../prepare/voice_coach_guide_screen.dart' show VoiceCoachButton;
 import '../prepare/warm_up_screen.dart';
 import '../learn/lesson_flow.dart';
 import '../learn/levels_screen.dart';
@@ -1208,7 +1209,10 @@ class _TodayHeader extends StatelessWidget {
     titleKey: const Key('today_greeting'),
     line: summary,
     lineKey: const Key('today_plan_total'),
+    lineBelow: true,
     actions: [
+      const VoiceCoachButton(),
+      const SizedBox(width: 2),
       _StreakPill(store: store),
       const SizedBox(width: 6),
       const ProfileButton(),

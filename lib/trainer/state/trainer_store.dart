@@ -733,6 +733,27 @@ class TrainerStore extends ChangeNotifier {
     save();
   }
 
+  /// Breathing with the Vocalization voice coach (SES-KOCU-01): the learner
+  /// has the device and wants the guide to use it. Kept for the next time.
+  bool get breathWithVoiceCoach => answers['breathVoiceCoach'] == true;
+  void setBreathWithVoiceCoach(bool on) {
+    on
+        ? answers['breathVoiceCoach'] = true
+        : answers.remove('breathVoiceCoach');
+    save();
+  }
+
+  /// The most buttons the guide has the learner close, 1 to 4. Three at
+  /// first: with all four closed the sound must go through the nose.
+  int get voiceCoachButtons => switch (answers['voiceCoachButtons']) {
+    final int n => n.clamp(1, 4),
+    _ => 3,
+  };
+  void setVoiceCoachButtons(int most) {
+    answers['voiceCoachButtons'] = most.clamp(1, 4);
+    save();
+  }
+
   /// Today's route for the stored goals and minutes, echo step included.
   /// With several goals, today belongs to one of them (GOAL-MULTI-01).
   DailyRoute get route => routeFor(
