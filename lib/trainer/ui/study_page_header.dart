@@ -208,6 +208,7 @@ class TabHeader extends StatelessWidget {
     this.titleKey,
     this.line = '',
     this.lineKey,
+    this.lineBelow = false,
     required this.actions,
   });
   final String title;
@@ -215,12 +216,21 @@ class TabHeader extends StatelessWidget {
   final String line;
   final Key? lineKey;
 
+  /// Runs the line under the buttons too: with three of them no room is
+  /// left for it beside them.
+  final bool lineBelow;
+
   /// The profile last, at the edge of the page.
   final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
-    final text = Column(
+    final under = Text(
+      line,
+      key: lineKey,
+      style: TT.body.copyWith(color: TC.heroMuted),
+    );
+    Widget text({bool withLine = true}) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // One line, shrunk to fit: a title never breaks inside a word.
@@ -241,14 +251,7 @@ class TabHeader extends StatelessWidget {
             ),
           ),
         ),
-        if (line.isNotEmpty) ...[
-          const SizedBox(height: 2),
-          Text(
-            line,
-            key: lineKey,
-            style: TT.body.copyWith(color: TC.heroMuted),
-          ),
-        ],
+        if (withLine && line.isNotEmpty) ...[const SizedBox(height: 2), under],
       ],
     );
     return LayoutBuilder(
@@ -256,20 +259,25 @@ class TabHeader extends StatelessWidget {
         // On a narrow screen or with large text the buttons take a row of
         // their own.
         final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-        final wide = actions.length > 1 && line.isNotEmpty;
+        final wide = actions.length > 1 && line.isNotEmpty && !lineBelow;
         if (box.maxWidth >= (wide ? 340 : 240) && scale <= 1.3) {
-          return Row(
+          final row = Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: text,
+                  child: text(withLine: !lineBelow),
                 ),
               ),
               const SizedBox(width: 8),
               ...actions,
             ],
+          );
+          if (!lineBelow || line.isEmpty) return row;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [row, under],
           );
         }
         return Column(
@@ -277,7 +285,7 @@ class TabHeader extends StatelessWidget {
           children: [
             Row(children: [const Spacer(), ...actions]),
             const SizedBox(height: 8),
-            text,
+            text(),
           ],
         );
       },

@@ -117,6 +117,8 @@ flutter:
     - assets/jury/
     # The sample choir: faces made with AI, printed scores (assets/sample_choir/README.md).
     - assets/sample_choir/
+    # The voice coach guide (assets/voice_coach/README.md).
+    - assets/voice_coach/
     - assets/mascot/
     - assets/mascot/anim/
     - assets/mascot/clap/

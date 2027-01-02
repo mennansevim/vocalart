@@ -11,6 +11,8 @@ import '../ui/exercise_header.dart';
 import '../ui/kit.dart';
 import '../../domain/lang.dart';
 import '../ui/mascot_catalog.dart';
+import 'voice_coach_figure.dart';
+import 'voice_coach_guide_screen.dart';
 
 /// One phase of the guided breathing loop.
 class BreathPhase {
@@ -97,6 +99,17 @@ class _BreathScreenState extends State<BreathScreen>
   /// (dogfood 2026-12-07).
   bool _endedEarly = false;
 
+  /// Breathing out through the Vocalization voice coach. Chosen before the
+  /// start, and the same until the end.
+  bool _withCoach = false;
+  int _mostButtons = 3;
+
+  int get _closedButtons => closedButtonsAt(
+    _elapsedMs ~/ (_cycleSeconds * 1000),
+    (widget.totalSeconds / _cycleSeconds).ceil(),
+    _mostButtons,
+  );
+
   int get _totalMs => widget.totalSeconds * 1000;
   bool get _done => _endedEarly || _elapsedMs >= _totalMs;
 
@@ -108,7 +121,12 @@ class _BreathScreenState extends State<BreathScreen>
 
   void _start() {
     if (_started) return;
-    setState(() => _started = true);
+    final store = TrainerScope.read(context).store;
+    setState(() {
+      _started = true;
+      _withCoach = store.breathWithVoiceCoach;
+      _mostButtons = store.voiceCoachButtons;
+    });
     _timer = Timer.periodic(_tick, (_) => _advance());
     HapticFeedback.lightImpact();
   }
@@ -128,9 +146,24 @@ class _BreathScreenState extends State<BreathScreen>
     }
   }
 
+  /// What the device is, and how it is used. Coming back with "practise
+  /// with it" also picks it.
+  Future<void> _showCoachGuide() async {
+    final store = TrainerScope.read(context).store;
+    final use = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const VoiceCoachGuideScreen()),
+    );
+    if (use == true) store.setBreathWithVoiceCoach(true);
+  }
+
   void _advance() {
     if (!_started || _paused || _done) return;
+    final closed = _closedButtons;
     setState(() => _elapsedMs += _tick.inMilliseconds);
+    // The eyes may be off the screen: a firmer tap asks for the next button.
+    if (_withCoach && !_done && _closedButtons != closed) {
+      HapticFeedback.heavyImpact();
+    }
     final phase = _phaseAt(_elapsedMs).$1;
     if (phase != _lastPhase) {
       _lastPhase = phase;
@@ -208,12 +241,25 @@ class _BreathScreenState extends State<BreathScreen>
     final phaseMs = phase.seconds * 1000;
     final left = ((phaseMs - intoPhase) / 1000).ceil();
     final cycles = _elapsedMs ~/ (_cycleSeconds * 1000);
+    // Before the start the choice can still change.
+    final store = TrainerScope.of(context).store;
+    final coach = _started ? _withCoach : store.breathWithVoiceCoach;
+    final closed = _started ? _closedButtons : 0;
+    final verb = coach && phase.kind == BreathKind.exhale
+        ? tr('“U” ile ver', 'Out on “oo”')
+        : phase.verb;
     final screen = MediaQuery.sizeOf(context);
     // The guide is the screen: as large as the width allows, smaller on
     // short phones so the controls stay in view.
+    // The choice before the start and the device need room of their own.
+    final share = !_started
+        ? 0.26
+        : coach
+        ? 0.32
+        : 0.42;
     final orb = math
-        .min(screen.width - 56, screen.height * 0.42)
-        .clamp(200.0, 320.0);
+        .min(screen.width - 56, screen.height * share)
+        .clamp(share < 0.42 ? 168.0 : 200.0, 320.0);
     // The count is large already: it grows a little, not out of the ring.
     final digits = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2);
     return Scaffold(
@@ -294,6 +340,28 @@ class _BreathScreenState extends State<BreathScreen>
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
+                      // First on the page: on a short phone the rest may need a
+                      // scroll.
+                      if (!_started) ...[
+                        Segmented<bool>(
+                          key: const Key('breath_tool'),
+                          values: const [false, true],
+                          selected: coach,
+                          label: (on) => on
+                              ? tr('Ses Koçu ile', 'With voice coach')
+                              : tr('Aparatsız', 'No device'),
+                          joined: true,
+                          onChanged: store.setBreathWithVoiceCoach,
+                        ),
+                        TextLink(
+                          tr(
+                            'Ses Koçu nedir, nasıl kullanılır?',
+                            'What is the voice coach?',
+                          ),
+                          key: const Key('breath_tool_guide'),
+                          onTap: _showCoachGuide,
+                        ),
+                      ],
                       Semantics(
                         liveRegion: true,
                         label: _endedEarly
@@ -312,10 +380,7 @@ class _BreathScreenState extends State<BreathScreen>
                             ? tr('Hazır olunca başla', 'Start when ready')
                             : _paused
                             ? tr('Duraklatıldı', 'Paused')
-                            : tr(
-                                '${phase.verb}, $left saniye',
-                                '${phase.verb}, $left seconds',
-                              ),
+                            : tr('$verb, $left saniye', '$verb, $left seconds'),
                         excludeSemantics: true,
                         child: ParticleBreathFlow(
                           steps: _flowSteps,
@@ -376,7 +441,7 @@ class _BreathScreenState extends State<BreathScreen>
                                         ? tr('Hazır mısın?', 'Ready?')
                                         : _paused
                                         ? tr('Duraklatıldı', 'Paused')
-                                        : phase.verb,
+                                        : verb,
                                     style: _started
                                         ? TT.h3
                                         : TT.h3.copyWith(color: TC.muted),
@@ -387,24 +452,46 @@ class _BreathScreenState extends State<BreathScreen>
                           ),
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      if (coach && !_done) ...[
+                        const SizedBox(height: 16),
+                        _CoachLine(
+                          closed: closed,
+                          // Asked for while breathing in, done by the time
+                          // the sound begins.
+                          change:
+                              _started &&
+                              closed > 0 &&
+                              phase.kind != BreathKind.exhale &&
+                              closedButtonsAt(
+                                    cycles - 1,
+                                    (widget.totalSeconds / _cycleSeconds)
+                                        .ceil(),
+                                    _mostButtons,
+                                  ) !=
+                                  closed,
+                        ),
+                      ],
+                      SizedBox(height: coach ? 16 : 24),
                       _PhaseTrack(
                         current: _done || !_started ? null : index,
                         progress: _done || !_started ? 0 : intoPhase / phaseMs,
                       ),
-                      const SizedBox(height: 16),
-                      Text(
-                        tr(
-                          'Zorlanırsan ya da başın dönerse dur.',
-                          'Stop if it strains you or you feel dizzy.',
-                        ),
-                        key: const Key('breath_safety'),
-                        textAlign: TextAlign.center,
-                        style: TT.small,
-                      ),
                     ],
                   ),
                 ),
+              ),
+            ),
+            // Outside the scroll: always in view, however much is above it.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
+              child: Text(
+                tr(
+                  'Zorlanırsan ya da başın dönerse dur.',
+                  'Stop if it strains you or you feel dizzy.',
+                ),
+                key: const Key('breath_safety'),
+                textAlign: TextAlign.center,
+                style: TT.small,
               ),
             ),
             Padding(
@@ -484,6 +571,50 @@ class _BreathScreenState extends State<BreathScreen>
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The voice coach under the guide: its buttons as they should be now, and
+/// what to do with them.
+class _CoachLine extends StatelessWidget {
+  const _CoachLine({required this.closed, required this.change});
+  final int closed;
+
+  /// The learner has to press button [closed] now.
+  final bool change;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = change
+        ? tr('Şimdi $closed. düğmeyi kapat', 'Now close button $closed')
+        : switch (closed) {
+            0 => tr('Düğmelerin hepsi açık', 'All buttons open'),
+            voiceCoachButtonCount => tr(
+              '4 düğme kapalı, ses burnundan gider',
+              '4 buttons closed, the sound goes through your nose',
+            ),
+            _ => tr(
+              '$closed düğme kapalı',
+              closed == 1 ? '1 button closed' : '$closed buttons closed',
+            ),
+          };
+    return Column(
+      children: [
+        VoiceCoachStrip(closed: closed),
+        const SizedBox(height: 4),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            text,
+            key: const Key('breath_coach_line'),
+            textAlign: TextAlign.center,
+            style: TT.title.copyWith(
+              fontWeight: change ? FontWeight.w800 : FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
