@@ -1,5 +1,11 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-02 — 1.0.89 (89) TestFlight
+
+- KORO-SEKME-01 ve SINAV-RAPOR-01 birleştirildi. `quality_check.dart --all`: 411 dosya, 4205 geçti, 19 atlandı, kırık yok.
+- Temiz kopyadan, `HIDDEN_WORKS_SERVER=true` ile derlendi; imza ve izinler doğrulandı, jüri videoları kaynakla aynı. 03:07'de yüklendi.
+- Gerçek telefon, gerçek ses ve gerçek davet kodu denenmedi.
+
 ## 2027-01-02 — SINAV-RAPOR-01 jüri raporu sayfa sayfa
 
 - Kullanıcı isteği: "juri raporu tek sayfa aşağı doğru inen olmasın da, daha kolay erişebilir bir tasarım olsun"; çizim onaylandı. Eski sayfa test görüntüsünde 4113 pikseldi.
