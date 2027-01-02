@@ -13,6 +13,24 @@ Kullanıcı isteği: tasarım bütünlüğünü yeniden gözden geçir, yapay du
 - **Kontroller:** `dart tool/quality_check.dart` geçti: 411 test dosyasının 222'si koştu (2499 test geçti, 19 test dosyaların kendi koşuluyla atlandı), 189 dosya değişmediği için koşmadı. `--all` koşulmadı.
 - **Açık:** gerçek telefon, Android, VoiceOver, kullanıcı gözü. `breath_screen.dart` başka oturumda açık olduğu için dokunulmadı; adım bilgisi orada hâlâ iki yerde yazıyor.
 
+## 2027-01-02 — ACILIS-02 yaprak gölgeli açılış (telefon, kulak ve Android kontrolü açık)
+
+- Kullanıcı açılışın ElevenLabs ile güzelleştirilmesini istedi; üç zeminden yaprak gölgesini seçti, deneme videosunu görüp "Uygulamaya ekle" dedi.
+  ACILIS-01'deki dört ses nota gölgesi ve bulutlar kalktı; logo, Comfortaa yazı, süreler (4,8 / 1,9 sn), Kanon, dokununca geçme ve uygulamaya çapraz geçiş aynı.
+- Zemin: GPT Image 2.5 Sunburst resmi, Kling 3 Pro ile 5 sn'lik film (3.393 kredi). Yapay zekâ yalnız boş duvarı yaptı; logo aslından gelir, ışığı ve gölgesi
+  `shaders/launch_light.frag` içinde hesaplanır. Kaynak ve kararlar: `design-exports/acilis-elevenlabs-2027-01-02/` (git dışında).
+- Film `assets/launch/leaves.webp`: 540×960, 12 kare/sn, 60 kare, 441 KB hareketli WebP; gölgelendirici komşu iki kareyi karıştırır. Üretim: `ffmpeg` ile iki karede bir,
+  540×960 PNG, sonra `img2webp -loop 1 -kmax 1 -sharp_yuv -lossy -q 75 -m 6 -d 83`. `-kmax 1` gerekli: yoksa kareler arası kopyalama yaprak kenarında blok bırakıyor.
+- Video oynatıcı kullanılmadı: `video_player` iOS'ta ses oturumunun kategorisini değiştirebiliyor; açılış sesi sessiz anahtara uymayabilirdi.
+- İlk iki kare öbür görsellerle birlikte 0,7 sn sınırı içinde açılır, kalanı oynarken tek tek. Film yetişmezse son karede durur, sahne beklemez; hiç açılamazsa uygulama
+  eskisi gibi doğrudan gelir. Eski sahne yedek olarak tutulmadı: `launch_score.frag` ve `glyphs.webp` silindi.
+- Refactor: açılış ve karşılama mantığı `trainer_app.dart`'tan `lib/trainer/app/launch_greeting.dart`'a taşındı; davranış aynı.
+- Testler: `launch_scene_test.dart`'a üç test (duran film, sona kadar oynama ve her an kapanma, üç ekran boyunda duvarın dolması).
+- Simülatör (iPhone 17 Pro, debug): uzun ve kısa açılış kaydedildi, ikisi de sona kadar oynadı ve Bugün'e geçti. Uzun hâl için yalnız simülatör kaydındaki `welcomeDay` düne alındı.
+  Hareketi azalt ve iPad boyu yalnız testte; koyu tema denenmedi.
+- `quality_check.dart`: 411 dosyanın hepsi koştu; 4208 geçti, 19 atlandı, kırık yok. İlk koşu disk dolduğu için takılmıştı, yer açılınca yeniden koştu.
+- Açık: gerçek telefonda akıcılık ve ses, Android, App Store öncesi ElevenLabs görsel/video kullanım koşulları.
+
 ## 2027-01-02 — 1.0.89 (89) TestFlight
 
 - KORO-SEKME-01 ve SINAV-RAPOR-01 birleştirildi. `quality_check.dart --all`: 411 dosya, 4205 geçti, 19 atlandı, kırık yok.

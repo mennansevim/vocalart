@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -8,109 +7,155 @@ import 'package:flutter/services.dart';
 
 import 'kit.dart';
 
-/// Timing of one launch scene, in seconds. The voices come in from the bass
-/// up, close to the note entries of the piano greeting that plays with it.
+/// Timing of one launch scene, in seconds.
 class LaunchCut {
   const LaunchCut._({
-    required this.voices,
-    required this.before,
-    required this.after,
-    required this.speed,
     required this.settle,
-    required this.dawn,
-    required this.glow,
-    required this.dim,
     required this.zoom,
-    required this.warm,
     required this.opens,
     required this.ends,
   });
 
-  /// The day's first launch: the whole phrase.
+  /// The day's first launch, with the whole piano phrase.
   static const long = LaunchCut._(
-    voices: [.80, 1.28, 1.76, 2.77],
-    before: .20,
-    after: .62,
-    speed: 1,
     settle: 4.04,
-    dawn: (-.5, .8),
-    glow: 2.3,
-    dim: .92,
-    zoom: 1.10,
-    warm: (2.3, 4.1),
+    zoom: 1.05,
     opens: 4.2,
     ends: 4.8,
   );
 
-  /// Later launches: only the opening notes; two voices on the first
-  /// chord, two on the second.
+  /// Later launches: only the opening notes.
   static const short = LaunchCut._(
-    voices: [.06, .20, .70, .82],
-    before: .10,
-    after: .24,
-    speed: 2.5,
     settle: 1.45,
-    dawn: (-.22, .62),
-    glow: 1,
-    dim: .78,
-    zoom: 1.06,
-    warm: (.45, 1.35),
+    zoom: 1.03,
     opens: 1.4,
     ends: 1.9,
   );
 
-  final List<double> voices;
-  final double before, after, speed, settle, dim, zoom, opens, ends;
-
-  /// Daylight on the wall before any voice: the native launch screen is
-  /// pale, so the scene must not drop into the dark first.
-  final double glow;
-  final (double, double) dawn, warm;
+  /// When the sun and the camera come to rest, how close the camera starts,
+  /// and when the app begins to show and is through.
+  final double settle, zoom, opens, ends;
 }
 
-/// The scene's shader and baked images, decoded once at launch.
+/// The scene's shader, baked images and film. The first pictures are decoded
+/// at launch, the rest of the film one by one while it plays.
 class LaunchArt {
-  LaunchArt._(this.shader, this._images);
+  LaunchArt._(this.shader, this._images, this._film);
 
   final ui.FragmentShader shader;
   final List<ui.Image> _images;
 
-  static const _names = ['surface', 'normals', 'material', 'glyphs'];
+  /// The wall with the swaying leaf shadows. An animated picture, not a
+  /// video: a video player would change the app's audio session, and the
+  /// greeting would no longer follow the silent switch.
+  final ui.Codec _film;
+  static const _filmRate = 12;
+
+  /// The film's picture on screen and the one after it; the shader blends
+  /// from one to the other.
+  late ui.Image _now, _next;
+  int _index = 0;
+  double _wanted = 0;
+  bool _decoding = false, _broken = false, _disposed = false;
+
+  static const _names = ['surface', 'normals', 'material'];
 
   /// Null when the scene cannot be drawn here; the app then simply opens.
   static Future<LaunchArt?> load() async {
     try {
-      final program = ui.FragmentProgram.fromAsset('shaders/launch_score.frag');
+      final program = ui.FragmentProgram.fromAsset('shaders/launch_light.frag');
+      final film = _open('leaves');
       final images = await Future.wait([
-        for (final name in _names) _decode('assets/launch/$name.webp'),
+        for (final name in _names) _still(name),
       ]);
-      final shader = (await program).fragmentShader();
+      final art = LaunchArt._(
+        (await program).fragmentShader(),
+        images,
+        await film,
+      );
+      art._now = (await art._film.getNextFrame()).image;
+      art._next = (await art._film.getNextFrame()).image;
       for (final (i, image) in images.indexed) {
-        shader.setImageSampler(i, image, filterQuality: FilterQuality.low);
+        art.shader.setImageSampler(i, image, filterQuality: FilterQuality.low);
       }
-      return LaunchArt._(shader, images);
+      art._bindFilm();
+      return art;
     } catch (_) {
       return null;
     }
   }
 
-  static Future<ui.Image> _decode(String asset) async {
-    final buffer = await rootBundle.loadBuffer(asset);
-    final codec = await ui.instantiateImageCodecFromBuffer(buffer);
+  static Future<ui.Codec> _open(String name) async =>
+      ui.instantiateImageCodecFromBuffer(
+        await rootBundle.loadBuffer('assets/launch/$name.webp'),
+      );
+
+  static Future<ui.Image> _still(String name) async {
+    final codec = await _open(name);
     final image = (await codec.getNextFrame()).image;
     codec.dispose();
     return image;
   }
 
+  void _bindFilm() {
+    for (final (i, image) in [_now, _next].indexed) {
+      shader.setImageSampler(
+        _names.length + i,
+        image,
+        filterQuality: FilterQuality.low,
+      );
+    }
+  }
+
+  /// How far the film is from its picture on screen to the next, 0..1. A
+  /// film that decodes too slowly rests on its last picture.
+  double get blend => (_wanted - _index).clamp(0.0, 1.0);
+
+  /// Moves the film on to [seconds]. The scene never waits for it.
+  void playTo(double seconds) {
+    _wanted = seconds * _filmRate;
+    _decode();
+  }
+
+  Future<void> _decode() async {
+    if (_decoding || _broken || _disposed) return;
+    _decoding = true;
+    try {
+      while (!_disposed &&
+          _wanted >= _index + 1 &&
+          _index + 2 < _film.frameCount) {
+        final image = (await _film.getNextFrame()).image;
+        if (_disposed) {
+          image.dispose();
+          break;
+        }
+        final old = _now;
+        _now = _next;
+        _next = image;
+        _index++;
+        _bindFilm();
+        old.dispose();
+      }
+    } catch (_) {
+      _broken = true; // Rests on its last picture.
+    }
+    _decoding = false;
+    if (_disposed) _film.dispose();
+  }
+
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
     shader.dispose();
-    for (final image in _images) {
+    for (final image in [..._images, _now, _next]) {
       image.dispose();
     }
+    // A picture on its way closes the film when it lands.
+    if (!_decoding) _film.dispose();
   }
 }
 
-/// Covers the app at launch, then lets it through (ACILIS-01). Plain launch
+/// Covers the app at launch, then lets it through (ACILIS-02). Plain launch
 /// colour until [art] and [cut] are given. [onDone] fires once, when nothing
 /// is left to draw; a tap calls [onSkip] and fades at once.
 class LaunchScene extends StatefulWidget {
@@ -166,6 +211,7 @@ class _LaunchSceneState extends State<LaunchScene>
   void _tick(Duration elapsed) {
     final t = elapsed.inMicroseconds / 1e6;
     if (widget.still && t >= _stillFor) _fadeFrom ??= t;
+    if (!widget.still) widget.art!.playTo(t);
     _time.value = t;
     final from = _fadeFrom;
     if (from != null ? t >= from + _fade : t >= widget.cut!.ends) _finish();
@@ -247,27 +293,15 @@ class _ScenePainter extends CustomPainter {
     final now = time.value;
     final t = still ? cut.opens : now;
     final sun = _slow(_part(t, 0, cut.settle));
-    final day = _ease(_part(t, cut.warm.$1, cut.warm.$2));
     final plain = TC.canvas;
     final values = <double>[
       size.width, size.height, t, //
-      ...cut.voices,
-      for (final v in cut.voices)
-        _ease(_part(t, v - cut.before, v + cut.after)),
-      cut.speed,
       _mix(-2.85, -2.2, sun), _mix(.34, .94, sun), //
-      _mix(.1, -.05, sun),
-      _mix(
-        cut.dim,
-        1,
-        _ease(_part(t, math.min(.2, cut.settle * .05), cut.settle * .88)),
-      ),
-      cut.glow * _ease(_part(t, cut.dawn.$1, cut.dawn.$2)),
       _mix(cut.zoom, 1, sun),
+      art.blend,
       // Out of the native launch screen's colour, without a jump.
-      _ease(_part(now, 0, .3)),
+      _ease(_part(now, 0, .35)),
       still ? 0 : _ease(_part(t, cut.opens, cut.ends)),
-      _mix(1.03, 1, day), 1, _mix(.97, 1, day), //
       plain.r, plain.g, plain.b,
     ];
     for (final (i, value) in values.indexed) {

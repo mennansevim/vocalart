@@ -3,6 +3,9 @@
 **2027-01-02 — TASARIM-SADE-02 tasarım bütünlüğü (main'de):** Tek kart köşesi, tek seçili hâl, tek geri düğmesi, tek kenar boşluğu; süs gölge ve geçişler azaldı, tekrar eden
 yazılar silindi, koro listeleri tek kutuda toplandı. **Açık:** gerçek telefon, Android, VoiceOver, kullanıcı onayı.
 
+**2027-01-02 — ACILIS-02 yaprak gölgeli açılış (`acilis-yaprak` dalında, main'de değil):** Logo, yaprak gölgeleri sallanan mavi bir duvarda açılır; zemin ElevenLabs filmi,
+logo ve yazı aslı. Dört ses nota gölgesi kalktı; süreler ve Kanon aynı. **Açık:** gerçek telefonda akıcılık ve ses, Android, ElevenLabs kullanım koşulları.
+
 **2027-01-02 — 1.0.89 (89) TestFlight'a yüklendi:** Koro beşinci sekme ve sayfa sayfa jüri raporu. Telefonda 1.0.89 denemesi açık; App Store
 incelemesine gönderilmedi.
 
