@@ -108,16 +108,7 @@ class StudyDetailLink extends StatelessWidget {
   );
 }
 
-/// ENVATO-ADAPT-01: the light stage behind Today and Exercises, a soft
-/// primary tint that fades into the canvas under the header.
-LinearGradient softStageGradient() => LinearGradient(
-  begin: Alignment.topCenter,
-  end: Alignment.bottomCenter,
-  colors: [TC.primarySoft, TC.canvas],
-  stops: const [0, 0.42],
-);
-
-/// [softStageGradient] behind a scrolling page. The page is cut below the
+/// The flat canvas behind a scrolling page. The page is cut below the
 /// status bar, so nothing scrolls under the clock.
 class SoftStage extends StatelessWidget {
   const SoftStage({super.key, required this.child});
@@ -125,18 +116,18 @@ class SoftStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: TC.primarySoft.computeLuminance() > 0.5
+    value: TC.canvas.computeLuminance() > 0.5
         ? SystemUiOverlayStyle.dark
         : SystemUiOverlayStyle.light,
-    child: DecoratedBox(
-      decoration: BoxDecoration(gradient: softStageGradient()),
+    child: ColoredBox(
+      color: TC.canvas,
       child: SafeArea(bottom: false, child: child),
     ),
   );
 }
 
 /// The compact light header of the pages behind the tabs (ENVATO-ADAPT-01):
-/// ink title and subtitle on the soft stage, the way back before them.
+/// ink title and subtitle on the canvas, the way back before them.
 class SoftPageHeader extends StatelessWidget {
   const SoftPageHeader({
     super.key,

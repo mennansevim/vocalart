@@ -238,8 +238,8 @@ class _NextEventCardState extends State<NextEventCard> {
           ] else if (online) ...[
             const SizedBox(height: 6),
             Wrap(
-              spacing: 7,
-              runSpacing: 7,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final a in RsvpAnswer.values)
                   OptionChip(
@@ -526,13 +526,13 @@ class HomeTaskCard extends StatelessWidget {
   const HomeTaskCard({
     super.key,
     required this.title,
-    required this.body,
+    this.body,
     required this.button,
     this.picture,
     this.more,
   });
   final String title;
-  final String body;
+  final String? body;
   final Widget button;
 
   /// A quieter second way, under the button.
@@ -546,8 +546,10 @@ class HomeTaskCard extends StatelessWidget {
       children: [
         if (picture != null) ...[picture!, const SizedBox(height: 12)],
         Text(title, style: TT.display.copyWith(color: TC.onHero)),
-        const SizedBox(height: 4),
-        Text(body, style: TT.body.copyWith(color: TC.heroMuted)),
+        if (body case final body?) ...[
+          const SizedBox(height: 4),
+          Text(body, style: TT.body.copyWith(color: TC.heroMuted)),
+        ],
         const SizedBox(height: 16),
         button,
         ?more,

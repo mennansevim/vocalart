@@ -80,10 +80,7 @@ class _SkillRadarCardState extends State<SkillRadarCard> {
       padding: const EdgeInsets.fromLTRB(0, 14, 0, 4),
       decoration: BoxDecoration(
         color: TC.block,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(color: TC.primaryDeep, offset: const Offset(0, 3)),
-        ],
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -151,16 +148,8 @@ class _SkillRadarCardState extends State<SkillRadarCard> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 2, 8, 0),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                Expanded(
-                  child: Text(
-                    '${_page + 1} / $count',
-                    style: TT.small.copyWith(
-                      color: on.withValues(alpha: .8),
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
                 if (_page < count - 1)
                   TextButton(
                     key: const Key('radar_next'),
@@ -272,7 +261,7 @@ class _RingPage extends StatelessWidget {
                                 Expanded(
                                   child: Text(
                                     label,
-                                    style: TT.small.copyWith(fontSize: 12.5),
+                                    style: TT.small,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -280,7 +269,7 @@ class _RingPage extends StatelessWidget {
                                 Text(
                                   value,
                                   style: TT.small.copyWith(
-                                    fontSize: 12.5,
+                                    fontSize: 12,
                                     color: TC.ink,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -301,7 +290,7 @@ class _RingPage extends StatelessWidget {
                         Text(
                           _missing(s),
                           key: Key('radar_floor_${a.name}'),
-                          style: TT.small.copyWith(fontSize: 12.5, height: 1.3),
+                          style: TT.small.copyWith(fontSize: 12, height: 1.3),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -496,17 +485,11 @@ String _floorLabel(AxisSummary s) {
 String _missing(AxisSummary s) {
   if (s.axis == SkillAxis.ear && s.answers > 0) {
     final left = axisAnswerFloor - s.answers;
-    return tr(
-      '${s.answers}/$axisAnswerFloor cevap · $left cevap daha',
-      '${s.answers}/$axisAnswerFloor answers · $left more',
-    );
+    return tr('$left cevap daha', '$left more answers');
   }
   if (s.rounds > 0 && s.rounds < axisRoundFloor) {
     final left = axisRoundFloor - s.rounds;
-    return tr(
-      '${s.rounds}/$axisRoundFloor tur · $left tur daha',
-      '${s.rounds}/$axisRoundFloor rounds · $left more',
-    );
+    return tr('$left tur daha', '$left more rounds');
   }
   return _howTo(s.axis);
 }

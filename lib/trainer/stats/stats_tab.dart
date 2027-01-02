@@ -257,7 +257,6 @@ class _LevelCard extends StatelessWidget {
         : (xp - level.$1) / (next.$1 - level.$1);
     return HeroCard(
       key: const Key('level_card'),
-      orbs: HeroOrbs.none,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1402,7 +1401,7 @@ class TrainerStatsScreen extends StatelessWidget {
             CrumbBar(crumb: tr('Gelişim', 'Progress')),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 4, 24, 32),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
                 children: [
                   PageTitle(trainer.title),
                   const SizedBox(height: 26),

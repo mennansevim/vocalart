@@ -117,7 +117,9 @@ void main() {
     );
     await pumpCard(tester, axes);
     expect(find.byKey(const Key('radar_nodata_ear')), findsOneWidget);
-    expect(find.text('4/10 cevap · 6 cevap daha'), findsOneWidget);
+    // How far it is, in the ring; what is left, beside it.
+    expect(find.text('4/10'), findsOneWidget);
+    expect(find.text('6 cevap daha'), findsOneWidget);
     // Still no value for it: four answers are not a measurement.
     expect(find.text('%75'), findsNothing);
   });

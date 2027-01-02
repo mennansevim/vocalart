@@ -89,11 +89,10 @@ class _RangeBoardScreenState extends State<RangeBoardScreen> {
         key: key,
         label: Text(label),
         selected: on,
-        // On the dark selected colour the label is white.
         showCheckmark: false,
         labelStyle: TextStyle(
           fontWeight: FontWeight.w700,
-          color: on ? TC.onSun : TC.ink,
+          color: on ? TC.primary : TC.ink,
         ),
         onSelected: (_) => setState(onTap),
       ),
@@ -158,103 +157,122 @@ class _RangeBoardScreenState extends State<RangeBoardScreen> {
                 banner: choirPodiumBanner(store, choir.id),
               ),
             ),
-        for (final s in board)
-          ChoirRow(
-            key: Key('range_row_${s.member.userId}'),
-            color: s.member.userId == mine?.memberId ? TC.primarySoft : TC.card,
-            icon: Ic.userRound,
-            // Figma 89: serif rank on the left, the match score on the right.
-            leading: SizedBox(
-              width: 36,
-              child: podium && leaders.rowOf(s.member.userId)?.place != null
-                  ? Center(
-                      child: RangeRankMedal(
-                        key: Key('range_place_${s.member.userId}'),
-                        rank: s.rank,
-                        place: leaders.rowOf(s.member.userId)!.place,
-                      ),
-                    )
-                  : Text(
-                      '${s.rank}',
-                      textAlign: TextAlign.center,
-                      style: TT.display.copyWith(
-                        fontSize: 26,
-                        height: 1,
-                        color: s.rank == 1 ? TC.primary : TC.ink,
-                      ),
+        if (board.isNotEmpty)
+          RowGroup(
+            children: [
+              for (final s in board)
+                ChoirRow.grouped(
+                  key: Key('range_row_${s.member.userId}'),
+                  color: s.member.userId == mine?.memberId
+                      ? TC.primarySoft
+                      : TC.card,
+                  icon: Ic.userRound,
+                  // Figma 89: serif rank on the left, the match score on the right.
+                  leading: SizedBox(
+                    width: 36,
+                    child:
+                        podium && leaders.rowOf(s.member.userId)?.place != null
+                        ? Center(
+                            child: RangeRankMedal(
+                              key: Key('range_place_${s.member.userId}'),
+                              rank: s.rank,
+                              place: leaders.rowOf(s.member.userId)!.place,
+                            ),
+                          )
+                        : Text(
+                            '${s.rank}',
+                            textAlign: TextAlign.center,
+                            style: TT.display.copyWith(
+                              fontSize: 26,
+                              height: 1,
+                              color: s.rank == 1 ? TC.primary : TC.ink,
+                            ),
+                          ),
+                  ),
+                  title: s.member.displayName,
+                  // The right side carries the value the board is sorted by; the
+                  // line under the name keeps the rest.
+                  subtitle: [
+                    if (s.member.part != null) text.partName(s.member.part!),
+                    '${_note(s.result.lowMidi)}–${_note(s.result.highMidi)}',
+                    if (_sort != RangeSort.width)
+                      text.rangeSemitones(s.result.semitones),
+                    if (_sort != RangeSort.match)
+                      text.rangeScoreLabel(s.result.matchScore),
+                  ].join(' · '),
+                  trailing: Padding(
+                    padding: const EdgeInsets.only(left: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          switch (_sort) {
+                            RangeSort.match => '${s.result.matchScore}',
+                            RangeSort.width => '${s.result.semitones}',
+                            RangeSort.highest => _note(s.result.highMidi),
+                            RangeSort.lowest => _note(s.result.lowMidi),
+                          },
+                          key: Key('range_value_${s.member.userId}'),
+                          style: TT.display.copyWith(fontSize: 22, height: 1.1),
+                        ),
+                        Text(
+                          text.rangeSortName(_sort),
+                          style: TT.small.copyWith(
+                            fontSize: 12,
+                            color: TC.muted,
+                          ),
+                        ),
+                      ],
                     ),
-            ),
-            title: s.member.displayName,
-            // The right side carries the value the board is sorted by; the
-            // line under the name keeps the rest.
-            subtitle: [
-              if (s.member.part != null) text.partName(s.member.part!),
-              '${_note(s.result.lowMidi)}–${_note(s.result.highMidi)}',
-              if (_sort != RangeSort.width)
-                text.rangeSemitones(s.result.semitones),
-              if (_sort != RangeSort.match)
-                text.rangeScoreLabel(s.result.matchScore),
-            ].join(' · '),
-            trailing: Padding(
-              padding: const EdgeInsets.only(left: 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    switch (_sort) {
-                      RangeSort.match => '${s.result.matchScore}',
-                      RangeSort.width => '${s.result.semitones}',
-                      RangeSort.highest => _note(s.result.highMidi),
-                      RangeSort.lowest => _note(s.result.lowMidi),
-                    },
-                    key: Key('range_value_${s.member.userId}'),
-                    style: TT.display.copyWith(fontSize: 22, height: 1.1),
                   ),
-                  Text(
-                    text.rangeSortName(_sort),
-                    style: TT.small.copyWith(fontSize: 12, color: TC.muted),
-                  ),
-                ],
-              ),
-            ),
+                ),
+            ],
           ),
         if (board.isNotEmpty && leaders.medals.isNotEmpty) ...[
           Caption(text.rangeMedals),
-          for (final m in RangeMedal.values)
-            if (leaders.medals[m] case final holders?)
-              ChoirRow(
-                key: Key('range_medal_${m.name}'),
-                icon: rangeMedalIcon(m),
-                title: [
-                  rangeMedalName(m),
-                  _note(
-                    m == RangeMedal.highestNote
-                        ? leaders.rowOf(holders.first)!.entry.highMidi
-                        : leaders.rowOf(holders.first)!.entry.lowMidi,
+          RowGroup(
+            children: [
+              for (final m in RangeMedal.values)
+                if (leaders.medals[m] case final holders?)
+                  ChoirRow.grouped(
+                    key: Key('range_medal_${m.name}'),
+                    icon: rangeMedalIcon(m),
+                    title: [
+                      rangeMedalName(m),
+                      _note(
+                        m == RangeMedal.highestNote
+                            ? leaders.rowOf(holders.first)!.entry.highMidi
+                            : leaders.rowOf(holders.first)!.entry.lowMidi,
+                      ),
+                    ].join(' · '),
+                    subtitle: [
+                      for (final id in holders)
+                        store.members
+                            .firstWhere(
+                              (m) => m.choirId == choir.id && m.userId == id,
+                            )
+                            .displayName,
+                    ].join(', '),
                   ),
-                ].join(' · '),
-                subtitle: [
-                  for (final id in holders)
-                    store.members
-                        .firstWhere(
-                          (m) => m.choirId == choir.id && m.userId == id,
-                        )
-                        .displayName,
-                ].join(', '),
-              ),
+            ],
+          ),
         ],
         if (badges.isNotEmpty) ...[
           Caption(text.rangeBadges),
-          for (final part in badges.entries)
-            for (final badge in part.value.entries)
-              ChoirRow(
-                key: Key('range_badge_${part.key.name}_${badge.key.name}'),
-                icon: Ic.award,
-                title: text.rangeBadgeName(badge.key, part.key),
-                subtitle: [
-                  for (final m in badge.value) m.displayName,
-                ].join(', '),
-              ),
+          RowGroup(
+            children: [
+              for (final part in badges.entries)
+                for (final badge in part.value.entries)
+                  ChoirRow.grouped(
+                    key: Key('range_badge_${part.key.name}_${badge.key.name}'),
+                    icon: Ic.award,
+                    title: text.rangeBadgeName(badge.key, part.key),
+                    subtitle: [
+                      for (final m in badge.value) m.displayName,
+                    ].join(', '),
+                  ),
+            ],
+          ),
         ],
         if (mine != null)
           TextLink(

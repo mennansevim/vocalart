@@ -555,8 +555,8 @@ class WorkFields extends StatelessWidget {
         ),
         Caption(text.voicingTitle),
         Wrap(
-          spacing: 7,
-          runSpacing: 7,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             for (final v in {...workVoicings, voicing})
               OptionChip(

@@ -208,8 +208,8 @@ class _GroupSheetState extends State<_GroupSheet> {
                   if (widget.others.isNotEmpty) ...[
                     Caption(text.mergeWith),
                     Wrap(
-                      spacing: 7,
-                      runSpacing: 7,
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
                         for (final (i, o) in widget.others.indexed)
                           OptionChip(

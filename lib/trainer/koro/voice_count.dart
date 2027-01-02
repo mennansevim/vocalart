@@ -181,7 +181,6 @@ class _VoiceCountScreenState extends State<VoiceCountScreen> {
       tone: StageTone.distance,
       header: ExerciseHeader(
         title: tr('Kaç ses', 'How many voices'),
-        category: tr('Kulak eğitimi, çok seslilik', 'Ear training, parts'),
         progress: (_index + (_picked == null ? 0 : 1)) / widget.length,
         counter: '${_index + 1}/${widget.length}',
         trailing: _picked != null && _right && _streak.active

@@ -274,8 +274,8 @@ class _PracticeScreenState extends State<PracticeScreen>
         Text(text.partLabel, style: TT.label),
         const SizedBox(height: 8),
         Wrap(
-          spacing: 7,
-          runSpacing: 7,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             OptionChip(
               key: const Key('practice_full'),
@@ -590,8 +590,8 @@ class _HardSpot extends StatelessWidget {
               ),
             const SizedBox(height: 8),
             Wrap(
-              spacing: 7,
-              runSpacing: 7,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 for (var n = 2; n <= 4 && n <= last - first + 1; n++)
                   OptionChip(
@@ -710,7 +710,7 @@ class _Level extends StatelessWidget {
             style: TextStyle(
               color: TC.primary,
               fontWeight: FontWeight.w600,
-              fontSize: 13.5,
+              fontSize: 13,
             ),
           ),
         ],

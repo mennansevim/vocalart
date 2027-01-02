@@ -284,7 +284,7 @@ void main() {
     await tapKey(tester, 'minutes_10');
     await tapKey(tester, 'ob_continue');
 
-    expect(find.text('Planın kuruldu'), findsOneWidget);
+    expect(find.byKey(const Key('ob_ready_title')), findsOneWidget);
     expect(find.text('Koro provasına hazırlanmak'), findsOneWidget);
     expect(find.text('Aralık Eğitimi'), findsOneWidget);
     expect(
@@ -474,7 +474,6 @@ void main() {
   testWidgets('speech/stage gets no silent interval lesson', (tester) async {
     final store = await _onboard(tester, 'stage', minutes: 5);
     expect(find.text('Konuşma ve sahne hazırlığı'), findsOneWidget);
-    expect(find.byKey(const Key('ob_pending')), findsOneWidget);
     expect(find.text('Aralık Eğitimi'), findsNothing);
     await tester.ensureVisible(find.text('Ana sayfaya git'));
     await tester.tap(find.text('Ana sayfaya git'));
@@ -623,7 +622,7 @@ void main() {
     await store.load();
     await tester.pumpWidget(app(store));
     await settle(tester);
-    expect(find.text('Planın kuruldu'), findsOneWidget);
+    expect(find.byKey(const Key('ob_ready_title')), findsOneWidget);
     expect(find.text('Akor Tanıma'), findsOneWidget);
     await tester.ensureVisible(find.text('Ana sayfaya git'));
     await tester.tap(find.text('Ana sayfaya git'));

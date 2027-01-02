@@ -233,7 +233,7 @@ class _TwoTakesCardState extends State<TwoTakesCard> {
       padding: const EdgeInsets.only(bottom: 24),
       child: AppCard(
         key: const Key('two_takes_card'),
-        radius: 22,
+        radius: 18,
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

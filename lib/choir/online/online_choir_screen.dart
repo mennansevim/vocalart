@@ -623,7 +623,7 @@ class _InviteScreenState extends State<InviteScreen> {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(18),
                 ),
                 child: QrImageView(
                   key: const Key('invite_qr'),

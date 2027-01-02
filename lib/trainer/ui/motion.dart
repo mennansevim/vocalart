@@ -331,15 +331,18 @@ class _MascotSpeakerState extends State<MascotSpeaker>
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  widget.name,
-                  style: TT.small.copyWith(
-                    color: TC.ink,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.2,
+                // The bird beside it is the name; without it, say who talks.
+                if (!bird) ...[
+                  Text(
+                    widget.name,
+                    style: TT.small.copyWith(
+                      color: TC.ink,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.2,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 3),
+                  const SizedBox(height: 3),
+                ],
                 AnimatedSize(
                   duration: swap,
                   curve: ResoniaMotion.curve,
@@ -834,12 +837,6 @@ class NoteTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(size * 0.3),
-          boxShadow: [
-            BoxShadow(
-              color: Color.lerp(color, Colors.black, 0.25)!,
-              offset: const Offset(0, 4),
-            ),
-          ],
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

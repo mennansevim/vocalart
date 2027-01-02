@@ -68,13 +68,42 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
       for (final r in FestivalRegion.values)
         if (_all.any((f) => f.region == r)) r,
     ];
+    // Every entry checked the same day in the same way: said once, on top.
+    // Any difference, and each card says its own.
+    final sameCheck =
+        shown.isNotEmpty &&
+        shown.every(
+          (f) =>
+              f.check == shown.first.check &&
+              f.checkedOn == shown.first.checkedOn,
+        );
+    final reminders =
+        ChoirScope.maybeOf(context) != null &&
+        shown.any((f) => f.daysToApply(now) != null);
     return ChoirPage(
       title: text.festivals,
       crumb: text.tabLabel,
       children: [
         AppCard(
           color: TC.primarySoft,
-          child: Text(text.festivalsNote, style: TT.small),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(text.festivalsNote, style: TT.small),
+              if (sameCheck) ...[
+                const SizedBox(height: 6),
+                Text(
+                  text.checked(_date(shown.first.checkedOn), shown.first.check),
+                  key: const Key('festivals_checked'),
+                  style: TT.small,
+                ),
+              ],
+              if (reminders) ...[
+                const SizedBox(height: 6),
+                Text(text.reminderNeedsNotifications, style: TT.small),
+              ],
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -86,11 +115,10 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
                   key: Key('festival_region_${r?.name ?? 'all'}'),
                   label: Text(text.festivalRegion(r)),
                   selected: _region == r,
-                  // On the dark selected colour the label is white.
                   showCheckmark: false,
                   labelStyle: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: _region == r ? TC.onSun : TC.ink,
+                    color: _region == r ? TC.primary : TC.ink,
                   ),
                   onSelected: (_) => setState(() => _region = r),
                 ),
@@ -99,7 +127,7 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
         ),
         const SizedBox(height: 6),
         if (shown.isEmpty) Text(text.noFestivals, style: TT.small),
-        for (final f in shown) _card(f, now, text),
+        for (final f in shown) _card(f, now, text, ownCheck: !sameCheck),
       ],
     );
   }
@@ -110,10 +138,7 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
     return Row(
       children: [
         Expanded(
-          child: Text(
-            on ? text.reminderOn : text.reminderNeedsNotifications,
-            style: TT.small.copyWith(fontSize: 12),
-          ),
+          child: Text(on ? text.reminderOn : text.remindMe, style: TT.title),
         ),
         Switch(
           key: Key('festival_watch_${f.id}'),
@@ -127,7 +152,7 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
     );
   }
 
-  Widget _card(Festival f, DateTime now, CT text) {
+  Widget _card(Festival f, DateTime now, CT text, {required bool ownCheck}) {
     final days = f.daysToApply(now);
     final status = days != null
         ? text.applyDaysLeft(days)
@@ -172,11 +197,13 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
               const SizedBox(height: 6),
               Text(summary, style: TT.body),
             ],
-            const SizedBox(height: 6),
-            Text(
-              text.checked(_date(f.checkedOn), f.check),
-              style: TT.small.copyWith(color: TC.muted, fontSize: 12),
-            ),
+            if (ownCheck) ...[
+              const SizedBox(height: 6),
+              Text(
+                text.checked(_date(f.checkedOn), f.check),
+                style: TT.small.copyWith(color: TC.muted),
+              ),
+            ],
             if (f.isStale(now))
               Text(
                 text.festivalStale,

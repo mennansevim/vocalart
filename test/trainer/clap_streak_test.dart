@@ -215,6 +215,10 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     expect(_status(tester), 'Ritmi yakaladın');
     expect(find.textContaining(' fazla'), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('clap_details')));
+    await tester.tap(find.byKey(const Key('clap_details')));
+    await tester.pump();
+    expect(find.byKey(const Key('clap_result_summary')), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(const Key('clap_result_summary')),

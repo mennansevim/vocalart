@@ -180,7 +180,7 @@ class OpeningSection extends StatelessWidget {
       color: TC.card,
       border: outline ?? TC.line,
       borderWidth: outline == null ? 1 : 2,
-      radius: 24,
+      radius: 18,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

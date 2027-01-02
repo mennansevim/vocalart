@@ -205,7 +205,7 @@ class _FaceCropScreenState extends State<FaceCropScreen> {
               backLabel: MaterialLocalizations.of(context).backButtonTooltip,
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
               child: Semantics(
                 header: true,
                 child: Text(text.placeFace, style: TT.h1),
@@ -276,7 +276,7 @@ class _FaceCropScreenState extends State<FaceCropScreen> {
               ],
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
               child: BigButton(
                 key: const Key('face_use'),
                 label: text.usePhoto,

@@ -743,8 +743,8 @@ class _MadeUpChoirState extends State<_MadeUpChoir>
           if (_open) ...[
             const SizedBox(height: 12),
             Wrap(
-              spacing: 7,
-              runSpacing: 7,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final p in widget.parts)
                   OptionChip(

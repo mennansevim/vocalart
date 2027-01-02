@@ -1,6 +1,5 @@
 import '../exam/exam_plan_view.dart';
 import '../domain/daily_goals.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../application/practice_preferences.dart';
@@ -198,14 +197,8 @@ class ProfileButton extends StatelessWidget {
                 width: 40,
                 height: 40,
                 alignment: Alignment.center,
-                // The hero's blue on a gold ring: the initial reads white on
-                // it (the old near-white fill hid a white letter).
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [TC.heroTo, TC.heroFrom],
-                  ),
+                  color: TC.heroTo,
                   shape: BoxShape.circle,
                   border: Border.all(color: TC.sun, width: 1.5),
                 ),
@@ -220,19 +213,6 @@ class ProfileButton extends StatelessWidget {
                         ),
                       )
                     : Icon(Ic.userRound, color: TC.ink, size: 20),
-              ),
-              Positioned(
-                right: 0,
-                bottom: 1,
-                child: Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: TC.teal,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: TC.canvas, width: 2),
-                  ),
-                ),
               ),
             ],
           ),
@@ -266,7 +246,7 @@ class _SettingsList extends StatelessWidget {
           CrumbBar(onBack: () => Navigator.of(context).pop()),
           tabHeader(tr('Profil', 'Profile'), ''),
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -352,7 +332,6 @@ class _SettingsList extends StatelessWidget {
                     key: const Key('settings_placement'),
                     icon: Ic.crosshair,
                     title: tr('Seviyemi bul', 'Find my level'),
-                    subtitle: tr('Kısa bir yerleştirme', 'A short placement'),
                     onTap: () => beginPlacement(
                       store,
                       Navigator.of(context),
@@ -1126,7 +1105,7 @@ class _Item extends StatelessWidget {
                   if (stacked && value != null)
                     Text(
                       value!,
-                      style: TextStyle(color: TC.body, fontSize: 13.5),
+                      style: TextStyle(color: TC.body, fontSize: 13),
                     ),
                 ],
               ),
@@ -1142,7 +1121,7 @@ class _Item extends StatelessWidget {
                 child: Text(
                   value!,
                   textAlign: TextAlign.end,
-                  style: TextStyle(color: TC.body, fontSize: 13.5),
+                  style: TextStyle(color: TC.body, fontSize: 13),
                 ),
               ),
             ],
@@ -1205,11 +1184,7 @@ class _Toggle extends StatelessWidget {
                 ],
               ),
             ),
-            CupertinoSwitch(
-              value: value,
-              activeTrackColor: TC.primary,
-              onChanged: onChanged,
-            ),
+            Switch(value: value, onChanged: onChanged),
           ],
         ),
       ),
@@ -1299,7 +1274,7 @@ class _SubPage extends StatelessWidget {
             ),
             tabHeader(title, ''),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: rows(context, store),

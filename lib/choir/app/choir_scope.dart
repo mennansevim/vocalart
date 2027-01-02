@@ -232,13 +232,13 @@ class ChoirPage extends StatelessWidget {
             Expanded(
               child: ListView(
                 padding: EdgeInsets.fromLTRB(
-                  24,
+                  20,
                   pinned != null
                       ? 16
                       : asTab
                       ? 10
                       : 4,
-                  24,
+                  20,
                   20,
                 ),
                 children: [
@@ -285,7 +285,7 @@ class ChoirPage extends StatelessWidget {
             ),
             if (bottom != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                 child: bottom,
               ),
           ],
@@ -316,7 +316,7 @@ class DueShape extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: fill,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -523,7 +523,23 @@ class ChoirRow extends StatelessWidget {
     this.onTap,
     this._color,
     this.tint,
-  });
+  }) : grouped = false;
+
+  /// The same row inside a [RowGroup]: no card of its own, so a list of
+  /// people or results stays one short block.
+  const ChoirRow.grouped({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.leading,
+    this.onTap,
+    this._color,
+  }) : tint = null,
+       grouped = true;
+
+  final bool grouped;
 
   /// Stands in for the icon tile (the serif rank on the range board).
   final Widget? leading;
@@ -542,13 +558,36 @@ class ChoirRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final plain = color == TC.card;
     final ink = TC.contrastOn(tint ?? color);
+    final tile = Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: TC.primarySoft,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(icon, color: TC.primary, size: 18),
+    );
+    if (grouped) {
+      return ColoredBox(
+        color: color,
+        child: GroupRow(
+          title: title,
+          titleMaxLines: null,
+          subtitle: subtitle,
+          subtitleMaxLines: null,
+          leading: leading ?? tile,
+          trailing: trailing,
+          onTap: onTap,
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
       child: AppCard(
         padding: EdgeInsets.all(plain ? 16 : 20),
         onTap: onTap,
         color: tint ?? color,
-        radius: plain ? 18 : 20,
+        radius: 18,
         child: Row(
           children: [
             if (leading != null)
@@ -556,15 +595,7 @@ class ChoirRow extends StatelessWidget {
             else if (tint != null)
               const SizedBox.shrink()
             else if (plain)
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: TC.primarySoft,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: TC.primary, size: 18),
-              )
+              tile
             else
               Icon(icon, color: ink, size: 29),
             SizedBox(
@@ -650,8 +681,8 @@ class PartChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = CT.of(context);
     return Wrap(
-      spacing: 7,
-      runSpacing: 7,
+      spacing: 8,
+      runSpacing: 8,
       children: [
         for (final p in parts)
           OptionChip(

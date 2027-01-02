@@ -68,7 +68,7 @@ class JuryPartList extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
       color: TC.card,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(18),
     ),
     child: Column(
       children: [
@@ -462,7 +462,7 @@ class _JuryPartPageState extends State<JuryPartPage> {
         child: Text(
           titles[i],
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
         ),
       ),
     );

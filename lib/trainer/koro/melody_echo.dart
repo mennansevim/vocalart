@@ -813,14 +813,14 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
             Expanded(
               child: FitOrScroll(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                   child: AnimatedBuilder(
                     animation: _tick,
                     builder: (context, _) => Column(
                       children: [
                         AppCard(
                           key: const Key('echo_stage'),
-                          radius: 24,
+                          radius: 18,
                           padding: const EdgeInsets.fromLTRB(14, 16, 14, 18),
                           child: Column(
                             children: [
@@ -903,7 +903,7 @@ class _MelodyEchoScreenState extends State<MelodyEchoScreen>
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
               // Large text can make the actions taller than the room left
               // under the stage: they scroll instead of overflowing.
               child: ConstrainedBox(

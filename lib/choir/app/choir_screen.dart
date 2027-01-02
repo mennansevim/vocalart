@@ -101,7 +101,6 @@ class ChoirScreen extends StatelessWidget {
         if (queue.isNotEmpty)
           HomeTaskCard(
             title: text.queueCount(queue.length),
-            body: text.listeningQueue,
             button: BigButton(
               key: const Key('choir_queue'),
               label: text.startListening,

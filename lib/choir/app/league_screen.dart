@@ -104,7 +104,11 @@ class _LeagueScreenState extends State<LeagueScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(text.leagueGoal(goal), style: TT.heroLabel),
+                // The conductor's own goal row is right above.
+                Text(
+                  conductor ? text.leagueThisWeek : text.leagueGoal(goal),
+                  style: TT.heroLabel,
+                ),
                 const SizedBox(height: 12),
                 Text(
                   '$done / $goal',
@@ -144,24 +148,35 @@ class _LeagueScreenState extends State<LeagueScreen> {
           ],
           Caption(text.partLeague),
           if (parts.isEmpty) Text(text.noReports, style: TT.small),
-          for (final p in parts)
-            ChoirRow(
-              key: Key('league_part_${p.part.name}'),
-              icon: p.rank == 1 ? Ic.trophy : Ic.users,
-              title: '${p.rank}. ${text.partName(p.part)}',
-              subtitle: text.partLine(p.averageDays, p.reporters),
+          if (parts.isNotEmpty)
+            RowGroup(
+              children: [
+                for (final p in parts)
+                  ChoirRow.grouped(
+                    key: Key('league_part_${p.part.name}'),
+                    icon: p.rank == 1 ? Ic.trophy : Ic.users,
+                    title: '${p.rank}. ${text.partName(p.part)}',
+                    subtitle: text.partLine(p.averageDays, p.reporters),
+                  ),
+              ],
             ),
           if (best.isNotEmpty) ...[
             Caption(text.weekBestTitle),
             Text(text.weekBestRule, style: TT.small),
             const SizedBox(height: 8),
-            for (final e in best.entries)
-              ChoirRow(
-                key: Key('league_best_${e.key.name}'),
-                icon: Ic.award,
-                title: text.weekBestOf(e.key),
-                subtitle: [for (final m in e.value) m.displayName].join(', '),
-              ),
+            RowGroup(
+              children: [
+                for (final e in best.entries)
+                  ChoirRow.grouped(
+                    key: Key('league_best_${e.key.name}'),
+                    icon: Ic.award,
+                    title: text.weekBestOf(e.key),
+                    subtitle: [
+                      for (final m in e.value) m.displayName,
+                    ].join(', '),
+                  ),
+              ],
+            ),
           ],
           if (store.inLeague(choir.id))
             TextLink(

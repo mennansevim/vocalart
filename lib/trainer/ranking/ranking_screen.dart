@@ -168,7 +168,7 @@ class _RankingScreenState extends State<RankingScreen> {
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                 children: [
                   PageTitle(
                     tr('Sıralama ve arkadaşlar', 'Rankings and friends'),

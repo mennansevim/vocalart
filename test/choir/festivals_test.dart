@@ -117,7 +117,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('resmî sayfada doğrulanmadı'), findsWidgets);
+    // Every bundled entry was checked the same way on the same day: once.
+    expect(find.textContaining('resmî sayfada doğrulanmadı'), findsOneWidget);
     // The soonest open call (Hội An, 30 Nov) is first.
     expect(find.text('Başvuruya 16 gün'), findsOneWidget);
     await tester.tap(find.byKey(const Key('festival_region_turkey')));

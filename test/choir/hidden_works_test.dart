@@ -363,7 +363,7 @@ void main() {
       await score('s2');
     });
     await tester.pumpWidget(app(sef, LibraryScreen(choirId: lab.choirId)));
-    await tap(tester, 'library_score');
+    await tap(tester, 'library_type_score');
     expect(find.text('Yalnız şef'), findsOneWidget);
   });
 

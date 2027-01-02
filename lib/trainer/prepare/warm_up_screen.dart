@@ -403,7 +403,7 @@ class _Overview extends StatelessWidget {
       below: [
         const SizedBox(height: 12),
         AppCard(
-          radius: 24,
+          radius: 18,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Column(
             children: [

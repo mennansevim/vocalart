@@ -591,7 +591,7 @@ class _Frame extends StatelessWidget {
         ),
       ),
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
         child: BigButton(
           key: const Key('ob_continue'),
           label: skippable
@@ -832,7 +832,7 @@ class _WelcomeState extends State<_Welcome> {
     final signedIn = online?.signedIn ?? false;
     return FitOrScroll(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1746,7 +1746,6 @@ class _ReadyState extends State<_Ready> {
           ),
         ),
     ];
-    final pending = goal?.pendingContent;
     // Large text: each name above its value, so no word breaks in two.
     final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.4;
     return Stack(
@@ -1782,21 +1781,12 @@ class _ReadyState extends State<_Ready> {
                             index: 1,
                             child: Text(
                               name.isEmpty
-                                  ? tr('Hazır', 'Ready')
+                                  ? tr('Planın hazır', 'Your plan is ready')
                                   : tr(
-                                      'Hazırsın, $name!',
-                                      'You\'re all set, $name!',
+                                      'Planın hazır, $name',
+                                      'Your plan is ready, $name',
                                     ),
-                              key: const Key('ob_ready_caps'),
-                              textAlign: TextAlign.center,
-                              style: TT.label,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Entrance(
-                            index: 2,
-                            child: Text(
-                              tr('Planın kuruldu', 'Your plan is ready'),
+                              key: const Key('ob_ready_title'),
                               textAlign: TextAlign.center,
                               style: TT.serifTitle,
                             ),
@@ -1841,10 +1831,6 @@ class _ReadyState extends State<_Ready> {
                     ],
                   ),
                 ),
-                if (pending != null) ...[
-                  const SizedBox(height: 10),
-                  Text(pending, key: const Key('ob_pending'), style: TT.small),
-                ],
                 const SizedBox(height: 10),
                 Text(
                   tr(

@@ -133,7 +133,6 @@ class _MicCheckScreenState extends State<MicCheckScreen>
       tone: StageTone.voice,
       header: ExerciseHeader(
         title: tr('Mikrofon testi', 'Microphone check'),
-        category: tr('Hazırla · Ses', 'Prepare · Voice'),
         onBack: _done,
       ),
       body: _page(),

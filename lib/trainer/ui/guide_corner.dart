@@ -197,7 +197,6 @@ class _Bubble extends StatelessWidget {
             bottomRight: Radius.circular(4),
           ),
           border: Border.all(color: TC.line),
-          boxShadow: [BoxShadow(color: TC.cardShadow, offset: Offset(0, 3))],
         ),
         child: Text(message, style: TT.body.copyWith(color: TC.ink)),
       ),

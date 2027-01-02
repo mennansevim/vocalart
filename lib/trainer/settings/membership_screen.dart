@@ -244,7 +244,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
             CrumbBar(crumb: tr('Profil', 'Profile')),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 children: [
                   PageTitle(tr('Üyelik', 'Membership')),
                   const SizedBox(height: 16),
@@ -263,7 +263,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
                   const SizedBox(height: 12),
                   AppCard(
                     key: Key('membership_${_plan.name}'),
-                    radius: 24,
+                    radius: 18,
                     padding: const EdgeInsets.all(20),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -437,7 +437,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
                                         'turnaround will be set in the pilot.',
                                   ),
                             textAlign: TextAlign.center,
-                            style: TT.small.copyWith(fontSize: 12.5),
+                            style: TT.small,
                           ),
                         ],
                         if (selling) ..._footer(catalog),
@@ -560,7 +560,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
             ),
             key: const Key('membership_sign_in_note'),
             textAlign: TextAlign.center,
-            style: TT.small.copyWith(fontSize: 12.5),
+            style: TT.small,
           ),
         ),
       const SizedBox(height: 10),
@@ -578,7 +578,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
         ),
         key: const Key('membership_auto_renew'),
         textAlign: TextAlign.center,
-        style: TT.small.copyWith(fontSize: 12.5),
+        style: TT.small,
       ),
     ];
   }

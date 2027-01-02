@@ -1,5 +1,8 @@
 # Resonia — Current Roadmap
 
+**2027-01-02 — TASARIM-SADE-02 tasarım bütünlüğü (main'de):** Tek kart köşesi, tek seçili hâl, tek geri düğmesi, tek kenar boşluğu; süs gölge ve geçişler azaldı, tekrar eden
+yazılar silindi, koro listeleri tek kutuda toplandı. **Açık:** gerçek telefon, Android, VoiceOver, kullanıcı onayı.
+
 **2027-01-02 — SINAV-RAPOR-01 jüri raporu sayfa sayfa (main'de):** Tek uzun sayfa yerine bir özet ve beş bölüm sayfası (Tek ses, Ezgi,
 Ritim, Ses genişliği, Eser); üstteki şeritten hepsine tek dokunuş. Sorular birer birer açılır. 390×844'te hiçbir sayfa kaymaz; küçük telefon ve büyük yazıda kayabilir. Ölçüm ve cümle kuralları aynı.
 **Açık:** gerçek telefon ve gerçek sesle deneme, eğitimci, Android.

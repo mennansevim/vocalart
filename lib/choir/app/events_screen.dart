@@ -313,8 +313,8 @@ class _EventScreenState extends State<EventScreen> {
         else ...[
           Caption(text.areYouComing),
           Wrap(
-            spacing: 7,
-            runSpacing: 7,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (final a in RsvpAnswer.values)
                 OptionChip(
@@ -409,30 +409,36 @@ class _Answers extends StatelessWidget {
           style: TT.body.copyWith(color: TC.ink),
         ),
         const SizedBox(height: 10),
-        for (final a in RsvpAnswer.values)
-          for (final m in of(a))
-            ChoirRow(
-              icon: Ic.userRound,
-              title: m.displayName,
-              subtitle: [
-                if (m.part != null) text.partName(m.part!),
-                if (byMember[m.userId]!.note.isNotEmpty)
-                  byMember[m.userId]!.note,
-              ].join(' · '),
-              trailing: TiltTag(
-                text.rsvp(a),
-                color: a == RsvpAnswer.coming ? TC.sun : TC.primarySoft,
-              ),
-            ),
-        for (final m in none)
-          ChoirRow(
-            icon: Ic.userRound,
-            title: m.displayName,
-            subtitle: [
-              if (m.part != null) text.partName(m.part!),
-              text.noAnswer,
-            ].join(' · '),
+        if (singers.isNotEmpty)
+          RowGroup(
+            children: [
+              for (final a in RsvpAnswer.values)
+                for (final m in of(a))
+                  ChoirRow.grouped(
+                    icon: Ic.userRound,
+                    title: m.displayName,
+                    subtitle: [
+                      if (m.part != null) text.partName(m.part!),
+                      if (byMember[m.userId]!.note.isNotEmpty)
+                        byMember[m.userId]!.note,
+                    ].join(' · '),
+                    trailing: TiltTag(
+                      text.rsvp(a),
+                      color: a == RsvpAnswer.coming ? TC.sun : TC.primarySoft,
+                    ),
+                  ),
+              for (final m in none)
+                ChoirRow.grouped(
+                  icon: Ic.userRound,
+                  title: m.displayName,
+                  subtitle: [
+                    if (m.part != null) text.partName(m.part!),
+                    text.noAnswer,
+                  ].join(' · '),
+                ),
+            ],
           ),
+        if (!store.isOnline(choir.id)) const SizedBox(height: 10),
         if (!store.isOnline(choir.id)) Text(text.deviceOnly, style: TT.small),
       ],
     );
@@ -807,10 +813,10 @@ class _WeekdayRow extends StatelessWidget {
         child: SizedBox(
           width: width,
           child: Material(
-            color: on ? TC.primaryFill : TC.card,
+            color: on ? TC.primarySoft : TC.card,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: on ? TC.primaryFill : TC.line),
+              side: BorderSide(color: on ? TC.primary : TC.line),
             ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -825,7 +831,7 @@ class _WeekdayRow extends StatelessWidget {
                   child: Text(
                     text.weekdayShort(d),
                     style: TextStyle(
-                      color: on ? TC.contrastOn(TC.primaryFill) : TC.body,
+                      color: on ? TC.primary : TC.body,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),

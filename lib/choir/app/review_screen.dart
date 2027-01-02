@@ -494,7 +494,7 @@ class _ReviewScreenState extends State<ReviewScreen> with ChoirRefreshHold {
               padding: const EdgeInsets.fromLTRB(20, 12, 8, 12),
               decoration: BoxDecoration(
                 color: TC.primarySoft,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Row(
                 children: [

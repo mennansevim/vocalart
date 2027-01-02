@@ -196,16 +196,20 @@ class CT {
       _('Şef / Kayıt değerlendirme', 'Conductor / Review');
   String get submissions => _('Gönderimler', 'Submissions');
   String get workInfo => _('Ödev bilgileri', 'Details');
-  String get submissionSummary => _('Gönderim özeti', 'Submission summary');
   String get takes => _('Kayıtlar', 'Takes');
   String get openForFeedback =>
       _('Geri bildirim için bir kayıt aç.', 'Open a take to give feedback.');
   String get openQueue => _('Dinleme sırasını aç', 'Open the listening queue');
-  String partShort(PartProgress p) => _(
-    '${p.toReview} bekliyor · ${p.accepted} kabul · ${p.notSent} gönderilmedi',
-    '${p.toReview} waiting · ${p.accepted} accepted · ${p.notSent} not sent',
-  );
-  String get workingOnPiece => _('Eser üzerinde çalış', 'Work on this piece');
+
+  /// Only the counts that are there: "0 kabul" says nothing.
+  String partShort(PartProgress p) => [
+    if (p.toReview > 0) _('${p.toReview} bekliyor', '${p.toReview} waiting'),
+    if (p.accepted > 0) _('${p.accepted} kabul', '${p.accepted} accepted'),
+    if (p.notSent > 0) _('${p.notSent} gönderilmedi', '${p.notSent} not sent'),
+    if (p.toReview + p.accepted + p.notSent == 0)
+      _('Bekleyen kayıt yok', 'No recording waiting'),
+  ].join(' · ');
+  String get partNoOne => _('Henüz kayıt gönderen yok', 'No one has sent yet');
   String get feedbackTagLabel => _('Geri bildirim', 'Feedback');
   String get conductorReplied =>
       _('Şefin geri bildirdi', 'Your conductor replied');
@@ -243,7 +247,6 @@ class CT {
       _('Takılıysa devam et.', 'Continue if they are plugged in.');
   String get measureFrom => _('Ölçü', 'Bar');
   String get measureTo => _('Ölçüye', 'To bar');
-  String get recordingNow => _('Kayıt alınıyor', 'Recording');
   String get singAlong => _(
     'Kendi partini dinle, koronla söyle.',
     'Listen to your part and sing along.',
@@ -1455,6 +1458,7 @@ class CT {
     'Çalışma günlerini sayar: o gün en az bir egzersiz cevapladın mı. Ses kalitesi ya da yetenek ölçmez. Şef her raporu görür; korist diğerlerini kendi haftasını paylaşınca görür.',
     'It counts practice days: did you answer at least one exercise that day. Not voice quality or skill. The conductor sees every report; a singer sees the others after sharing their own week.',
   );
+  String get leagueThisWeek => _('Bu hafta', 'This week');
   String get partLeague => _('Partiler arası lig', 'Part league');
   String partLine(double avg, int n) => _(
     'Ortalama ${avg.toStringAsFixed(1)} gün · $n kişi',
@@ -1588,7 +1592,8 @@ class CT {
   );
 
   String get reminderNeedsNotifications => _(
-    'Bildirimler Ayarlar\'da açıksa gelir.',
-    'Arrives if notifications are on in Settings.',
+    'Hatırlatmalar, bildirimler Ayarlar\'da açıksa gelir.',
+    'Reminders arrive if notifications are on in Settings.',
   );
+  String get remindMe => _('Son başvuruyu hatırlat', 'Remind me to apply');
 }

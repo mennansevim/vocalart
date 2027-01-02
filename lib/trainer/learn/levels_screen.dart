@@ -737,7 +737,7 @@ class _ReviewCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: stepTone(step).of(dark: TC.isDark).soft,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: ExerciseCard(
         key: const Key('pkg_hero'),
@@ -769,7 +769,7 @@ class _FinishedCard extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 16, 14, 14),
     decoration: BoxDecoration(
       color: TC.streak,
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(18),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -833,7 +833,7 @@ class LevelPage extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: TC.card,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(color: TC.line),
           ),
           child: LevelExercises(
@@ -868,7 +868,7 @@ class PackageStartCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 14, 14),
       decoration: BoxDecoration(
         color: TC.primarySoft,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

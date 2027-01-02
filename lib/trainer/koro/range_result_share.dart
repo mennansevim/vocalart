@@ -228,7 +228,7 @@ class _RangeResultShareSheetState extends State<RangeResultShareSheet> {
               padding: const EdgeInsets.fromLTRB(14, 18, 14, 14),
               decoration: BoxDecoration(
                 color: TC.hero,
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Column(
                 children: [

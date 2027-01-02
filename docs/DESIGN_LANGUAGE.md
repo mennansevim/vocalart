@@ -30,6 +30,10 @@ Bu belgede **hedef** diye işaretli maddeler kodda henüz yoktur.
 > orb (ses modu). Mor palet, arama çubuğu ve AI sohbeti alınmadı. Köşe ışığı
 > (`SoftHaze`) metin arkasında kontrast denetimini bozabilir; Egzersizler'de
 > yok. Onay gelene kadar `DESIGN.md`'ye normatif olarak işlenmedi.
+> **2027-01-02 (TASARIM-SADE-02):** `HeroCard` düz zemin; 120° geçişi,
+> çizgisi, gölgesi ve `HeroOrbs` kalktı. Basılabilir kartın sert gölgesi
+> (2026-11-16) ile ana düğmenin hafif geçişi (DESIGN-30) aynen duruyor.
+
 > **2026-12-30 (TASARIM-SADE-01):** `SoftHaze`, cam orb ve yay gösterge
 > koddan kaldırıldı; `lib/trainer/ui/glass.dart` artık yok.
 
@@ -299,9 +303,8 @@ Manrope'u tutar. Geniş bir yeniden adlandırma yerine açıklamaları düzeltil
 ## 3. Kartlar
 
 - **Durum kartı (`AppCard`):** bir şeyi gösterir (ders, rozet, ayar satırı).
-  Beyaz, 22 köşe, ince `TC.line` çizgi, gölgesiz. `ledge` parametresi
-  (yalnız renkli kartta gölge çizer) hiçbir ekranda kullanılmıyor ve
-  aşağıdaki karar gereği kullanılmamalı.
+  Beyaz, 18 köşe, ince `TC.line` çizgi, gölgesiz. Kullanılmayan `ledge`
+  parametresi TASARIM-SADE-02'de kaldırıldı.
 - **Deste kartı (`DeckCard`, DESIGN-17):** basılınca bir şey açar ya da
   çalar. Beyaz (ya da kategori tonu), altında 5 dp sert kum gölgesi
   (`TC.cardShadow`, bulanıklık yok). Basılıyken kart gölgesinin üstüne iner;

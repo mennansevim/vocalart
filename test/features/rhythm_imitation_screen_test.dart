@@ -69,7 +69,7 @@ void main() {
       find.byKey(const Key('rhythm_draft_label')),
       100,
     );
-    expect(find.textContaining('eğitimci onayı bekliyor'), findsOneWidget);
+    expect(find.text('Taslak'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.byKey(const Key('rhythm_listen')),
       100,

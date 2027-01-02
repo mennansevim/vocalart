@@ -841,7 +841,6 @@ class _RangeTestScreenState extends State<RangeTestScreen>
       tone: StageTone.voice,
       header: ExerciseHeader(
         title: tr('Ses aralığı', 'Vocal range'),
-        category: tr('Ölçüm · Ses', 'Measure · Voice'),
         progress: _progress,
         chips: [
           if (ladder != null)
@@ -1234,7 +1233,7 @@ class _ResultStoriesState extends State<_ResultStories> {
       padding: const EdgeInsets.fromLTRB(0, 12, 0, 10),
       decoration: BoxDecoration(
         color: StageTheme.of(context).deep,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: LayoutBuilder(
         builder: (context, c) {
@@ -1327,7 +1326,7 @@ class _ResultStoriesState extends State<_ResultStories> {
                                 tr('Sağa kaydır', 'Swipe'),
                                 style: TT.small.copyWith(
                                   color: on,
-                                  fontSize: 12.5,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -1392,7 +1391,7 @@ class _StoryText extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           body,
-          style: TT.small.copyWith(color: on, fontSize: 13.5, height: 1.35),
+          style: TT.small.copyWith(color: on, fontSize: 13, height: 1.35),
           maxLines: 4,
           overflow: TextOverflow.ellipsis,
         ),
@@ -1505,7 +1504,7 @@ class _InsightPage extends StatelessWidget {
           key: const Key('range_insight_growth'),
           style: TT.small.copyWith(
             color: on.withValues(alpha: .9),
-            fontSize: 12.5,
+            fontSize: 12,
           ),
           maxLines: 3,
           overflow: TextOverflow.ellipsis,

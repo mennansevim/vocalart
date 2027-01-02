@@ -150,25 +150,10 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      text.workingOnPiece,
-                      style: TT.label.copyWith(color: TC.heroMuted),
-                    ),
-                  ),
-                  Flexible(
-                    child: Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: TiltTag(
-                        feedback != null
-                            ? text.feedbackTagLabel
-                            : text.statusName(status),
-                      ),
-                    ),
-                  ),
-                ],
+              TiltTag(
+                feedback != null
+                    ? text.feedbackTagLabel
+                    : text.statusName(status),
               ),
               const SizedBox(height: 12),
               Text(
@@ -477,7 +462,19 @@ class _ViewTab extends StatelessWidget {
         child: Align(
           widthFactor: 1,
           heightFactor: 1,
-          child: TiltTag(label, color: selected ? TC.sun : TC.card),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: ShapeDecoration(
+              color: selected ? TC.primarySoft : TC.card,
+              shape: StadiumBorder(
+                side: BorderSide(color: selected ? TC.primary : TC.line),
+              ),
+            ),
+            child: Text(
+              label,
+              style: TT.label.copyWith(color: selected ? TC.primary : TC.ink),
+            ),
+          ),
         ),
       ),
     ),
@@ -534,7 +531,7 @@ class _PieceInfo extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: AppCard(
         padding: const EdgeInsets.all(20),
-        radius: 20,
+        radius: 18,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -575,7 +572,7 @@ class _ConductorPiece extends StatelessWidget {
       children: [
         AppCard(
           padding: const EdgeInsets.all(20),
-          radius: 20,
+          radius: 18,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -597,8 +594,6 @@ class _ConductorPiece extends StatelessWidget {
                 style: TT.small,
               ),
               const SizedBox(height: 12),
-              Text(text.submissionSummary, style: TT.label),
-              const SizedBox(height: 10),
               for (final row in rows)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -614,8 +609,10 @@ class _ConductorPiece extends StatelessWidget {
                       ),
                       Expanded(
                         child: Text(
-                          '${text.partShort(row)} · '
-                          '${text.readyOf(store.readyIn(a, piece.id, row.part), row.singers)}',
+                          row.singers == 0
+                              ? text.partNoOne
+                              : '${text.partShort(row)} · '
+                                    '${text.readyOf(store.readyIn(a, piece.id, row.part), row.singers)}',
                           style: TT.small.copyWith(fontSize: 12),
                         ),
                       ),
@@ -690,7 +687,7 @@ class FeedbackView extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: TC.primarySoft,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

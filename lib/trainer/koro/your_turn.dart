@@ -60,8 +60,7 @@ class _YourTurnCueState extends State<YourTurnCue>
         padding: const EdgeInsets.fromLTRB(14, 14, 18, 14),
         decoration: BoxDecoration(
           color: TC.sun,
-          borderRadius: BorderRadius.circular(26),
-          boxShadow: [BoxShadow(color: TC.limeShadow, offset: Offset(0, 5))],
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Row(
           children: [

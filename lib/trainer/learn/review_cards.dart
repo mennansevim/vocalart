@@ -127,7 +127,7 @@ class ReviewEnd extends StatelessWidget {
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
                 children: [
                   Text(tr('Tekrar kartları', 'Review cards'), style: TT.crumb),
                   const SizedBox(height: 6),
@@ -210,7 +210,7 @@ class ReviewEnd extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
               child: BigButton(
                 key: const Key('review_done'),
                 label: tr('Bitti', 'Done'),

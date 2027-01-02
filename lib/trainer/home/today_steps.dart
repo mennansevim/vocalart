@@ -306,7 +306,8 @@ class TodayStepFrameState extends State<TodayStepFrame> {
                               ),
                               style: TT.label,
                             ),
-                            if (next != null)
+                            // Done: the button beside it leads on.
+                            if (next != null && !done)
                               TextSpan(
                                 text: tr(
                                   '  ·  Sırada: $next',

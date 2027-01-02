@@ -34,7 +34,7 @@ class StreakScreen extends StatelessWidget {
             CrumbBar(onBack: () => Navigator.of(context).pop()),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                 children: [
                   PageTitle(
                     tr('Seri', 'Streak'),

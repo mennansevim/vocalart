@@ -125,18 +125,18 @@ class ChoirBackBar extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                padding: const EdgeInsets.fromLTRB(3, 0, 12, 0),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Ic.arrowLeft, size: 20, color: TC.primary),
-                    const SizedBox(width: 8),
+                    const BackCircle(),
+                    const SizedBox(width: 10),
                     Flexible(
                       child: Text(
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TT.title.copyWith(color: TC.primary),
+                        style: TT.crumb,
                       ),
                     ),
                   ],

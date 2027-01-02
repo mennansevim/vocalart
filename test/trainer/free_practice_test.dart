@@ -60,7 +60,7 @@ void main() {
     await openFree(tester);
     // Nothing was begun, so nothing was left anywhere.
     expect(title(tester), 'Nota: Başlarken');
-    expect(find.text('Buradan başla'), findsOneWidget);
+    expect(find.byKey(const Key('free_resume_start')), findsOneWidget);
     expect(find.text('Kaldığın yer'), findsNothing);
     await tapKey(tester, 'free_resume_start');
     expect(

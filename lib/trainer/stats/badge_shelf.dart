@@ -248,14 +248,7 @@ class _BadgeMark extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: earned ? null : TC.canvas,
-      gradient: earned
-          ? LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [TC.heroTo, TC.heroFrom],
-            )
-          : null,
+      color: earned ? TC.heroTo : TC.canvas,
       border: Border.all(color: earned ? TC.sun : TC.line, width: 1.5),
     ),
     child: LayoutBuilder(

@@ -1277,24 +1277,25 @@ class _TodayDetailsState extends State<_TodayDetails> {
           tomorrow,
           lesson: WeekPlanScreen.programmeLesson(store, 1),
         );
-        final title = switch (_tab) {
-          0 => tr('Bugünkü planın', 'Your plan for today'),
-          1 => tr('Yarınki planın', 'Your plan for tomorrow'),
-          _ => tr('Bu haftanın planı', 'This week’s plan'),
-        };
         return Scaffold(
           backgroundColor: TC.canvas,
           body: SafeArea(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
               children: [
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: BackButton(color: TC.ink),
+                // The bar's own inset: the circle stands where it does on
+                // every pushed page.
+                Transform.translate(
+                  offset: const Offset(-8, 0),
+                  child: const Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 4),
+                      child: BackSquare(),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 8),
-                Text(_dateLine(store.now), style: TT.small),
-                const SizedBox(height: 4),
                 // One line: large text shrinks to the width instead of
                 // breaking a word.
                 Semantics(
@@ -1303,16 +1304,15 @@ class _TodayDetailsState extends State<_TodayDetails> {
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
-                      title,
+                      // The tabs under it say which day.
+                      tr('Planın', 'Your plan'),
                       key: const Key('plan_title'),
-                      style: TT.h1.copyWith(
-                        fontSize: 34,
-                        height: 1.1,
-                        letterSpacing: -0.8,
-                      ),
+                      style: TT.h1,
                     ),
                   ),
                 ),
+                const SizedBox(height: 4),
+                Text(_dateLine(store.now), style: TT.small),
                 const SizedBox(height: 18),
                 _PlanTabBar(
                   labels: [
@@ -1600,7 +1600,7 @@ class _TimelineRow extends StatelessWidget {
           note,
           style: TextStyle(
             color: done ? TC.teal : TC.heroMuted,
-            fontSize: 12.5,
+            fontSize: 12,
             fontWeight: done ? FontWeight.w700 : FontWeight.w500,
             height: 1.3,
           ),
@@ -1694,7 +1694,7 @@ class _PlanTomorrow extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(tr('Yarın · $weekday', 'Tomorrow · $weekday'), style: TT.crumb),
+        Text(weekday, style: TT.crumb),
         if (goal != null) ...[
           const SizedBox(height: 6),
           Text(goal!, style: TT.h3),
@@ -1916,7 +1916,7 @@ class _ReminderNudgeState extends State<_ReminderNudge> {
       child: AppCard(
         key: const Key('reminder_nudge'),
         hairline: false,
-        radius: 20,
+        radius: 18,
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2062,6 +2062,10 @@ class SessionPicker extends StatelessWidget {
     _ => tr('Derin', 'Deep'),
   };
 
+  /// The chip that stands for the daily setting says the daily minutes, so it
+  /// agrees with the plan under it.
+  int minutes(int m) => store.sessionChoice == m ? store.sessionMinutes : m;
+
   @override
   Widget build(BuildContext context) => Semantics(
     label: tr('Bugünkü seans süresi', 'Today\'s session length'),
@@ -2072,7 +2076,12 @@ class SessionPicker extends StatelessWidget {
         for (final m in sessionChoices)
           ChoiceChip(
             key: Key('session_$m'),
-            label: Text(tr('${label(m)} · $m dk', '${label(m)} · $m min')),
+            label: Text(
+              tr(
+                '${label(m)} · ${minutes(m)} dk',
+                '${label(m)} · ${minutes(m)} min',
+              ),
+            ),
             selected: store.sessionChoice == m,
             showCheckmark: false,
             materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -2084,7 +2093,9 @@ class SessionPicker extends StatelessWidget {
             selectedColor: TC.primarySoft,
             backgroundColor: TC.card,
             side: BorderSide(color: TC.line),
-            onSelected: (_) => store.pickSession(m),
+            onSelected: (_) {
+              if (store.sessionChoice != m) store.pickSession(m);
+            },
           ),
       ],
     ),

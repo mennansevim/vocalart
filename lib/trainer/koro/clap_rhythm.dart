@@ -289,7 +289,6 @@ class _ClapRhythmScreenState extends State<ClapRhythmScreen>
         step == ClapStep.denied;
     return ExerciseHeader(
       title: tr('Alkışla ritim', 'Clap the rhythm'),
-      category: tr('Ritim, mikrofonla', 'Rhythm, with the microphone'),
       progress: _lesson ? null : (_level + 1) / _ladder.length,
       onInfo: () => showExerciseInfoSheet(
         context,
@@ -314,11 +313,8 @@ class _ClapRhythmScreenState extends State<ClapRhythmScreen>
         ],
       ),
       chips: [
-        ExerciseChip(
-          _round.rhythm.family == RhythmFamily.turkish
-              ? tr('Türk müziği', 'Turkish')
-              : tr('Batı müziği', 'Western'),
-        ),
+        if (_round.rhythm.family == RhythmFamily.turkish)
+          ExerciseChip(tr('Türk müziği', 'Turkish')),
         ExerciseChip(
           tr('Taslak', 'Draft'),
           key: const Key('clap_draft_label'),
@@ -787,13 +783,7 @@ class _ClapResult extends StatelessWidget {
               'You caught $caught% of the rhythm · $passPercent% to pass',
             ),
             key: const Key('clap_caught_percent'),
-            style: TT.title.copyWith(fontSize: 14.5),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '$summary.',
-            key: const Key('clap_result_summary'),
-            style: TT.body.copyWith(color: TC.ink),
+            style: TT.title,
           ),
           if (tempo != null)
             Padding(
@@ -813,7 +803,16 @@ class _ClapResult extends StatelessWidget {
               onTap: onDetails,
             ),
           ),
-          if (details) _ClapDetails(result: a, plays: round.plays),
+          // The counts above merge missed and extra; here they are apart.
+          if (details) ...[
+            Text(
+              '$summary.',
+              key: const Key('clap_result_summary'),
+              style: TT.body.copyWith(color: TC.ink),
+            ),
+            const SizedBox(height: 8),
+            _ClapDetails(result: a, plays: round.plays),
+          ],
         ],
       ),
     );
@@ -866,7 +865,7 @@ class _ClapDetails extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: colour),
                   ),
-                  child: Text(label, style: TT.small.copyWith(fontSize: 11.5)),
+                  child: Text(label, style: TT.small),
                 ),
           ],
         ),
@@ -909,7 +908,7 @@ class _ClapDetails extends StatelessWidget {
             'İlk alkış başlangıç kabul edilir; tempo farkı sapmadan önce düzeltilir. Puan formülü taslaktır, sınav rubriği değildir ve eğitimci kalibrasyonu bekliyor.',
             'The first clap is the start; a tempo difference is corrected before offsets. The score formula is a draft, not an exam rubric, and awaits educator calibration.',
           ),
-          style: TT.small.copyWith(fontSize: 11.5, color: TC.muted),
+          style: TT.small.copyWith(fontSize: 12, color: TC.muted),
         ),
       ],
     );

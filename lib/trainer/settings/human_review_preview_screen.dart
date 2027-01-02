@@ -34,7 +34,7 @@ class _HumanReviewPreviewScreenState extends State<HumanReviewPreviewScreen> {
           const CrumbBar(crumb: 'Plus'),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(24, 4, 24, 28),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
               children: [
                 PageTitle(
                   tr('Başvurunu hazırla', 'Prepare your request'),

@@ -290,7 +290,6 @@ class _RhythmImitationScreenState extends State<RhythmImitationScreen>
           tone: StageTone.rhythm,
           header: ExerciseHeader(
             title: widget.title ?? tr('Ritim tekrarı', 'Rhythm echo'),
-            category: tr('Kulak eğitimi, ritim', 'Ear training, rhythm'),
             progress: (index + 1) / patterns.length,
             onInfo: () => showExerciseInfoSheet(
               context,
@@ -323,10 +322,7 @@ class _RhythmImitationScreenState extends State<RhythmImitationScreen>
                 ),
               if (c.pattern.review != ContentReviewStatus.educatorApproved)
                 ExerciseChip(
-                  tr(
-                    'Taslak, eğitimci onayı bekliyor',
-                    'Draft, awaiting educator approval',
-                  ),
+                  tr('Taslak', 'Draft'),
                   key: const Key('rhythm_draft_label'),
                   warn: true,
                 ),
@@ -670,7 +666,7 @@ class _RhythmImitationScreenState extends State<RhythmImitationScreen>
         saved,
         key: const Key('rhythm_saved'),
         textAlign: TextAlign.center,
-        style: TT.small.copyWith(fontSize: 11.5, color: TC.muted),
+        style: TT.small.copyWith(fontSize: 12, color: TC.muted),
       ),
   ];
 }
@@ -823,10 +819,8 @@ String _tappingStatus(int taps, int of) => tr(
 );
 
 String _status(RhythmImitationController c) => switch (c.phase) {
-  RhythmImitationPhase.idle => tr(
-    'Önce ritmi dinle.',
-    'Listen to the rhythm first.',
-  ),
+  // The headline over it already asks to listen; the line keeps its room.
+  RhythmImitationPhase.idle => '',
   RhythmImitationPhase.listening => tr(
     'Dinle… (dokunuşlar değerlendirilmez)',
     'Listen… (taps are not assessed)',
@@ -1080,24 +1074,24 @@ class _Result extends StatelessWidget {
             const SizedBox(height: 12),
             _BeatList(outcome: outcome),
           ],
-          if (passPercent != null) ...[
-            const SizedBox(height: 10),
+          const SizedBox(height: 10),
+          // One line under the counts: against the bar when there is one.
+          // The status line already says a targeted repeat is not scored.
+          if (passPercent != null)
             Text(
               tr(
                 'Ritmin %${(outcome.caughtRatio! * 100).round()} kadarını yakaladın · geçmek için %$passPercent',
                 'You caught ${(outcome.caughtRatio! * 100).round()}% of the rhythm · $passPercent% to pass',
               ),
               key: const Key('rhythm_caught_percent'),
-              style: TT.title.copyWith(fontSize: 14.5),
+              style: TT.title,
+            )
+          else
+            Text(
+              summary.toString(),
+              key: const Key('rhythm_result_summary'),
+              style: TT.body.copyWith(color: TC.ink),
             ),
-          ],
-          const SizedBox(height: 10),
-          // The status line already says a targeted repeat is not scored.
-          Text(
-            summary.toString(),
-            key: const Key('rhythm_result_summary'),
-            style: TT.body.copyWith(color: TC.ink),
-          ),
           if (outcome.tempoDiffers)
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -1431,7 +1425,7 @@ class _NextStepCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   title,
-                  style: TT.title.copyWith(color: TC.primary, fontSize: 14.5),
+                  style: TT.title.copyWith(color: TC.primary, fontSize: 14),
                 ),
                 const SizedBox(height: 2),
                 Text(reason, style: TT.small),

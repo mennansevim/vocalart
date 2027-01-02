@@ -147,7 +147,9 @@ class _Resume {
   const _Resume(this.kind, this.next, this.line, {required this.begun});
   final TrainerKind kind;
   final LessonNode next;
-  final String line;
+
+  /// Null on the very first lesson: the button under it says "start".
+  final String? line;
   final bool begun;
 
   /// Null once every path is finished.
@@ -166,11 +168,11 @@ class _Resume {
           ? tr('Kaldığın yer', 'Where you left off')
           : TrainerKind.values.any(begun)
           ? tr('Yeni konu', 'A new topic')
-          : tr('Buradan başla', 'Start here');
+          : null;
       return _Resume(
         k,
         next,
-        store.isProLocked(next) ? '$line, Premium' : line,
+        store.isProLocked(next) ? [?line, 'Premium'].join(', ') : line,
         begun: begun(k),
       );
     }
@@ -194,7 +196,7 @@ class _ResumeCard extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(18, 14, 16, 16),
         decoration: BoxDecoration(
           color: colors.soft,
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -219,11 +221,10 @@ class _ResumeCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          resume.line,
-                          style: TT.body.copyWith(color: TC.body),
-                        ),
+                        if (resume.line case final line?) ...[
+                          const SizedBox(height: 3),
+                          Text(line, style: TT.body.copyWith(color: TC.body)),
+                        ],
                       ],
                     ),
                   ),

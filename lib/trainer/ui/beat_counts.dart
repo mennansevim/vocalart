@@ -74,11 +74,7 @@ class BeatCounts extends StatelessWidget {
                   Text('$n', style: TT.h2),
                 ],
               ),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: TT.small.copyWith(fontSize: 11.5),
-              ),
+              Text(label, textAlign: TextAlign.center, style: TT.small),
             ],
           ),
         ),

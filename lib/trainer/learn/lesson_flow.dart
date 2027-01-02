@@ -574,7 +574,7 @@ class _LessonFlowState extends State<LessonFlow> with WidgetsBindingObserver {
       ),
     ];
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
       children: [
         LessonHero(
           eyebrow: switch (node.kind) {
@@ -626,7 +626,7 @@ class _LessonFlowState extends State<LessonFlow> with WidgetsBindingObserver {
     // With large text the title needs the whole width.
     final bird = mascotEnabled(context) && !largeText(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
       children: [
         const SizedBox(height: 10),
         Row(

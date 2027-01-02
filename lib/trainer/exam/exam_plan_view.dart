@@ -108,7 +108,7 @@ class ExamFocusCard extends StatelessWidget {
       padding: const EdgeInsets.only(top: 14),
       child: AppCard(
         key: const Key('exam_focus_card'),
-        radius: 22,
+        radius: 18,
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

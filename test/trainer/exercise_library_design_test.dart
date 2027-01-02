@@ -46,7 +46,7 @@ void main() {
   ) async {
     final store = await open(tester);
     expect(find.text('Kaldığın yer'), findsNothing);
-    expect(find.text('Buradan başla'), findsOneWidget);
+    expect(find.byKey(const Key('free_resume_start')), findsOneWidget);
     // No review is due on a fresh install: no review tile.
     expect(store.dueReview, isEmpty);
     expect(find.byKey(const Key('lib_review')), findsNothing);

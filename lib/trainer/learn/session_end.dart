@@ -315,7 +315,7 @@ class SessionEnd extends StatelessWidget {
                 ),
               const SizedBox(height: 8),
               AppCard(
-                radius: 20,
+                radius: 18,
                 hairline: false,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
@@ -554,10 +554,7 @@ class _NextStep extends StatelessWidget {
               children: [
                 Text(tr('Sonraki adım', 'Next step'), style: TT.label),
                 const SizedBox(height: 2),
-                Text(
-                  title,
-                  style: TT.title.copyWith(color: ink, fontSize: 14.5),
-                ),
+                Text(title, style: TT.title.copyWith(color: ink, fontSize: 14)),
                 Text(body, style: TT.small),
               ],
             ),
@@ -576,14 +573,14 @@ class _NextStep extends StatelessWidget {
       child: action == null
           ? AppCard(
               color: soft,
-              radius: 20,
+              radius: 18,
               padding: EdgeInsets.zero,
               child: row,
             )
           : DeckCard(
               key: const Key('retry_missed'),
               color: soft,
-              radius: 20,
+              radius: 18,
               padding: EdgeInsets.zero,
               semanticLabel: action!.$1,
               onTap: action!.$2,
@@ -614,9 +611,9 @@ class _EvidenceRow extends StatelessWidget {
       children: [
         Text(status, style: TT.label.copyWith(color: statusColor)),
         const SizedBox(height: 3),
-        Text(title, style: TT.title.copyWith(fontSize: 14.5)),
+        Text(title, style: TT.title),
         const SizedBox(height: 1),
-        Text(body, style: TT.small.copyWith(fontSize: 12.5)),
+        Text(body, style: TT.small),
       ],
     ),
   );
@@ -683,7 +680,7 @@ class _DayGoal extends StatelessWidget {
       key: const Key('session_goal'),
       padding: const EdgeInsets.only(top: 6, bottom: 4),
       child: AppCard(
-        radius: 20,
+        radius: 18,
         hairline: false,
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         child: Column(

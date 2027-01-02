@@ -581,8 +581,8 @@ class _SingerEditorState extends State<SingerEditor> {
           ),
         Caption(text.deskTitle),
         Wrap(
-          spacing: 7,
-          runSpacing: 7,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             for (final d in PartDesk.values)
               OptionChip(
@@ -636,8 +636,8 @@ class _SingerEditorState extends State<SingerEditor> {
           Text(text.skill(k), style: TT.title),
           const SizedBox(height: 6),
           Wrap(
-            spacing: 7,
-            runSpacing: 7,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (final l in SkillLevel.values)
                 OptionChip(

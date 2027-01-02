@@ -50,7 +50,7 @@ class TakeRouteBanner extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: fill,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Row(
           children: [
@@ -127,28 +127,10 @@ class TakeRecordingView extends StatelessWidget {
       backgroundColor: TC.hero,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 18, 24, 14),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: TC.sun,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    text.recordingNow,
-                    style: TT.label.copyWith(color: TC.sunInk),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
               Text(
                 title,
                 style: TT.display.copyWith(color: TC.onHero, fontSize: 43),
@@ -190,7 +172,7 @@ class TakeRecordingView extends StatelessWidget {
                           stage,
                           style: TextStyle(
                             color: ink,
-                            fontSize: 12.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -214,7 +196,7 @@ class TakeRecordingView extends StatelessWidget {
               Text(
                 hint,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: TC.heroMuted, fontSize: 13.5),
+                style: TextStyle(color: TC.heroMuted, fontSize: 13),
               ),
               const Spacer(),
               BigButton(

@@ -47,7 +47,7 @@ class ProLockScreen extends StatelessWidget {
             Expanded(
               child: ListView(
                 key: const Key('pro_lock'),
-                padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 children: [
                   PageTitle(
                     tr('Yolun devam ediyor', 'Your path goes on'),

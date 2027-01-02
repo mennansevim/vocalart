@@ -522,7 +522,7 @@ class _DoneSection extends StatelessWidget {
           onTap: () => onToggle(open),
           child: Material(
             color: TC.greenSoft,
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(18),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               key: const Key('today_done'),
@@ -623,7 +623,7 @@ class _PlanRow extends StatelessWidget {
         type: MaterialType.transparency,
         child: InkWell(
           key: const Key('today_details'),
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(18),
           onTap: () {
             tapHaptic(context);
             onTap();

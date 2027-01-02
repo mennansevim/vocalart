@@ -213,7 +213,7 @@ class _Stop extends StatelessWidget {
         Text(
           LevelPath._word(state),
           textAlign: TextAlign.center,
-          style: TT.small.copyWith(fontSize: 11.5),
+          style: TT.small,
         ),
       ],
     );
@@ -266,7 +266,7 @@ class _Steps extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(words, style: TT.small.copyWith(fontSize: 11.5)),
+          Text(words, style: TT.small),
         ],
       ),
     );

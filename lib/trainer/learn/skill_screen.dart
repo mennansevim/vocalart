@@ -523,7 +523,7 @@ class _LinkRow extends StatelessWidget {
     child: Material(
       color: TC.card,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         side: BorderSide(color: TC.line),
       ),
       clipBehavior: Clip.antiAlias,

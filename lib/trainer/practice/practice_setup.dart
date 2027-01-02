@@ -166,7 +166,7 @@ class _PracticeSetupScreenState extends State<PracticeSetupScreen> {
             CrumbBar(crumb: kind.title),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 children: [
                   PageTitle(tr('Kendin ayarla', 'Set it up yourself')),
                   const SizedBox(height: 10),
@@ -228,7 +228,6 @@ class _PracticeSetupScreenState extends State<PracticeSetupScreen> {
                     _Section(tr('Yön', 'Direction')),
                     Segmented<IntervalDirection>(
                       joined: true,
-                      color: color,
                       values: IntervalDirection.values,
                       selected: _direction,
                       label: (d) => switch (d) {
@@ -258,7 +257,6 @@ class _PracticeSetupScreenState extends State<PracticeSetupScreen> {
                     _Section(tr('Akor dizilişi', 'Chord voicing')),
                     Segmented<bool>(
                       joined: true,
-                      color: color,
                       values: const [false, true],
                       selected: _inversions,
                       label: (v) => v
@@ -282,7 +280,6 @@ class _PracticeSetupScreenState extends State<PracticeSetupScreen> {
                   ],
                   _Section(tr('Bölge', 'Register')),
                   Segmented<Register>(
-                    color: color,
                     values: Register.values,
                     selected: _register,
                     label: (r) => r.label,
@@ -291,7 +288,6 @@ class _PracticeSetupScreenState extends State<PracticeSetupScreen> {
                   _Section(tr('Soru başına süre', 'Time per question')),
                   Segmented<int?>(
                     joined: true,
-                    color: color,
                     values: const [null, 5, 15, 30],
                     selected: _limit,
                     label: (v) =>
@@ -400,8 +396,9 @@ class _Chip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? color : TC.primarySoft,
+          color: selected ? TC.primarySoft : TC.card,
           borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: selected ? TC.primary : TC.line),
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
@@ -410,7 +407,7 @@ class _Chip extends StatelessWidget {
             style: TextStyle(
               fontWeight: FontWeight.w600,
               fontSize: 14,
-              color: selected ? TC.onSun : TC.body,
+              color: selected ? TC.primary : TC.body,
             ),
           ),
         ),

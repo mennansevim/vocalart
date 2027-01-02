@@ -40,7 +40,7 @@ class ExamTodayButton extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
             decoration: BoxDecoration(
               color: colors.field,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Row(
               children: [

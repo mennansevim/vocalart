@@ -132,7 +132,7 @@ class _Segment extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: ink,
-                      fontSize: 12.5,
+                      fontSize: 12,
                       height: 1.2,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                     ),

@@ -118,13 +118,8 @@ class RangePodium extends StatelessWidget {
       key: Key(sample ? 'range_podium_sample' : 'range_podium'),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [TC.heroFrom, TC.heroTo],
-        ),
-        border: Border.all(color: TC.heroLine),
+        borderRadius: BorderRadius.circular(18),
+        color: TC.heroTo,
       ),
       child: Stack(
         children: [
@@ -296,13 +291,6 @@ class _Column extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: face,
                     border: Border.all(color: TC.card, width: 3),
-                    boxShadow: [
-                      BoxShadow(
-                        color: TC.heroShadow,
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
                   ),
                   child: Text(
                     initial,
@@ -417,11 +405,7 @@ class _Key extends StatelessWidget {
     clipBehavior: Clip.hardEdge,
     decoration: BoxDecoration(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [TC.ivory, Color.lerp(TC.ivory, TC.ivoryEdge, .45)!],
-      ),
+      color: TC.ivory,
       border: Border(
         left: BorderSide(color: TC.ivoryEdge),
         right: BorderSide(color: TC.ivoryEdge),

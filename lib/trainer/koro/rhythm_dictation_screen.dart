@@ -238,7 +238,6 @@ class _RhythmDictationState extends State<RhythmDictationScreen>
       tone: StageTone.rhythm,
       header: ExerciseHeader(
         title: tr('Ritim diktesi', 'Rhythmic dictation'),
-        category: tr('Kulak eğitimi, ritim', 'Ear training, rhythm'),
         progress: _topLevel
             ? 1
             : (_level + _streak / rhythmDictationStreakToLevel) /

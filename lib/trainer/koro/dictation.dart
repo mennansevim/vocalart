@@ -273,7 +273,6 @@ class _MelodicDictationState extends State<MelodicDictationScreen>
     return DictationBoard(
       header: ExerciseHeader(
         title: tr('Ezgi diktesi', 'Melodic dictation'),
-        category: tr('Kulak eğitimi, ezgi', 'Ear training, melody'),
         progress: (_level + (allRight ? 1 : 0)) / levels,
         onInfo: () => showExerciseInfoSheet(
           context,

@@ -24,7 +24,7 @@ class DailyGoalCard extends StatelessWidget {
     return AppCard(
       key: const Key('daily_goal'),
       hairline: false,
-      radius: 20,
+      radius: 18,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

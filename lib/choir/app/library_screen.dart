@@ -79,26 +79,32 @@ class _LibraryScreenState extends State<LibraryScreen> {
             text.searchLibrary,
           ).copyWith(prefixIcon: Icon(Ic.search, size: 18, color: TC.muted)),
         ),
-        const SizedBox(height: 20),
-        Wrap(
-          spacing: 7,
-          runSpacing: 7,
-          children: [
-            chip(text.filterAll, null, 'library_all'),
-            for (final k in ResourceKind.values)
-              chip(text.kindName(k), k, 'library_${k.name}'),
-          ],
-        ),
+        if (!browsing) ...[
+          const SizedBox(height: 20),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              chip(text.filterAll, null, 'library_all'),
+              for (final k in ResourceKind.values)
+                chip(text.kindName(k), k, 'library_${k.name}'),
+            ],
+          ),
+        ],
         const SizedBox(height: 20),
         if (browsing) ...[
           Caption(text.resourceTypes),
-          for (final k in ResourceKind.values)
-            ChoirRow(
-              key: Key('library_type_${k.name}'),
-              icon: _icon(k),
-              title: text.kindName(k),
-              onTap: () => setState(() => _kind = k),
-            ),
+          RowGroup(
+            children: [
+              for (final k in ResourceKind.values)
+                ChoirRow.grouped(
+                  key: Key('library_type_${k.name}'),
+                  icon: _icon(k),
+                  title: text.kindName(k),
+                  onTap: () => setState(() => _kind = k),
+                ),
+            ],
+          ),
         ] else if (items.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 18),
@@ -323,8 +329,8 @@ class _AddResourceSheetState extends State<AddResourceSheet> {
           Text(text.addResourceCta, style: TT.h3),
           const SizedBox(height: 12),
           Wrap(
-            spacing: 7,
-            runSpacing: 7,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (final k in ResourceKind.values)
                 OptionChip(

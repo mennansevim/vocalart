@@ -615,7 +615,7 @@ class _StageButton extends StatelessWidget {
       onTap: onTap,
       child: Material(
         color: on ? tone.fill : Colors.white.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: on
@@ -656,7 +656,7 @@ class _StageButton extends StatelessWidget {
                             maxLines: 1,
                             style: TextStyle(
                               color: ink,
-                              fontSize: 11.5,
+                              fontSize: 12,
                               height: 1.2,
                               fontWeight: FontWeight.w600,
                             ),

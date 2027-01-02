@@ -589,6 +589,9 @@ ThemeData trainerTheme() {
       elevation: 0,
       systemOverlayStyle: trainerStatusBar(),
     ),
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (_) => const BackCircle(),
+    ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: TC.card,
       surfaceTintColor: Colors.transparent,
@@ -596,12 +599,16 @@ ThemeData trainerTheme() {
     chipTheme: base.chipTheme.copyWith(
       // Same shape and colours as [OptionChip] (Figma 89/95).
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      side: BorderSide(color: TC.line),
+      side: WidgetStateBorderSide.resolveWith(
+        (s) => BorderSide(
+          color: s.contains(WidgetState.selected) ? TC.primary : TC.line,
+        ),
+      ),
       backgroundColor: TC.card,
-      selectedColor: TC.sun,
-      checkmarkColor: TC.onSun,
+      selectedColor: TC.primarySoft,
+      checkmarkColor: TC.primary,
       secondaryLabelStyle: TextStyle(
-        color: TC.onSun,
+        color: TC.primary,
         fontWeight: FontWeight.w600,
         fontFamily: 'Inter',
       ),
@@ -1052,7 +1059,7 @@ class TextLink extends StatelessWidget {
     style: TextButton.styleFrom(foregroundColor: TC.body),
     child: Text(
       label,
-      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5),
+      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
     ),
   );
 }
@@ -1078,7 +1085,7 @@ class SoftButton extends StatelessWidget {
         backgroundColor: StageTheme.maybeOf(context)?.soft ?? TC.navPill,
         minimumSize: const Size.fromHeight(50),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       child: Text(
         label,
@@ -1089,122 +1096,25 @@ class SoftButton extends StatelessWidget {
   );
 }
 
-/// Aubergine surface for the one thing a screen is about, on a lavender
-/// ledge.
+/// Flat tinted surface for the one thing a screen is about.
 class HeroCard extends StatelessWidget {
   const HeroCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(20),
-    this.ring = true,
-    this.orbs = HeroOrbs.none,
   });
   final Widget child;
   final EdgeInsets padding;
-
-  /// Kept for callers that want no decoration.
-  final bool ring;
-
-  /// The design's ring shapes behind the content, right-hand side.
-  final HeroOrbs orbs;
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
     child: Container(
       margin: const EdgeInsets.only(bottom: 10),
-      // DESIGN-19: a 120° navy-to-blue wash on a blue hairline, soft drop.
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment(-1, -0.6),
-          end: Alignment(1, 0.6),
-          colors: [TC.heroFrom, TC.heroTo],
-        ),
+        color: TC.heroTo,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: TC.heroLine),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1F000000),
-            offset: Offset(0, 8),
-            blurRadius: 24,
-            spreadRadius: -6,
-          ),
-        ],
       ),
-      clipBehavior: Clip.antiAlias,
-      // passthrough: the content gets the card's full width. With the
-      // default loose fit a centred Column shrank to its widest line and sat
-      // on the left, leaving the right side of the card empty.
-      child: Stack(
-        fit: StackFit.passthrough,
-        children: [
-          if (ring && orbs != HeroOrbs.none)
-            ...switch (orbs) {
-              HeroOrbs.plan => [
-                _Orb(
-                  right: -36,
-                  bottom: -58,
-                  size: 168,
-                  width: 38,
-                  c: TC.coral,
-                ),
-                _Orb(
-                  right: -24,
-                  top: 54,
-                  size: 132,
-                  width: 24,
-                  c: Color(0xE6DAF774),
-                ),
-                _Orb(
-                  right: 1,
-                  top: 79,
-                  size: 82,
-                  width: 1,
-                  c: Color(0x73FFFFFF),
-                ),
-              ],
-              HeroOrbs.level => [
-                _Orb(right: -55, top: -74, size: 170, width: 28, c: TC.coral),
-              ],
-              HeroOrbs.none => const <Widget>[],
-            },
-          Padding(padding: padding, child: child),
-        ],
-      ),
-    ),
-  );
-}
-
-enum HeroOrbs { none, plan, level }
-
-class _Orb extends StatelessWidget {
-  const _Orb({
-    this.right,
-    this.top,
-    this.bottom,
-    required this.size,
-    required this.width,
-    required this.c,
-  });
-  final double? right;
-  final double? top;
-  final double? bottom;
-  final double size;
-  final double width;
-  final Color c;
-  @override
-  Widget build(BuildContext context) => Positioned(
-    right: right,
-    top: top,
-    bottom: bottom,
-    child: IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: c, width: width),
-        ),
-      ),
+      child: Padding(padding: padding, child: child),
     ),
   );
 }
@@ -1231,8 +1141,26 @@ class HeroPill extends StatelessWidget {
   );
 }
 
-/// The back arrow every pushed screen starts with: a round off-white
-/// button on its ledge.
+/// The drawn part of the back control: a hairline circle with the arrow. An
+/// [AppBar] gets the same one from the theme.
+class BackCircle extends StatelessWidget {
+  const BackCircle({super.key, this.icon = Ic.arrowLeft});
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 42,
+    height: 42,
+    decoration: BoxDecoration(
+      color: TC.card,
+      shape: BoxShape.circle,
+      border: Border.fromBorderSide(BorderSide(color: TC.line)),
+    ),
+    child: Icon(icon, color: TC.body, size: 20),
+  );
+}
+
+/// The back control every pushed screen starts with.
 class BackSquare extends StatelessWidget {
   const BackSquare({
     super.key,
@@ -1249,21 +1177,13 @@ class BackSquare extends StatelessWidget {
     child: Stack(
       alignment: Alignment.center,
       children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: TC.card,
-            shape: BoxShape.circle,
-            border: Border.fromBorderSide(BorderSide(color: TC.line)),
-          ),
-        ),
+        ExcludeSemantics(child: BackCircle(icon: icon)),
         IconButton(
           tooltip: label ?? tr('Geri', 'Back'),
           constraints: const BoxConstraints.tightFor(width: 48, height: 48),
           padding: EdgeInsets.zero,
           onPressed: onTap ?? () => Navigator.of(context).maybePop(),
-          icon: Icon(icon, color: TC.body, size: 20),
+          icon: const SizedBox.shrink(),
         ),
       ],
     ),
@@ -1465,7 +1385,6 @@ class AppCard extends StatelessWidget {
     this._color,
     this.border,
     this.radius = 18,
-    this.ledge,
     this.lift = true,
     this.hairline = true,
   });
@@ -1487,10 +1406,6 @@ class AppCard extends StatelessWidget {
   /// False keeps a tappable card flat: choice rows and answer options show
   /// their state with a border, like [ChoiceTile], not with a shadow.
   final bool lift;
-
-  /// Colour of the hard shadow under a tinted card; a white card stays flat
-  /// even with one (a pressable card is a [DeckCard]).
-  final Color? ledge;
   @override
   Widget build(BuildContext context) {
     if (onTap != null && lift) {
@@ -1504,7 +1419,6 @@ class AppCard extends StatelessWidget {
       );
     }
     final plain = color == Colors.white || color == TC.card;
-    final shadow = ledge ?? (plain ? TC.cardShadow : _shade(color, -0.08));
     return Semantics(
       container: true,
       child: Container(
@@ -1512,17 +1426,12 @@ class AppCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(radius),
-          // Plain cards keep a hairline; tinted ones stand on their ledge.
+          // Plain cards keep a hairline; a tinted one is its own edge.
           border: border != null
               ? Border.all(color: border!, width: 1.5)
               : plain && hairline
               ? Border.all(color: TC.line)
               : null,
-          // A resting card is flat; only a tinted card given a [ledge]
-          // stands on a hard shadow. A pressable one is a [DeckCard].
-          boxShadow: plain || ledge == null
-              ? null
-              : [BoxShadow(color: shadow, offset: const Offset(0, 5))],
         ),
         child: Material(
           type: MaterialType.transparency,
@@ -1948,7 +1857,7 @@ Future<T?> showTrainerSheet<T>(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
       decoration: BoxDecoration(
         color: TC.card,
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -2060,7 +1969,7 @@ Widget highlighted(
   TextStyle? style,
   TextAlign align = TextAlign.start,
 }) {
-  style ??= TextStyle(fontSize: 14.5, color: TC.ink, height: 1.4);
+  style ??= TextStyle(fontSize: 14, color: TC.ink, height: 1.4);
   if (words == null || words.isEmpty) {
     return Text(text, style: style, textAlign: align);
   }
@@ -2333,7 +2242,7 @@ class RowGroup extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
       color: TC.card,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       border: Border.all(color: TC.line),
     ),
     clipBehavior: Clip.antiAlias,

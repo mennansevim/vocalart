@@ -252,7 +252,7 @@ class _WrongNoteScreenState extends State<WrongNoteScreen>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: PageTitle(
               tr('Hangi nota değişti?', 'Which note was changed?'),
               subtitle: tr(
@@ -286,7 +286,7 @@ class _WrongNoteScreenState extends State<WrongNoteScreen>
           ),
           const Spacer(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
             child: Column(
               children: [
                 BigButton(

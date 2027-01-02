@@ -392,14 +392,14 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('clap_caught_percent'))).data,
       startsWith('Ritmin %100 kadarını yakaladın'),
     );
-    expect(
-      tester.widget<Text>(find.byKey(const Key('clap_result_summary'))).data,
-      startsWith('${ms.length} alkışın ${ms.length} tanesi eşleşti'),
-    );
     expect(find.byKey(const Key('clap_details_panel')), findsNothing);
     await tester.ensureVisible(find.byKey(const Key('clap_details')));
     await tester.tap(find.byKey(const Key('clap_details')));
     await tester.pump();
+    expect(
+      tester.widget<Text>(find.byKey(const Key('clap_result_summary'))).data,
+      startsWith('${ms.length} alkışın ${ms.length} tanesi eşleşti'),
+    );
     expect(find.byKey(const Key('clap_details_panel')), findsOneWidget);
     expect(find.textContaining('Ortalama mutlak sapma:'), findsOneWidget);
     expect(

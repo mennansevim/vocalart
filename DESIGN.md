@@ -107,7 +107,7 @@ typography:
 rounded:
   icon-chip: "10px"
   segment: "14px"
-  soft-button: "15px"
+  soft-button: "16px"
   control: "16px"
   card: "18px"
   primary-button: "19px"
@@ -315,8 +315,7 @@ decision 2026-12-24).
   disabled button fill.
 - **Deck Shadow** (deck-shadow): the hard, blur-free shadow under a white
   pressable card.
-- **Hero Wash** (hero-from → hero-to, hero-line hairline): the 120°
-  gradient of the one hero card.
+- **Hero Ground** (hero-to): the flat fill of the one hero card.
 - **Piano Ivory** (piano-ivory, ivory-edge): piano keys only.
 - **Deck Tints** (deck-sky, deck-lilac, deck-aqua, deck-sand; `TC.deckTints`,
   DESIGN-41): pastel faces for skill shortcut cards and routine stat tiles,
@@ -401,7 +400,7 @@ never written on a screen.
 ## Layout
 
 Single-column phone layout on the sky canvas. Pages use 20 px side gutters
-(16 px in dense headers, 24 px in flow sheets). Cards stack with 10–12 px
+everywhere, the pinned button included (24 px only inside a sheet). Cards stack with 10–12 px
 rhythm, and a pressable card reserves its 5 px shadow depth below itself, so
 pressing never shifts the list. `FitOrScroll` fills the screen so spacers
 work, and scrolls only when large system text or landscape needs it.
@@ -436,15 +435,13 @@ second action is a `SoftButton` or `TextLink`.
 Depth is used structurally, and almost never ambiently. Resting surfaces are
 flat: white on sky, with a hairline. A hard, blur-free 5 px shadow appears
 only under a card you can press, so users can tell what is tappable from the
-shadow alone. The only soft shadows are the primary button's faint blue lift
-and the hero card's diffuse drop.
+shadow alone. The only soft shadow is the primary button's faint blue lift.
 
 ### Shadow Vocabulary
 - **Deck ledge** (`0 5px 0 deck-shadow`, no blur): under every pressable
   `DeckCard`. On press the card drops onto it (translateY 5 px, 90 ms).
 - **Action lift** (`0 4px 10px`, the button's own colour at 16 %): under the
   primary button, which also carries a very subtle diagonal gradient.
-- **Hero drop** (`0 8px 24px -6px rgba(0,0,0,0.12)`): the single hero card.
 
 ### Named Rules
 **The Shadow Means Press Rule.** Only pressable cards cast the hard shadow.
@@ -456,13 +453,14 @@ a border, never a shadow (`lift: false`).
 
 ## Shapes
 
-Gently rounded, consistent corners. Cards and hero are 18 px, controls
-(inputs, chips, group lists, the neutral outlined button) 16 px, the soft
-button 15 px, segments 14 px, and icon chips about 30–33 % of their size.
-The primary button is 19 px. Pills and tags are fully rounded. Hairlines
+Gently rounded, consistent corners. Every card is 18 px: status, deck, hero,
+grouped list, opening row, exam and choir cards. Controls (inputs, chips, the
+soft button) are 16 px, segments 14 px, and icon chips about 30–33 % of their
+size. The primary button is 19 px, a bottom sheet 24 px and an exercise stage
+28 px. Pills and tags are fully rounded. Hairlines
 are 1 px, and selected or bordered states use 1.5 px. The silhouettes
-unique to this system are circles: the listening disc, orbs, progress rings
-and the hero's decorative ring orbs.
+unique to this system are circles: the listening disc, orbs and progress
+rings.
 
 ## Components
 
@@ -481,22 +479,26 @@ Confident but quiet: a full-width pill with a slight squeeze on press.
   sign-in is brand black/white per Apple's guidelines.
 - **Soft (`SoftButton`):** selection-sky fill, ink 14 px Bold, 50 px tall.
   For secondary actions.
-- **Text (`TextLink`):** slate body, 14.5 px SemiBold.
+- **Text (`TextLink`):** slate body, 14 px SemiBold.
 
 ### Chips
 - **Style (`OptionChip`):** white, hairline, 16 px radius, 13 px SemiBold
   slate text, at least 44 px tall.
 - **Selected:** selection-sky fill, action-blue border and text, small
-  check icon.
+  check icon. Every choice uses it: option chips, filter chips (`chipTheme`),
+  weekdays, segments and the two sides of an assignment. A solid blue fill
+  is the action, never a selection.
 
 ### Cards / Containers
 - **Status card (`AppCard`):** white, 18 px, hairline, flat, 16 px padding.
 - **Deck card (`DeckCard`):** the same face on the 5 px deck ledge. It sinks
   on press without moving the layout and is announced as one button.
-- **Hero card (`HeroCard`):** at most one per screen. A 120° hero wash,
-  hero-line hairline, hero drop, 20 px padding, optional ring orbs, and
-  an action-blue label when there is a fact to state.
-- **Grouped list (`RowGroup` + `GroupRow`):** one white 16 px container with
+- **Hero card (`HeroCard`):** at most one per screen. Flat hero ground, no
+  border or shadow, 20 px padding, and an action-blue label when there is a
+  fact to state.
+- **Grouped list (`RowGroup` + `GroupRow`, in the choir
+  `ChoirRow.grouped`):** rows of one kind (answers, ranks, medals, parts)
+  share one white 18 px container; they are never a card each. It has
   1 px dividers. Each row has a tinted icon square, title, muted subtitle
   and one plain 18 px muted chevron when it opens something. The chevron
   has no box or fill of its own.
@@ -516,7 +518,11 @@ Confident but quiet: a full-width pill with a slight squeeze on press.
 - **Active:** the icon sits in a 40 × 32 px selection-sky pill (radius 10),
   and the icon and label turn action blue (pale accent in dark mode). It
   animates over 180 ms.
-- **Pushed screens:** start with a round `BackSquare`. `CrumbBar` names the
+- **Titles:** a tab's own title is 34 px (`TabHeader`), a pushed page's 30 px
+  (`TT.h1`).
+- **Pushed screens:** start with one back control, a 42 px hairline circle
+  (`BackCircle`; `BackSquare`, the choir bar and every `AppBar` draw it).
+  `CrumbBar` names the
   parent page beside it, or nothing when that would repeat the title.
 
 ### Listening Disc (signature)
@@ -634,7 +640,9 @@ appears on a correct answer. A user setting hides it. When it's hidden the
   with no line that restates it. A list row
   carries a subtitle only when it shows state or a value. Section headings
   get no explainer line. "How is this worked out?" text sits behind an
-  info toggle. Measurement status, privacy, microphone, consent and sales
+  info toggle. A page does not repeat its category, its own count or the
+  same note on every row: a note true of the whole list stands once above
+  it, and a count of zero is left out. Measurement status, privacy, microphone, consent and sales
   disclosure lines stay.
 - **Do** give motion its own stage (DESIGN-40, 2026-11-27): effects and
   celebrations stay clipped inside the stage; the scene keeps its size

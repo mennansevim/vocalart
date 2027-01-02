@@ -440,7 +440,6 @@ class _MelodicDictationPageState extends State<MelodicDictationPage>
     final result = _result;
     final header = ExerciseHeader(
       title: widget.title,
-      category: tr('Kulak eğitimi, ezgi', 'Ear training, melody'),
       progress: result != null
           ? 1
           : (_index + (_marks != null ? 1 : 0)) / total,
@@ -873,7 +872,6 @@ class _RhythmDictationPageState extends State<RhythmDictationPage>
       tone: StageTone.rhythm,
       header: ExerciseHeader(
         title: widget.title,
-        category: tr('Kulak eğitimi, ritim', 'Ear training, rhythm'),
         progress: result != null ? 1 : (_index + (_answered ? 1 : 0)) / total,
         counter: result != null ? null : '${_index + 1}/$total',
       ),

@@ -5,6 +5,7 @@ import '../../../app/theme/resonia_theme.dart';
 import '../../../app/ui/pressable.dart';
 import '../../../domain/lang.dart';
 import '../../../trainer/ui/app_icons.dart';
+import '../../../trainer/ui/kit.dart' show TT, showTrainerSheet;
 
 enum ChunkyTone { primary, success, neutral, record }
 
@@ -216,8 +217,10 @@ class AnswerOption extends StatelessWidget {
           decoration: BoxDecoration(
             color: fill,
             borderRadius: BorderRadius.circular(ResoniaRadius.button),
-            border: Border.all(color: border, width: 2),
-            boxShadow: [BoxShadow(color: border, offset: const Offset(0, 3))],
+            border: Border.all(
+              color: border,
+              width: state == OptionState.idle ? 1 : 1.5,
+            ),
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(ResoniaRadius.button),
@@ -651,49 +654,41 @@ class LevelPicker extends StatelessWidget {
     );
     final enabled = onSelected != null && choices.length > 1;
     Future<void> pick() async {
-      final picked = await showModalBottomSheet<String>(
-        context: context,
-        builder: (sheet) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ResoniaSpacing.lg,
-              0,
-              ResoniaSpacing.lg,
-              ResoniaSpacing.lg,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  tr('Seviye seç', 'Choose a level'),
-                  style: text.titleLarge,
-                ),
-                const SizedBox(height: ResoniaSpacing.md),
-                // A long ladder is taller than the sheet.
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final c in choices) ...[
-                          AnswerOption(
-                            key: Key('${keyPrefix}_level_${c.id}'),
-                            title: c.title,
-                            subtitle: c.subtitle,
-                            state: c.id == selectedId
-                                ? OptionState.selected
-                                : OptionState.idle,
-                            onTap: () => Navigator.of(sheet).pop(c.id),
-                          ),
-                          const SizedBox(height: ResoniaSpacing.sm),
-                        ],
+      final picked = await showTrainerSheet<String>(
+        context,
+        // A long ladder is taller than the sheet.
+        (sheet) => ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheet).height * 0.7,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(tr('Seviye seç', 'Choose a level'), style: TT.h3),
+              const SizedBox(height: 12),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final c in choices) ...[
+                        AnswerOption(
+                          key: Key('${keyPrefix}_level_${c.id}'),
+                          title: c.title,
+                          subtitle: c.subtitle,
+                          state: c.id == selectedId
+                              ? OptionState.selected
+                              : OptionState.idle,
+                          onTap: () => Navigator.of(sheet).pop(c.id),
+                        ),
+                        const SizedBox(height: 8),
                       ],
-                    ),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       );

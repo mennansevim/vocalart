@@ -1,5 +1,18 @@
 # Resonia — Uygulama kaydı
 
+## 2027-01-02 — TASARIM-SADE-02 tasarım bütünlüğü, yazı ve oran düzeltmesi
+
+Kullanıcı isteği: tasarım bütünlüğünü yeniden gözden geçir, yapay duran tasarımı gider, gereksiz yazıyı sil, oranları kontrol et.
+
+- **Bütünlük:** Bütün kartlar 18 köşe (önce 18–26 arası altı değer), alt sayfa 24. Tek seçili hâl: açık mavi dolgu, mavi çerçeve ve yazı. Tek geri düğmesi (`BackCircle`). Ayarlarda tek tip anahtar.
+- **Süs:** `HeroCard` geçişi, gölgesi ve `HeroOrbs`, hafta kartı, podyum, rozet, kas halkası ve cevap seçeneği gölgeleri kalktı. Basılabilir kartın sert gölgesi (kullanıcı kararı 2026-11-16), ana düğmenin geçişi, dinleme diski ve kutlama çizimi (DESIGN-30) değişmedi.
+- **Yazı:** Başlığı tekrarlayan kategori satırları, iki kez yazılan sayılar ve sonuçlar, her festival kartında yinelenen not silindi. Ödev özetinde sıfır sayılar yazılmıyor. Taslak/Deneysel işaretleri, "ölçülmedi" halleri, sağlık ve gizlilik yazıları duruyor.
+- **Oran:** Sayfa kenarı her yerde 20 pt (nefes ekranı ve kayıt kurtarma ekranı hariç), küsuratlı yazı boyları tam sayıya çekildi. Koroda aynı türden satırlar tek kutuda (`ChoirRow.grouped`).
+- **Düzeltilen hata:** Plan sayfasında günlük süre 10 dk iken seçili düğme "Normal · 8 dk" yazıyordu; artık gerçek süreyi yazar.
+- **Ölçüm (test çizimi, 390 pt; kullanıcı testi değil):** bireysel ekranlarda kelime 4513 → 4342, toplam uzunluk 110,7 → 110,2 ekran; koroda 2270 → 2246 kelime, 74,3 → 67,2 ekran (etkinlik 2,31 → 1,42; ses aralığı sıralaması 3,01 → 1,96). 320 pt, iki kat yazı, koyu ve İngilizce çizimlerde taşma yok.
+- **Kontroller:** `dart tool/quality_check.dart` geçti: 411 test dosyasının 222'si koştu (2499 test geçti, 19 test dosyaların kendi koşuluyla atlandı), 189 dosya değişmediği için koşmadı. `--all` koşulmadı.
+- **Açık:** gerçek telefon, Android, VoiceOver, kullanıcı gözü. `breath_screen.dart` başka oturumda açık olduğu için dokunulmadı; adım bilgisi orada hâlâ iki yerde yazıyor.
+
 ## 2027-01-02 — SINAV-RAPOR-01 jüri raporu sayfa sayfa
 
 - Kullanıcı isteği: "juri raporu tek sayfa aşağı doğru inen olmasın da, daha kolay erişebilir bir tasarım olsun"; çizim onaylandı. Eski sayfa test görüntüsünde 4113 pikseldi.

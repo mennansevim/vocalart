@@ -48,7 +48,7 @@ class JuryCard extends StatelessWidget {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: soft ? StageTheme.of(context).soft : TC.card,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(18),
     ),
     // The app's fonts have no ♭ and ♯. Without a name iOS takes them from a
     // Japanese font, as wide as two letters: "La ♭ –La".
@@ -194,7 +194,7 @@ class _DeviationPainter extends CustomPainter {
           ..strokeWidth = 1.5,
       );
     final name = TT.small.copyWith(
-      fontSize: 12.5,
+      fontSize: 12,
       fontWeight: FontWeight.w700,
       color: TC.ink,
     );

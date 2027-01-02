@@ -112,14 +112,8 @@ class WeekHeader extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(6, 14, 6, 12),
                   decoration: BoxDecoration(
                     color: TC.card,
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: TC.cardShadow,
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: TC.line),
                   ),
                   child: Column(
                     children: [
@@ -410,7 +404,7 @@ class ExerciseRow extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 10),
     child: Material(
       color: face ?? TC.card,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap == null
@@ -517,7 +511,7 @@ class StageSquare extends StatelessWidget {
       onTap: onTap,
       child: Material(
         color: face,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () {

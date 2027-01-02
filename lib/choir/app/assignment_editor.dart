@@ -204,8 +204,6 @@ class _AssignmentEditorState extends State<AssignmentEditor> {
         ),
       ),
       children: [
-        Text(text.assignmentTitle, style: TT.label),
-        const SizedBox(height: 8),
         TextField(
           key: const Key('assignment_title'),
           controller: _title,
@@ -630,7 +628,7 @@ class _PieceEditorState extends State<PieceEditor> {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: TC.primarySoft,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -683,8 +681,8 @@ class _PieceEditorState extends State<PieceEditor> {
               ],
             ),
           ),
+          const SizedBox(height: 16),
         ],
-        Caption(text.pieceTitle),
         TextField(
           key: const Key('piece_title'),
           controller: _title,
@@ -693,8 +691,8 @@ class _PieceEditorState extends State<PieceEditor> {
         ),
         Caption(text.voicingTitle),
         Wrap(
-          spacing: 7,
-          runSpacing: 7,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             for (final v in {...workVoicings, _voicing})
               OptionChip(
@@ -708,8 +706,8 @@ class _PieceEditorState extends State<PieceEditor> {
         if (!locked) ...[
           Caption(text.howSung),
           Wrap(
-            spacing: 7,
-            runSpacing: 7,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (final m in PieceMode.values)
                 OptionChip(

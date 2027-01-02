@@ -366,7 +366,6 @@ class _ChoirPulseScreenState extends State<ChoirPulseScreen>
   Widget build(BuildContext context) => ExercisePage(
     tone: StageTone.rhythm,
     header: ExerciseHeader(
-      category: tr('Ritim', 'Rhythm'),
       title: pulseTitle(_drill),
       onBack: () => Navigator.of(context).pop(),
       progress: switch (_step) {

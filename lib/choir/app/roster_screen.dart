@@ -194,8 +194,8 @@ class _RosterScreenState extends State<RosterScreen> {
         Padding(
           padding: const EdgeInsets.only(bottom: 20),
           child: Wrap(
-            spacing: 7,
-            runSpacing: 7,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (final f in _Filter.values)
                 if (f == _Filter.all || shown[f]!.isNotEmpty)
@@ -558,8 +558,8 @@ class _ReminderSheetState extends State<_ReminderSheet> {
         Text(text.reminderBody, style: TT.body),
         const SizedBox(height: 14),
         Wrap(
-          spacing: 7,
-          runSpacing: 7,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             for (final l in birthdayLeads)
               OptionChip(

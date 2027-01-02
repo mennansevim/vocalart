@@ -206,7 +206,7 @@ class ChoirTab extends StatelessWidget {
         if (!online || !store.isOnline(c.id)) c,
     ];
     final body = ListView(
-      padding: const EdgeInsets.fromLTRB(24, 14, 24, 28),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
       children: [
         if (store.loadError != null)
           Padding(

@@ -545,7 +545,7 @@ class _TakeScreenState extends State<TakeScreen>
           const SizedBox(height: 18),
           AppCard(
             padding: const EdgeInsets.all(20),
-            radius: 20,
+            radius: 18,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
